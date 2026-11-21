@@ -1,0 +1,39 @@
+name: codefrnd
+
+# Local infrastructure. The database is Supabase (see backend/.env).
+# Host ports are bound to 127.0.0.1: neither Redis nor Piston has auth and must never be exposed.
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  piston:
+    image: ghcr.io/engineer-man/piston:latest
+    restart: unless-stopped
+    # isolate (Piston's sandbox) needs cgroup access.
+    privileged: true
+    environment:
+      PISTON_OUTPUT_MAX_SIZE: 65536
+      PISTON_RUN_TIMEOUT: 3000
+      PISTON_COMPILE_TIMEOUT: 10000
+      PISTON_MAX_CONCURRENT_JOBS: 16
+    ports:
+      - "127.0.0.1:${PISTON_PORT:-2000}:2000"
+    volumes:
+      - piston-packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+
+volumes:
+  redis-data:
+  piston-packages:

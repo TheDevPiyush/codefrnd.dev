@@ -1,0 +1,41 @@
+@AGENTS.md
+
+# Frontend conventions
+
+- **Runtime / package manager: Bun.** Use `bun add`, `bunx --bun`, `bun run`. Never npm/pnpm/yarn.
+- **Components: shadcn** (Base UI primitives, `base-luma` style, Phosphor icons). Add with
+  `bunx --bun shadcn@latest add <name>`. Generated files live in `components/ui/` — don't hand-edit
+  them beyond what's necessary; compose them in `components/`. Base UI uses the `render` prop
+  (not Radix's `asChild`), e.g. `<DropdownMenuTrigger render={<Button />}>`.
+- **No hardcoded colors.** Use semantic token classes only: `bg-background`, `text-foreground`,
+  `bg-card`, `text-muted-foreground`, `bg-primary`, `border-border`, `text-destructive`,
+  `text-success`, `text-warning`, `text-highlight` (brand accent for icons/lines/graphics; `primary` is for fills), etc. No `text-red-600`, hex, `oklch()` or `style={{ color }}` in
+  components. New colors go into `app/globals.css` as a token in **both** `:root` and `.dark`, then
+  get mapped in `@theme inline`.
+- **Dark mode** is `next-themes` toggling the `.dark` class on `<html>` (`components/theme-provider.tsx`,
+  default `system`). Use `dark:` variants only when a token can't express it.
+- **Fonts:** Hellix (`font-sans`, the default everywhere) and Geist Mono (`font-mono`) are defined
+  once in `app/fonts.ts`. Never set `font-family` anywhere else.
+- **Supabase:** `lib/supabase/client.ts` (Client Components), `lib/supabase/server.ts` (server,
+  one client per request), `proxy.ts` refreshes the session cookie. Env vars are read via `lib/env.ts`.
+- **Calling the API:** the browser calls Express directly via `apiFetch` (`lib/api.ts`), which
+  attaches the Supabase access token. No Next.js route handlers / rewrites as an API proxy.
+- **Auth:** public by default. Use `<SignInButton>`, `useAuth()`, `useRequireAuth().guard()`,
+  `<RequireAuth>` (`components/auth/`). There is one sign-in modal (`AuthDialog`, mounted by
+  `AuthProvider`) — never build another login page/form. Post-sign-in redirects must go through
+  `safeReturnTo` (`lib/return-to.ts`).
+- **Routes:** public pages live in the `app/(marketing)/` route group (header + footer layout);
+  the product lives under `/app` (own shell, sign-in required via `proxy.ts`). Brand/contact constants: `lib/site.ts`.
+- **Animation:** subtle only. Add `reveal` to fade elements up on scroll (pure CSS, see
+  `globals.css`); use `motion-safe:` variants with tw-animate-css for on-load effects.
+- shadcn components that import Phosphor icons must be client components (`"use client"`), or
+  server rendering breaks; in Server Components import icons from `@phosphor-icons/react/ssr`.
+- **SEO:** public pages stay statically rendered (no request-time APIs in `(marketing)`). Every
+  page exports `metadata = pageMetadata({ title, description, path })` (`lib/seo/metadata.ts`) for
+  its canonical URL + Open Graph/Twitter tags, and new public pages get added to `app/sitemap.ts`.
+  One `<h1>` per page. Structured data goes through `<JsonLd>` (`lib/seo/json-ld.tsx`).
+- **App data:** inside `/app`, server data goes through TanStack Query (`QueryProvider` in the app
+  shell) on top of `apiFetch`. Gate admin UI with `<RequirePermission>` / `can(role, …)`; the API
+  enforces the same permissions.
+- **IDE:** `components/ide/` (Monaco editor themed from our tokens, file tree, output panel).
+  Runs go through `runCode()` in `lib/lab.ts` (POST + SSE stream).

@@ -1,0 +1,27 @@
+# codefrnd
+
+Bun monorepo: `frontend` (Next.js 16), `backend` (Express 5 API, Prisma → Supabase Postgres),
+`lab` (code-execution workers), `shared` (types, zod schemas, language registry).
+Frontend conventions: `frontend/CLAUDE.md`.
+
+## Code style
+
+- Write readable code like a careful human engineer. Extract a function only when it is reused or
+  genuinely complex; don't split every small block into its own helper.
+- No comments on variables or obvious functions. Good names instead. Only where a flow is
+  genuinely non-obvious, add a plain 1–2 line comment.
+- Modules follow real boundaries (`backend/src/modules/<domain>`), not one file per function.
+
+## Architecture
+
+- Browser → Express directly with a Supabase Bearer token. Public pages are static; the product
+  lives under `/app` and requires sign-in.
+- Backend is a modular monolith: `modules/<domain>/{*.routes.ts,*.service.ts}`. Modules don't
+  query each other's tables.
+- Roles `USER | MOD | ADMIN` on `Profile`; permissions are defined once in
+  `shared/src/permissions.ts` and enforced with `requirePermission()`. Admin/mod writes go to
+  `AuditLog`.
+- Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
+  Postgres stays the source of truth), rate limiting.
+- Lab: the API enqueues runs, `lab/` workers execute them on a local Piston and publish results
+  over Redis; the API streams them to the browser via SSE.

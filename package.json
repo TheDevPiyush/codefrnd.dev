@@ -1,0 +1,45 @@
+{
+  "name": "codefrnd",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.3",
+  "engines": {
+    "bun": ">=1.4"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "lab",
+    "shared"
+  ],
+  "trustedDependencies": [
+    "@prisma/engines",
+    "prisma",
+    "unrs-resolver",
+    "sharp"
+  ],
+  "scripts": {
+    "dev": "bun --filter @codefrnd/frontend --filter @codefrnd/backend --filter @codefrnd/lab dev",
+    "dev:web": "bun --filter '@codefrnd/frontend' dev",
+    "dev:server": "bun --filter '@codefrnd/backend' dev",
+    "build": "bun --filter '@codefrnd/frontend' --filter '@codefrnd/backend' build",
+    "lint": "bun --filter '*' lint",
+    "typecheck": "bun --filter '*' typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "bun --filter '@codefrnd/backend' db:migrate",
+    "db:studio": "bun --filter '@codefrnd/backend' db:studio",
+    "piston:install": "bun --filter @codefrnd/lab piston:install",
+    "admin:set-role": "bun --filter @codefrnd/backend admin:set-role",
+    "dev:lab": "bun --filter @codefrnd/lab dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.71.0"
+  }
+}

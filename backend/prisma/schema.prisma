@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Public profile for a Supabase auth user. Identity, email and sessions live in Supabase
+/// (auth.users); a trigger in the init migration deletes the profile when the auth user is deleted.
+model Profile {
+  /// Same UUID as auth.users.id.
+  id          String   @id @db.Uuid
+  /// Always stored lowercase, so uniqueness is case-insensitive. Validated by UsernameSchema.
+  username    String   @unique
+  displayName String?
+  avatarUrl   String?
+  role        Role     @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  settings   UserSettings?
+  workspaces Workspace[]
+  auditLogs  AuditLog[]
+  labRuns    LabRun[]
+}
+
+enum Role {
+  USER
+  MOD
+  ADMIN
+}
+
+/// Who did what in the admin panel. Append-only.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @db.Uuid
+  /// e.g. "user.role.update"
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
+
+model UserSettings {
+  userId    String   @id @db.Uuid
+  /// Validated by the shared PreferencesSchema.
+  prefs     Json
+  updatedAt DateTime @updatedAt
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum WorkspaceKind {
+  PROJECT
+}
+
+enum Visibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum NodeType {
+  FILE
+  FOLDER
+}
+
+/// A tree of files + a runtime config. Projects are workspaces of kind PROJECT;
+/// later modes (practice, labs) reuse the same model with a different kind.
+model Workspace {
+  id         String        @id @default(cuid())
+  ownerId    String        @db.Uuid
+  kind       WorkspaceKind @default(PROJECT)
+  name       String
+  /// Language id from the shared registry (e.g. "python").
+  language   String
+  /// Workspace-relative path of the file Piston runs first.
+  entryPath  String
+  visibility Visibility    @default(PRIVATE)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  owner   Profile    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  nodes   FileNode[]
+  labRuns LabRun[]
+
+  @@index([ownerId, kind, updatedAt])
+}
+
+model FileNode {
+  id          String   @id @default(cuid())
+  workspaceId String
+  /// Normalized POSIX path without a leading slash, e.g. "src/util.py".
+  path        String
+  type        NodeType
+  size        Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  content   FileContent?
+
+  @@unique([workspaceId, path])
+}
+
+/// File bodies for the Postgres BlobStore driver. Other drivers (S3/R2) won't use this table.
+model FileContent {
+  nodeId String @id
+  data   String
+
+  node FileNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+}
+
+enum RunOutcome {
+  OK
+  COMPILE_ERROR
+  RUNTIME_ERROR
+  TIMEOUT
+  ERROR
+}
+
+/// One row per finished code run (no program output stored). Feeds history, activity and streaks.
+model LabRun {
+  id          String     @id @db.Uuid
+  userId      String     @db.Uuid
+  workspaceId String?
+  language    String
+  outcome     RunOutcome
+  exitCode    Int?
+  durationMs  Int
+  finishedAt  DateTime
+
+  user      Profile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, finishedAt])
+}
