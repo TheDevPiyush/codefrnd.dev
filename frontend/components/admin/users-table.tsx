@@ -2,9 +2,10 @@
 
 import { can, ROLES, type AdminUser, type Page, type Role } from "@codefrnd/shared";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { runtimeProfilesQuery } from "@/components/admin/runtime-profiles-table";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -33,10 +34,12 @@ const ROLE_FILTERS = [
   ...ROLES.map((r) => ({ value: r, label: r })),
 ];
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const DEFAULT_PROFILE = "default";
 
 export function UsersTable() {
   const { role: myRole, profile: me } = useAuth();
   const canManageRoles = can(myRole, "users:manageRoles");
+  const canManageLimits = can(myRole, "lab:manageLimits");
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -72,6 +75,29 @@ export function UsersTable() {
       void queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : "Couldn't change role"),
+  });
+
+  const profiles = useQuery({ ...runtimeProfilesQuery, enabled: canManageLimits });
+  const defaultProfileName = profiles.data?.find((p) => p.isDefault)?.name ?? "Default";
+  const profileItems = [
+    { value: DEFAULT_PROFILE, label: `${defaultProfileName} (default)` },
+    ...(profiles.data ?? [])
+      .filter((p) => !p.isDefault)
+      .map((p) => ({ value: p.id, label: p.name })),
+  ];
+
+  const changeProfile = useMutation({
+    mutationFn: ({ id, profileId }: { id: string; profileId: string | null }) =>
+      apiFetch<void>(`/admin/users/${id}/runtime-profile`, {
+        method: "PATCH",
+        body: JSON.stringify({ profileId }),
+      }),
+    onSuccess: () => {
+      toast.success("Runtime profile updated");
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Couldn't change runtime profile"),
   });
 
   const rows = users.data?.pages.flatMap((page) => page.items) ?? [];
@@ -115,6 +141,7 @@ export function UsersTable() {
               <TableHead>User</TableHead>
               {canManageRoles && <TableHead>Email</TableHead>}
               <TableHead>Role</TableHead>
+              {canManageLimits && <TableHead>Runtime</TableHead>}
               <TableHead className="hidden md:table-cell">Joined</TableHead>
               <TableHead className="hidden lg:table-cell">Last sign-in</TableHead>
             </TableRow>
@@ -123,21 +150,21 @@ export function UsersTable() {
             {users.isPending &&
               Array.from({ length: 5 }, (_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={6}>
                     <Skeleton className="h-8 w-full" />
                   </TableCell>
                 </TableRow>
               ))}
             {users.isError && (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   Couldn&apos;t load users.
                 </TableCell>
               </TableRow>
             )}
             {users.isSuccess && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                   No users found.
                 </TableCell>
               </TableRow>
@@ -187,6 +214,31 @@ export function UsersTable() {
                     </Badge>
                   )}
                 </TableCell>
+                {canManageLimits && (
+                  <TableCell>
+                    <Select
+                      items={profileItems}
+                      value={user.runtimeProfileId ?? DEFAULT_PROFILE}
+                      onValueChange={(value) => {
+                        const profileId = value === DEFAULT_PROFILE ? null : value;
+                        if (value && profileId !== user.runtimeProfileId) {
+                          changeProfile.mutate({ id: user.id, profileId });
+                        }
+                      }}
+                    >
+                      <SelectTrigger size="sm" className="w-36">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {profileItems.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                )}
                 <TableCell className="hidden text-muted-foreground md:table-cell">
                   {dateFormat.format(new Date(user.createdAt))}
                 </TableCell>

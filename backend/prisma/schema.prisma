@@ -11,19 +11,22 @@ datasource db {
 /// (auth.users); a trigger in the init migration deletes the profile when the auth user is deleted.
 model Profile {
   /// Same UUID as auth.users.id.
-  id          String   @id @db.Uuid
+  id               String   @id @db.Uuid
   /// Always stored lowercase, so uniqueness is case-insensitive. Validated by UsernameSchema.
-  username    String   @unique
-  displayName String?
-  avatarUrl   String?
-  role        Role     @default(USER)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  username         String   @unique
+  displayName      String?
+  avatarUrl        String?
+  role             Role     @default(USER)
+  /// Per-user lab limits override (admin-assigned; plans will set it later). Null = default profile.
+  runtimeProfileId String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  settings   UserSettings?
-  workspaces Workspace[]
-  auditLogs  AuditLog[]
-  labRuns    LabRun[]
+  runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  settings       UserSettings?
+  workspaces     Workspace[]
+  auditLogs      AuditLog[]
+  labRuns        LabRun[]
 }
 
 enum Role {
@@ -75,21 +78,24 @@ enum NodeType {
 /// A tree of files + a runtime config. Projects are workspaces of kind PROJECT;
 /// later modes (practice, labs) reuse the same model with a different kind.
 model Workspace {
-  id         String        @id @default(cuid())
-  ownerId    String        @db.Uuid
-  kind       WorkspaceKind @default(PROJECT)
-  name       String
+  id               String        @id @default(cuid())
+  ownerId          String        @db.Uuid
+  kind             WorkspaceKind @default(PROJECT)
+  name             String
   /// Language id from the shared registry (e.g. "python").
-  language   String
+  language         String
   /// Workspace-relative path of the file Piston runs first.
-  entryPath  String
-  visibility Visibility    @default(PRIVATE)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  entryPath        String
+  visibility       Visibility    @default(PRIVATE)
+  /// Lab-level limits. Merged with the owner's profile, most generous value per field wins.
+  runtimeProfileId String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  owner   Profile    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  nodes   FileNode[]
-  labRuns LabRun[]
+  owner          Profile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  nodes          FileNode[]
+  labRuns        LabRun[]
 
   @@index([ownerId, kind, updatedAt])
 }
@@ -123,6 +129,8 @@ enum RunOutcome {
   COMPILE_ERROR
   RUNTIME_ERROR
   TIMEOUT
+  MEMORY_LIMIT
+  OUTPUT_LIMIT
   ERROR
 }
 
@@ -135,10 +143,39 @@ model LabRun {
   outcome     RunOutcome
   exitCode    Int?
   durationMs  Int
+  cpuMs       Int?
+  memoryBytes BigInt?
   finishedAt  DateTime
 
   user      Profile    @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   @@index([userId, finishedAt])
+}
+
+enum RunPool {
+  standard
+  heavy
+}
+
+/// A named set of lab limits (validated by the shared RunLimitsSchema). Exactly one is the default.
+model RuntimeProfile {
+  id                  String   @id @default(cuid())
+  key                 String   @unique
+  name                String
+  runTimeoutMs        Int
+  compileTimeoutMs    Int
+  memoryMb            Int
+  runsPerMinute       Int
+  maxConcurrentRuns   Int
+  /// Null = unlimited.
+  dailyComputeSeconds Int?
+  pool                RunPool  @default(standard)
+  priority            Int
+  isDefault           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  users      Profile[]
+  workspaces Workspace[]
 }

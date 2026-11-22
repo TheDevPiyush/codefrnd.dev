@@ -9,6 +9,7 @@ const PERMISSIONS = {
   "content:write": ["MOD", "ADMIN"],
   "content:publish": ["MOD", "ADMIN"],
   "plans:manage": ["ADMIN"],
+  "lab:manageLimits": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

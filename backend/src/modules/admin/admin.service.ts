@@ -12,6 +12,7 @@ import { recordAudit } from "../../lib/audit";
 import { invalidate } from "../../lib/cache";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
+import { runLimitsCacheKey } from "../lab/lab.service";
 import { profileCacheKey, type SessionProfile } from "../me/me.service";
 
 const PAGE_SIZE = 25;
@@ -25,6 +26,7 @@ interface UserRow {
   createdAt: Date;
   email: string | null;
   lastSignInAt: Date | null;
+  runtimeProfileId: string | null;
 }
 
 // Cursor = "<createdAt ISO>|<id>" so pagination stays stable while new users sign up.
@@ -46,7 +48,7 @@ export async function listUsers(
   // Emails live in Supabase's auth.users, which Prisma doesn't model.
   const rows = await prisma.$queryRaw<UserRow[]>`
     SELECT p.id, p.username, p."displayName", p."avatarUrl", p.role, p."createdAt",
-           u.email, u.last_sign_in_at AS "lastSignInAt"
+           p."runtimeProfileId", u.email, u.last_sign_in_at AS "lastSignInAt"
     FROM "Profile" p
     JOIN auth.users u ON u.id = p.id
     WHERE TRUE
@@ -93,6 +95,42 @@ export async function setUserRole(actor: SessionProfile, userId: string, role: R
     );
   });
   await invalidate(profileCacheKey(userId));
+}
+
+/** `profileId` null puts the user back on the default runtime profile. */
+export async function setUserRuntimeProfile(
+  actor: SessionProfile,
+  userId: string,
+  profileId: string | null,
+) {
+  const target = await prisma.profile.findUnique({
+    where: { id: userId },
+    select: { runtimeProfileId: true },
+  });
+  if (!target) throw new AppError(ErrorCode.NotFound, "User not found");
+  if (target.runtimeProfileId === profileId) return;
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.profile.update({ where: { id: userId }, data: { runtimeProfileId: profileId } });
+      await recordAudit(
+        {
+          actorId: actor.id,
+          action: "user.runtimeProfile.update",
+          targetType: "user",
+          targetId: userId,
+          metadata: { from: target.runtimeProfileId, to: profileId },
+        },
+        tx,
+      );
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003") {
+      throw new AppError(ErrorCode.NotFound, "Runtime profile not found");
+    }
+    throw err;
+  }
+  await invalidate(runLimitsCacheKey(userId));
 }
 
 export async function listAuditLog(cursor: string | undefined): Promise<Page<AuditLogEntry>> {

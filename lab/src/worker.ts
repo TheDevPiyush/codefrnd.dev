@@ -1,15 +1,15 @@
 import {
   LAB_RESULTS_QUEUE,
-  LAB_RUNS_QUEUE,
   labRunChannel,
   labRunKey,
+  labRunsQueue,
   type RunEvent,
   type RunFinishedJob,
   type RunJob,
   type RunResult,
   type RunState,
 } from "@codefrnd/shared";
-import { Queue, Worker } from "bullmq";
+import { Queue, Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { pino } from "pino";
 import { env } from "./env";
@@ -60,26 +60,23 @@ async function finish(job: RunJob, result: RunResult) {
   );
 }
 
-const worker = new Worker<RunJob>(
-  LAB_RUNS_QUEUE,
-  async (job) => {
-    await publish(job.data, { status: "running" });
-    const result = await execute(job.data);
-    await finish(job.data, result);
-    logger.info(
-      {
-        runId: job.data.runId,
-        language: job.data.language,
-        outcome: result.outcome,
-        ms: result.durationMs,
-      },
-      "run finished",
-    );
-  },
-  { connection, concurrency: env.LAB_CONCURRENCY },
-);
+async function processRun(job: Job<RunJob>) {
+  await publish(job.data, { status: "running" });
+  const result = await execute(job.data);
+  await finish(job.data, result);
+  logger.info(
+    {
+      runId: job.data.runId,
+      language: job.data.language,
+      pool: job.data.limits.pool,
+      outcome: result.outcome,
+      ms: result.durationMs,
+    },
+    "run finished",
+  );
+}
 
-worker.on("failed", (job, err) => {
+function onFailed(job: Job<RunJob> | undefined, err: Error) {
   if (!job) return;
   const retriesLeft = job.attemptsMade < (job.opts.attempts ?? 1);
   logger.error({ runId: job.data.runId, err: err.message, retriesLeft }, "run failed");
@@ -89,16 +86,34 @@ worker.on("failed", (job, err) => {
     err instanceof LabUnavailableError
       ? "The code runner is unavailable right now. Please try again in a moment."
       : "Something went wrong while running your code.";
-  void finish(job.data, { outcome: "error", message, compile: null, run: null, durationMs: 0 });
+  void finish(job.data, {
+    outcome: "error",
+    message,
+    compile: null,
+    run: null,
+    durationMs: 0,
+    usage: null,
+  });
+}
+
+// Concurrency is per pool, so a VM serving several pools must have Piston sized for the sum.
+const workers = env.LAB_POOLS.map((pool) => {
+  const worker = new Worker<RunJob>(labRunsQueue(pool), processRun, {
+    connection,
+    concurrency: env.LAB_CONCURRENCY,
+  });
+  worker.on("failed", onFailed);
+  return worker;
 });
 
-worker.on("ready", () => {
-  logger.info({ concurrency: env.LAB_CONCURRENCY, piston: env.PISTON_URL }, "lab worker ready");
-});
+logger.info(
+  { pools: env.LAB_POOLS, concurrency: env.LAB_CONCURRENCY, piston: env.PISTON_URL },
+  "lab worker ready",
+);
 
 async function shutdown(signal: string) {
   logger.info(`${signal} received, finishing in-flight runs`);
-  await worker.close();
+  await Promise.all(workers.map((worker) => worker.close()));
   await Promise.allSettled([finishedQueue.close(), publisher.quit(), connection.quit()]);
   process.exit(0);
 }

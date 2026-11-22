@@ -4,6 +4,7 @@ import { can, type Permission } from "@codefrnd/shared";
 import {
   ClockCounterClockwiseIcon,
   FolderSimpleIcon,
+  GaugeIcon,
   HouseIcon,
   UsersIcon,
   type Icon,
@@ -53,6 +54,12 @@ const ADMIN_NAV: NavItem[] = [
     label: "Audit log",
     icon: ClockCounterClockwiseIcon,
     permission: "auditLog:read",
+  },
+  {
+    href: "/app/admin/runtime-profiles",
+    label: "Runtime profiles",
+    icon: GaugeIcon,
+    permission: "lab:manageLimits",
   },
 ];
 

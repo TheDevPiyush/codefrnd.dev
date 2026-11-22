@@ -19,7 +19,7 @@ Browser ──► Next.js (static marketing + /app shell)
    └──────► Express API ──► Supabase Postgres (Prisma), Supabase Auth (JWT verify)
                 │  ▲  run status/results (Redis pub/sub → SSE)
                 ▼  │
-              Redis: lab-runs / lab-results queues, cache, rate limits
+              Redis: lab-runs-<pool> / lab-results queues, cache, rate limits
                 │
                 ▼
           lab workers (N VMs) ──► Piston on the same VM (sandboxed, no network)
@@ -29,6 +29,15 @@ Browser ──► Next.js (static marketing + /app shell)
   the result over Redis; `GET /api/lab/runs/:id/events` streams it to the browser (SSE). Workers
   send finished runs back on `lab-results`; the API stores them (`LabRun`). Workers never get
   database credentials.
+- **Limits:** every run gets a _runtime profile_ (admin → Runtime profiles): run/compile time,
+  memory, runs per minute, runs at once, daily run time, worker pool and queue priority. A user's
+  limits are their assigned profile, or the default (`free`) one. If the project has a profile too
+  (the hook for labs), the most generous value of the two wins for each field. The API enforces the
+  quotas (Redis) and sends the time and memory caps to Piston with each run. The Piston env in
+  `docker-compose.yml` is the hard ceiling and must be ≥ every profile (`LAB_LIMIT_CEILING` in
+  `shared/src/lab.ts`). The container's `mem_limit`/`cpus`/`pids_limit` protect the VM itself.
+- **Pools:** profiles pick a pool (`standard` or `heavy`), and each pool is its own queue. A worker
+  serves the pools in `LAB_POOLS`, so heavy runs only reach machines sized for them.
 - **Scaling:** add lab worker VMs (each with its own Piston) and API instances; all coordinate
   through Redis. `/api/health` reports DB, Redis and whether any lab worker is online.
 - **Roles:** `USER | MOD | ADMIN` with permissions in `shared/src/permissions.ts`; admin panel at
@@ -86,11 +95,12 @@ Piston runs `privileged` (its isolate sandbox needs cgroups) and, like Redis, is
 
 **lab/.env**
 
-| Var               | Default                  | Notes                                                     |
-| ----------------- | ------------------------ | --------------------------------------------------------- |
-| `REDIS_URL`       | `redis://127.0.0.1:6380` | same Redis as the API                                     |
-| `PISTON_URL`      | `http://127.0.0.1:2000`  | the Piston on this machine                                |
-| `LAB_CONCURRENCY` | `8`                      | parallel runs per worker (≤ Piston `MAX_CONCURRENT_JOBS`) |
+| Var               | Default                  | Notes                                                   |
+| ----------------- | ------------------------ | ------------------------------------------------------- |
+| `REDIS_URL`       | `redis://127.0.0.1:6380` | same Redis as the API                                   |
+| `PISTON_URL`      | `http://127.0.0.1:2000`  | the Piston on this machine                              |
+| `LAB_CONCURRENCY` | `8`                      | parallel runs per pool (≤ Piston `MAX_CONCURRENT_JOBS`) |
+| `LAB_POOLS`       | `standard`               | queues to serve, e.g. `heavy,standard` on a big machine |
 
 **frontend/.env.local**
 

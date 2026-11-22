@@ -58,6 +58,7 @@ export interface AdminUser extends PublicUser {
   email: string | null;
   createdAt: string;
   lastSignInAt: string | null;
+  runtimeProfileId: string | null;
 }
 
 export interface AuditLogEntry {
