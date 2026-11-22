@@ -1,14 +1,14 @@
 # codefrnd
 
-A browser-based coding platform: projects in 8 languages with a real IDE, a code-execution
+A browser-based coding platform: projects in 7 languages with a real IDE, a code-execution
 "lab", and (next) problems, roadmaps, streaks and XP. Bun monorepo:
 
-| Package    | Path        | What                                                                             |
-| ---------- | ----------- | -------------------------------------------------------------------------------- |
-| `frontend` | `frontend/` | Next.js 16 + shadcn. Marketing site at `/`, the product at `/app`, port **3000** |
-| `backend`  | `backend/`  | Express 5 API (modular monolith) + Prisma 7, port **4000**                       |
-| `lab`      | `lab/`      | Code-execution workers (BullMQ consumers driving a local Piston)                 |
-| `shared`   | `shared/`   | Types, zod schemas, permissions, language registry, lab contract                 |
+| Package    | Path        | What                                                                              |
+| ---------- | ----------- | --------------------------------------------------------------------------------- |
+| `frontend` | `frontend/` | Next.js 16 + shadcn. Marketing site at `/`, the product at `/app`, port **3000**  |
+| `backend`  | `backend/`  | Express 5 API (modular monolith) + Prisma 7, port **4000**                        |
+| `lab`      | `lab/`      | Code-execution worker: BullMQ consumer running code in isolate sandboxes (Docker) |
+| `shared`   | `shared/`   | Types, zod schemas, permissions, language registry, lab contract                  |
 
 Architecture and code style: `CLAUDE.md`. Frontend conventions: `frontend/CLAUDE.md`.
 
@@ -22,11 +22,11 @@ Browser ──► Next.js (static marketing + /app shell)
               Redis: lab-runs-<pool> / lab-results queues, cache, rate limits
                 │
                 ▼
-          lab workers (N VMs) ──► Piston on the same VM (sandboxed, no network)
+          lab containers (N VMs): worker ──► isolate box per run (no network)
 ```
 
-- **Runs are interactive:** `POST /api/lab/runs` enqueues a job. A lab worker runs it over Piston's
-  WebSocket API and appends every event (status, output chunks, result) to a numbered Redis log
+- **Runs are interactive:** `POST /api/lab/runs` enqueues a job. A lab worker compiles and runs it in
+  an isolate box (`lab/src/sandbox.ts`), streaming stdin/stdout, and appends every event (status, output chunks, result) to a numbered Redis log
   while publishing it live. `GET /api/lab/runs/:id/events` (SSE) replays the log and then follows it,
   so late or reconnecting clients (`?after=<seq>`) miss nothing. The IDE terminal sends typed lines
   to `POST /runs/:id/stdin` and Ctrl+C/Stop to `POST /runs/:id/stop`; the API relays both to the
@@ -37,12 +37,12 @@ Browser ──► Next.js (static marketing + /app shell)
   minute, runs at once, daily CPU time, worker pool and queue priority. A user's
   limits are their assigned profile, or the default (`free`) one. If the project has a profile too
   (the hook for labs), the most generous value of the two wins for each field. The API enforces the
-  quotas (Redis) and sends the time and memory caps to Piston with each run. The Piston env in
-  `docker-compose.yml` is the hard ceiling and must be ≥ every profile (`LAB_LIMIT_CEILING` in
-  `shared/src/lab.ts`). The container's `mem_limit`/`cpus`/`pids_limit` protect the VM itself.
+  quotas (Redis) and the worker applies the time and memory caps to each sandbox. No profile can
+  exceed `LAB_LIMIT_CEILING` (`shared/src/lab.ts`); the lab container's
+  `mem_limit`/`cpus`/`pids_limit` protect the VM itself.
 - **Pools:** profiles pick a pool (`standard` or `heavy`), and each pool is its own queue. A worker
   serves the pools in `LAB_POOLS`, so heavy runs only reach machines sized for them.
-- **Scaling:** add lab worker VMs (each with its own Piston) and API instances; all coordinate
+- **Scaling:** add lab VMs (each running the `lab` container) and API instances; all coordinate
   through Redis. `/api/health` reports DB, Redis and whether any lab worker is online.
 - **Roles:** `USER | MOD | ADMIN` with permissions in `shared/src/permissions.ts`; admin panel at
   `/app/admin`, every admin change is written to the audit log.
@@ -50,7 +50,7 @@ Browser ──► Next.js (static marketing + /app shell)
 ## Requirements
 
 - Bun **1.4+**
-- Docker + Docker Compose (Redis + Piston)
+- Docker + Docker Compose (Redis + the lab container)
 - A Supabase project (database connection strings + URL + publishable key)
 
 ## Setup
@@ -61,30 +61,26 @@ cp backend/.env.example backend/.env         # add Supabase DATABASE_URL, DIRECT
 cp frontend/.env.example frontend/.env.local # add Supabase URL + publishable key
 cp lab/.env.example lab/.env
 
-docker compose up -d                         # Redis (127.0.0.1:6380) + Piston (127.0.0.1:2000)
+docker compose up -d redis                   # Redis (127.0.0.1:6380)
 bun run db:migrate                           # apply Prisma migrations
-bun run piston:install                       # language runtimes (one-time, several minutes)
-bun run dev                                  # web + api + lab worker
+bun run dev                                  # web + api + lab container (built on first run)
 bun run admin:set-role <username> ADMIN      # after you sign in once: make yourself admin
 ```
 
 Open http://localhost:3000 and sign in; the app is at http://localhost:3000/app.
 
-### Piston runtimes
+### The lab container
 
-`bun run piston:install` installs the latest Piston package for each language in
-`shared/src/languages.ts` (python, node, typescript, gcc for C/C++, java, go, rust) into the
-`piston-packages` volume. It retries failed downloads, and Piston itself restarts if a download
-crashes it. Re-run with only the missing ones: `bun run piston:install java go`.
+`lab/Dockerfile` is the whole code runner: the worker, [isolate](https://github.com/ioi/isolate)
+(the sandbox used by programming contests), and the toolchains: Python 3.13, gcc/g++ 14 (C, C++),
+Java 25, Bun (JavaScript, TypeScript) and SQLite (SQL). How each language is compiled and run is in
+`lab/src/languages.ts`; a new language is a package in the Dockerfile plus one entry there and one
+in `shared/src/languages.ts`.
 
-Piston is built from `lab/piston/` (the upstream 3.1.1 image pinned by digest plus
-`interactive.patch`). The patch fixes its interactive mode: stop requests reach the program, a
-dropped connection kills it, the output cap applies, the exit event carries the sandbox verdict and
-usage, and Python/C stdout is line-buffered so output streams as it is printed. `docker compose up`
-builds it; rebuild with `docker compose build piston` after changing the patch.
-
-Piston runs `privileged` (its isolate sandbox needs cgroups) and, like Redis, is bound to
-`127.0.0.1`: neither has auth, so never expose them publicly.
+Every run gets a fresh box: its own uid, no network, cgroup limits on CPU time, wall time, memory
+and processes, and only the run's files. `bun run dev` starts the container with the repo mounted,
+so worker changes reload; rebuild after changing the Dockerfile (`docker compose build lab`).
+The container runs `privileged` (isolate creates cgroups and namespaces) and exposes no ports.
 
 ## Environment variables
 
@@ -105,11 +101,12 @@ Piston runs `privileged` (its isolate sandbox needs cgroups) and, like Redis, is
 
 **lab/.env**
 
+Read by the lab container (`docker-compose.yml` sets `REDIS_URL` to the compose Redis).
+
 | Var               | Default                  | Notes                                                   |
 | ----------------- | ------------------------ | ------------------------------------------------------- |
 | `REDIS_URL`       | `redis://127.0.0.1:6380` | same Redis as the API                                   |
-| `PISTON_URL`      | `http://127.0.0.1:2000`  | the Piston on this machine                              |
-| `LAB_CONCURRENCY` | `8`                      | parallel runs per pool (≤ Piston `MAX_CONCURRENT_JOBS`) |
+| `LAB_CONCURRENCY` | `8`                      | parallel runs per pool, one sandbox each                |
 | `LAB_POOLS`       | `standard`               | queues to serve, e.g. `heavy,standard` on a big machine |
 
 **frontend/.env.local**
@@ -131,7 +128,6 @@ Piston runs `privileged` (its isolate sandbox needs cgroups) and, like Redis, is
 | `bun run typecheck` / `bun run lint`                   | all packages                           |
 | `bun run format` / `bun run format:check`              | Prettier                               |
 | `bun run db:migrate` / `bun run db:studio`             | Prisma                                 |
-| `bun run piston:install [pkg…]`                        | install Piston runtimes                |
 | `bun run admin:set-role <username> <USER\|MOD\|ADMIN>` | change a role from the command line    |
 
 ## Supabase Auth setup (dashboard, one-time)

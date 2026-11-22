@@ -1,7 +1,6 @@
 /**
- * Language registry: the single source of truth for runnable languages.
- * Used by the IDE (Monaco language, starter templates), the run service (Piston runtime)
- * and the Piston install script.
+ * Language registry: the languages users can pick, and how the IDE presents them.
+ * How each one is compiled and run lives with the runner, in lab/src/languages.ts.
  */
 
 export const LANGUAGE_IDS = [
@@ -11,18 +10,13 @@ export const LANGUAGE_IDS = [
   "c",
   "cpp",
   "java",
-  "go",
-  "rust",
+  "sql",
 ] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 
 export interface LanguageDef {
   id: LanguageId;
   label: string;
-  /** Piston runtime language name used in /api/v2/execute. */
-  pistonLanguage: string;
-  /** Piston package to install (several languages can share one, e.g. gcc). */
-  pistonPackage: string;
   /** Monaco language id. */
   monaco: string;
   /** File extensions (without dot) that belong to this language. */
@@ -37,8 +31,6 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   python: {
     id: "python",
     label: "Python",
-    pistonLanguage: "python",
-    pistonPackage: "python",
     monaco: "python",
     extensions: ["py"],
     entryFile: "main.py",
@@ -48,8 +40,6 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   javascript: {
     id: "javascript",
     label: "JavaScript",
-    pistonLanguage: "javascript",
-    pistonPackage: "node",
     monaco: "javascript",
     extensions: ["js", "mjs", "cjs"],
     entryFile: "index.js",
@@ -58,8 +48,6 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   typescript: {
     id: "typescript",
     label: "TypeScript",
-    pistonLanguage: "typescript",
-    pistonPackage: "typescript",
     monaco: "typescript",
     extensions: ["ts"],
     entryFile: "index.ts",
@@ -69,8 +57,6 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   c: {
     id: "c",
     label: "C",
-    pistonLanguage: "c",
-    pistonPackage: "gcc",
     monaco: "c",
     extensions: ["c", "h"],
     entryFile: "main.c",
@@ -80,8 +66,6 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   cpp: {
     id: "cpp",
     label: "C++",
-    pistonLanguage: "c++",
-    pistonPackage: "gcc",
     monaco: "cpp",
     extensions: ["cpp", "cc", "cxx", "hpp", "hh"],
     entryFile: "main.cpp",
@@ -91,33 +75,20 @@ export const LANGUAGES: Record<LanguageId, LanguageDef> = {
   java: {
     id: "java",
     label: "Java",
-    pistonLanguage: "java",
-    pistonPackage: "java",
     monaco: "java",
     extensions: ["java"],
     entryFile: "Main.java",
     template:
       'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, world!");\n    }\n}\n',
   },
-  go: {
-    id: "go",
-    label: "Go",
-    pistonLanguage: "go",
-    pistonPackage: "go",
-    monaco: "go",
-    extensions: ["go"],
-    entryFile: "main.go",
-    template: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello, world!")\n}\n',
-  },
-  rust: {
-    id: "rust",
-    label: "Rust",
-    pistonLanguage: "rust",
-    pistonPackage: "rust",
-    monaco: "rust",
-    extensions: ["rs"],
-    entryFile: "main.rs",
-    template: 'fn main() {\n    println!("Hello, world!");\n}\n',
+  sql: {
+    id: "sql",
+    label: "SQL",
+    monaco: "sql",
+    extensions: ["sql"],
+    entryFile: "main.sql",
+    template:
+      "CREATE TABLE players (name TEXT, score INTEGER);\n\nINSERT INTO players VALUES\n  ('Ada', 42),\n  ('Linus', 37);\n\nSELECT name, score FROM players ORDER BY score DESC;\n",
   },
 };
 

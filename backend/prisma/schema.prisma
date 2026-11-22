@@ -84,7 +84,7 @@ model Workspace {
   name             String
   /// Language id from the shared registry (e.g. "python").
   language         String
-  /// Workspace-relative path of the file Piston runs first.
+  /// Workspace-relative path of the file the lab runs.
   entryPath        String
   visibility       Visibility    @default(PRIVATE)
   /// Lab-level limits. Merged with the owner's profile, most generous value per field wins.

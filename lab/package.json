@@ -4,11 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --watch src/worker.ts",
+    "dev": "docker compose up --build lab",
     "start": "bun src/worker.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "piston:install": "bun scripts/piston-install.ts"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@codefrnd/shared": "workspace:*",

@@ -12,7 +12,6 @@ const parsed = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     REDIS_URL: z.url().default("redis://127.0.0.1:6380"),
-    PISTON_URL: z.url().default("http://127.0.0.1:2000"),
     LAB_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(8),
     LAB_POOLS: z
       .string()

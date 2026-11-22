@@ -22,10 +22,11 @@ export const LAB_LIMITS = {
   maxFileBytes: 256 * 1024,
   maxStdinBytes: 64 * 1024,
   maxStdinChunkBytes: 4096,
+  /** Compile or run output (stdout + stderr) before the program is stopped. */
+  maxOutputBytes: 512 * 1024,
 } as const;
 
-// Piston rejects requests above its own configured limits, so these must match the
-// PISTON_* ceilings in docker-compose.yml.
+/** The most any runtime profile can grant. Size lab machines (docker-compose.yml) for these. */
 export const LAB_LIMIT_CEILING = {
   runTimeoutMs: 15_000,
   sessionTimeoutMs: 300_000,

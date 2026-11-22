@@ -17,7 +17,7 @@ import { Queue, Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { pino } from "pino";
 import { env } from "./env";
-import { execute, LabUnavailableError } from "./piston";
+import { execute, LabUnavailableError } from "./sandbox";
 
 const logger = pino({
   level: env.LOG_LEVEL,
@@ -182,7 +182,7 @@ function onFailed(job: Job<RunJob> | undefined, err: Error) {
   });
 }
 
-// Concurrency is per pool, so a VM serving several pools must have Piston sized for the sum.
+// Concurrency is per pool, so a machine serving several pools runs up to the sum at once.
 const workers = env.LAB_POOLS.map((pool) => {
   const worker = new Worker<RunJob>(labRunsQueue(pool), processRun, {
     connection,
@@ -192,10 +192,7 @@ const workers = env.LAB_POOLS.map((pool) => {
   return worker;
 });
 
-logger.info(
-  { pools: env.LAB_POOLS, concurrency: env.LAB_CONCURRENCY, piston: env.PISTON_URL },
-  "lab worker ready",
-);
+logger.info({ pools: env.LAB_POOLS, concurrency: env.LAB_CONCURRENCY }, "lab worker ready");
 
 async function shutdown(signal: string) {
   logger.info(`${signal} received, finishing in-flight runs`);
