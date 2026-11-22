@@ -17,7 +17,7 @@ Architecture and code style: `CLAUDE.md`. Frontend conventions: `frontend/CLAUDE
 ```
 Browser ──► Next.js (static marketing + /app shell)
    └──────► Express API ──► Supabase Postgres (Prisma), Supabase Auth (JWT verify)
-                │  ▲  run status/results (Redis pub/sub → SSE)
+                │  ▲  live output + status (Redis log + pub/sub → SSE); stdin/stop back
                 ▼  │
               Redis: lab-runs-<pool> / lab-results queues, cache, rate limits
                 │
@@ -25,12 +25,16 @@ Browser ──► Next.js (static marketing + /app shell)
           lab workers (N VMs) ──► Piston on the same VM (sandboxed, no network)
 ```
 
-- **Runs:** `POST /api/lab/runs` enqueues a job; a lab worker executes it and publishes status and
-  the result over Redis; `GET /api/lab/runs/:id/events` streams it to the browser (SSE). Workers
-  send finished runs back on `lab-results`; the API stores them (`LabRun`). Workers never get
-  database credentials.
-- **Limits:** every run gets a _runtime profile_ (admin → Runtime profiles): run/compile time,
-  memory, runs per minute, runs at once, daily run time, worker pool and queue priority. A user's
+- **Runs are interactive:** `POST /api/lab/runs` enqueues a job. A lab worker runs it over Piston's
+  WebSocket API and appends every event (status, output chunks, result) to a numbered Redis log
+  while publishing it live. `GET /api/lab/runs/:id/events` (SSE) replays the log and then follows it,
+  so late or reconnecting clients (`?after=<seq>`) miss nothing. The IDE terminal sends typed lines
+  to `POST /runs/:id/stdin` and Ctrl+C/Stop to `POST /runs/:id/stop`; the API relays both to the
+  worker over Redis. Workers send finished runs back on `lab-results`; the API stores them
+  (`LabRun`). Workers never get database credentials.
+- **Limits:** every run gets a _runtime profile_ (admin → Runtime profiles): CPU time (stops busy
+  loops), session time (wall clock, including waiting for input), compile time, memory, runs per
+  minute, runs at once, daily CPU time, worker pool and queue priority. A user's
   limits are their assigned profile, or the default (`free`) one. If the project has a profile too
   (the hook for labs), the most generous value of the two wins for each field. The API enforces the
   quotas (Redis) and sends the time and memory caps to Piston with each run. The Piston env in
@@ -72,6 +76,12 @@ Open http://localhost:3000 and sign in; the app is at http://localhost:3000/app.
 `shared/src/languages.ts` (python, node, typescript, gcc for C/C++, java, go, rust) into the
 `piston-packages` volume. It retries failed downloads, and Piston itself restarts if a download
 crashes it. Re-run with only the missing ones: `bun run piston:install java go`.
+
+Piston is built from `lab/piston/` (the upstream 3.1.1 image pinned by digest plus
+`interactive.patch`). The patch fixes its interactive mode: stop requests reach the program, a
+dropped connection kills it, the output cap applies, the exit event carries the sandbox verdict and
+usage, and Python/C stdout is line-buffered so output streams as it is printed. `docker compose up`
+builds it; rebuild with `docker compose build piston` after changing the patch.
 
 Piston runs `privileged` (its isolate sandbox needs cgroups) and, like Redis, is bound to
 `127.0.0.1`: neither has auth, so never expose them publicly.

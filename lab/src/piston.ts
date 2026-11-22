@@ -1,62 +1,75 @@
-import {
-  LANGUAGES,
-  type RunJob,
-  type RunResult,
-  type RunUsage,
-  type StageResult,
-} from "@codefrnd/shared";
+import { LANGUAGES, type RunJob, type RunResult, type RunUsage } from "@codefrnd/shared";
 import { env } from "./env";
 
 /** The runner itself is unreachable or broken; the job is retried. User-code failures are results, not errors. */
 export class LabUnavailableError extends Error {}
 
-interface PistonStage {
-  stdout: string;
-  stderr: string;
+type Stage = "compile" | "run";
+type Stream = "stdout" | "stderr";
+
+/** Exit event of our patched Piston (lab/piston): the sandbox verdict and usage for one stage. */
+interface PistonExit {
+  stage: Stage;
   code: number | null;
   signal: string | null;
-  /** isolate status: TO = time limit, OL = output limit, RE = runtime error, SG = signal. */
-  status?: string | null;
-  message?: string | null;
-  cpu_time?: number | null;
-  wall_time?: number | null;
-  memory?: number | null;
+  /** isolate status: TO = time limit, OL/EL = output limit, ST = stopped, RE = runtime error. */
+  status: string | null;
+  message: string | null;
+  memory: number | null;
+  cpu_time: number | null;
+  wall_time: number | null;
 }
 
-const toStage = (stage: PistonStage): StageResult => ({
-  stdout: stage.stdout,
-  stderr: stage.stderr,
-  exitCode: stage.code,
-  signal: stage.signal,
-});
+type PistonMessage =
+  | { type: "runtime" }
+  | { type: "stage"; stage: Stage }
+  | { type: "data"; stream: Stream; data: string }
+  | ({ type: "exit" } & PistonExit)
+  | { type: "error"; message: string };
 
-// The cgroup OOM killer sends SIGKILL (exit 137) once usage reaches the cap.
-const outOfMemory = (stage: PistonStage, memoryLimitBytes: number) =>
-  stage.code === 137 && (stage.memory ?? 0) >= memoryLimitBytes * 0.95;
+export interface RunIo {
+  onStage(stage: Stage): void;
+  onOutput(stream: Stream, data: string): void;
+}
 
-function usageOf(stages: (PistonStage | null)[]): RunUsage | null {
-  const ran = stages.filter((stage) => stage !== null);
-  if (ran.length === 0) return null;
+export interface Execution {
+  result: Promise<RunResult>;
+  write(data: string): void;
+  stop(): void;
+}
+
+// isolate reports being stopped on the program's stderr; the terminal shows "Stopped" instead.
+const KEEPER_NOISE = /Sandbox keeper received fatal signal \d+\n?/g;
+
+function usageOf(exits: PistonExit[]): RunUsage | null {
+  if (exits.length === 0) return null;
   return {
-    cpuMs: Math.round(ran.reduce((sum, stage) => sum + (stage.cpu_time ?? 0), 0)),
-    wallMs: Math.round(ran.reduce((sum, stage) => sum + (stage.wall_time ?? 0), 0)),
-    memoryBytes: Math.max(...ran.map((stage) => stage.memory ?? 0)),
+    cpuMs: Math.round(exits.reduce((sum, exit) => sum + (exit.cpu_time ?? 0), 0)),
+    wallMs: Math.round(exits.reduce((sum, exit) => sum + (exit.wall_time ?? 0), 0)),
+    memoryBytes: Math.max(...exits.map((exit) => exit.memory ?? 0)),
   };
 }
 
-export async function execute(job: RunJob): Promise<RunResult> {
+const failed = (message: string, durationMs = 0): RunResult => ({
+  outcome: "error",
+  message,
+  exitCode: null,
+  signal: null,
+  durationMs,
+  usage: null,
+});
+
+/** Runs a job over Piston's interactive WebSocket, streaming output and accepting stdin. */
+export function execute(job: RunJob, io: RunIo): Execution {
   const language = LANGUAGES[job.language];
   const { limits } = job;
   const memoryLimitBytes = limits.memoryMb * 1024 * 1024;
   const entry = job.files.find((file) => file.path === job.entryPath);
   if (!entry) {
     return {
-      outcome: "error",
-      message: `Entry file "${job.entryPath}" doesn't exist`,
-      compile: null,
-      run: null,
-      durationMs: 0,
-      usage: null,
+      result: Promise.resolve(failed(`Entry file "${job.entryPath}" doesn't exist`)),
+      write() {},
+      stop() {},
     };
   }
 
@@ -66,59 +79,145 @@ export async function execute(job: RunJob): Promise<RunResult> {
     content: file.content,
   }));
 
+  const url = new URL("/api/v2/connect", env.PISTON_URL);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  const ws = new WebSocket(url);
+  const send = (message: object) => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+  };
+
+  let stage: Stage | null = null;
+  let accepted = false;
+  let stopRequested = false;
+  let rejection: string | null = null;
+  const exits: Partial<Record<Stage, PistonExit>> = {};
+  // Input typed before the program starts must not reach the compiler.
+  const pendingStdin: string[] = job.stdin ? [job.stdin] : [];
   const startedAt = performance.now();
-  let res: Response;
-  try {
-    res = await fetch(new URL("/api/v2/execute", env.PISTON_URL), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
+
+  const result = new Promise<RunResult>((resolve, reject) => {
+    const deadline = setTimeout(
+      () => {
+        ws.close();
+      },
+      limits.compileTimeoutMs + limits.sessionTimeoutMs + 15_000,
+    );
+
+    ws.onopen = () => {
+      send({
+        type: "init",
         language: language.pistonLanguage,
         version: "*",
         files,
-        stdin: job.stdin,
-        run_timeout: limits.runTimeoutMs,
+        run_timeout: limits.sessionTimeoutMs,
         run_cpu_time: limits.runTimeoutMs,
         run_memory_limit: memoryLimitBytes,
         compile_timeout: limits.compileTimeoutMs,
         compile_cpu_time: limits.compileTimeoutMs,
         compile_memory_limit: memoryLimitBytes,
-      }),
-      signal: AbortSignal.timeout(limits.compileTimeoutMs + limits.runTimeoutMs + 15_000),
+      });
+    };
+
+    ws.onmessage = (event) => {
+      const message = JSON.parse(String(event.data)) as PistonMessage;
+      switch (message.type) {
+        case "runtime":
+          accepted = true;
+          if (stopRequested) send({ type: "signal", signal: "SIGKILL" });
+          break;
+        case "stage":
+          stage = message.stage;
+          io.onStage(message.stage);
+          if (stage === "run") {
+            for (const data of pendingStdin.splice(0))
+              send({ type: "data", stream: "stdin", data });
+          }
+          break;
+        case "data": {
+          const data = message.data.replace(KEEPER_NOISE, "");
+          if (data) io.onOutput(message.stream, data);
+          break;
+        }
+        case "exit":
+          exits[message.stage] = message;
+          break;
+        case "error":
+          rejection = message.message;
+          break;
+      }
+    };
+
+    ws.onclose = () => {
+      clearTimeout(deadline);
+      const durationMs = Math.round(performance.now() - startedAt);
+      if (rejection !== null) {
+        resolve(
+          failed(
+            rejection.includes("runtime is unknown")
+              ? `${language.label} isn't installed on this runner yet`
+              : rejection,
+            durationMs,
+          ),
+        );
+      } else if (!accepted && stopRequested) {
+        resolve({ ...failed("", durationMs), outcome: "stopped", message: undefined });
+      } else if (!accepted) {
+        reject(new LabUnavailableError("Piston connection closed before the job started"));
+      } else {
+        resolve(toResult(exits, durationMs));
+      }
+    };
+  });
+
+  function toResult({ compile, run }: Partial<Record<Stage, PistonExit>>, durationMs: number) {
+    const last = run ?? compile;
+    if (!last) return failed("The code runner stopped unexpectedly.", durationMs);
+
+    const verdict = (outcome: RunResult["outcome"], message?: string): RunResult => ({
+      outcome,
+      message,
+      exitCode: last.code,
+      signal: last.signal,
+      durationMs,
+      usage: usageOf([compile, run].filter((exit) => exit !== undefined)),
+      limits: {
+        runTimeoutMs: limits.runTimeoutMs,
+        sessionTimeoutMs: limits.sessionTimeoutMs,
+        compileTimeoutMs: limits.compileTimeoutMs,
+        memoryMb: limits.memoryMb,
+      },
     });
-  } catch (err) {
-    throw new LabUnavailableError(`Piston unreachable: ${String(err)}`);
-  }
-  const durationMs = Math.round(performance.now() - startedAt);
 
-  if (res.status >= 500) throw new LabUnavailableError(`Piston responded ${res.status}`);
-  const body = (await res.json()) as {
-    message?: string;
-    compile?: PistonStage;
-    run?: PistonStage;
-  };
-  if (!res.ok) {
-    const message = body.message?.includes("runtime is unknown")
-      ? `${language.label} isn't installed on this runner yet`
-      : (body.message ?? `Piston responded ${res.status}`);
-    return { outcome: "error", message, compile: null, run: null, durationMs, usage: null };
+    if (last.status === "ST") return verdict("stopped");
+    if (!run) {
+      if (compile?.code === 0) return failed("The code runner stopped unexpectedly.", durationMs);
+      return verdict(
+        "compile_error",
+        compile?.status === "TO" ? "Compiling took longer than allowed." : undefined,
+      );
+    }
+    if (run.status === "TO") {
+      return verdict(run.message?.includes("wall clock") ? "session_timeout" : "timeout");
+    }
+    if (run.status === "OL" || run.status === "EL") return verdict("output_limit");
+    // The cgroup OOM killer sends SIGKILL (exit 137) once usage reaches the cap.
+    if (run.code === 137 && (run.memory ?? 0) >= memoryLimitBytes * 0.95) {
+      return verdict("memory_limit");
+    }
+    return verdict(run.code === 0 ? "ok" : "runtime_error");
   }
-
-  const compile = body.compile ?? null;
-  const run = body.run ?? null;
-  let outcome: RunResult["outcome"] = "ok";
-  if (compile && (compile.code !== 0 || compile.status === "TO")) outcome = "compile_error";
-  else if (run?.status === "TO") outcome = "timeout";
-  else if (run?.status === "OL") outcome = "output_limit";
-  else if (run && outOfMemory(run, memoryLimitBytes)) outcome = "memory_limit";
-  else if (run && run.code !== 0) outcome = "runtime_error";
 
   return {
-    outcome,
-    compile: compile && toStage(compile),
-    run: run && toStage(run),
-    durationMs,
-    usage: usageOf([compile, run]),
-    limits: { runTimeoutMs: limits.runTimeoutMs, memoryMb: limits.memoryMb },
+    result,
+    write(data) {
+      if (stage === "run") send({ type: "data", stream: "stdin", data });
+      else pendingStdin.push(data);
+    },
+    stop() {
+      stopRequested = true;
+      // Piston only takes signals once the job is initialised; closing the socket kills it too.
+      if (accepted) send({ type: "signal", signal: "SIGKILL" });
+      else ws.close();
+    },
   };
 }

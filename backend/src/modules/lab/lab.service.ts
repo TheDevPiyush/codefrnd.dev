@@ -3,12 +3,16 @@ import {
   ErrorCode,
   LAB_RESULTS_QUEUE,
   labRunChannel,
+  labRunControlChannel,
   labRunKey,
+  labRunLogKey,
   labRunsQueue,
+  labRunStopKey,
   mergeRunLimits,
   RUN_POOLS,
   type CreateRuntimeProfileSchema,
   type LabUsage,
+  type RunControl,
   type RunEvent,
   type RunFinishedJob,
   type RunJob,
@@ -66,6 +70,7 @@ export async function labWorkersOnline(pool: RunPool = "standard"): Promise<numb
 
 const toLimits = (row: RuntimeProfileRow): RunLimits => ({
   runTimeoutMs: row.runTimeoutMs,
+  sessionTimeoutMs: row.sessionTimeoutMs,
   compileTimeoutMs: row.compileTimeoutMs,
   memoryMb: row.memoryMb,
   runsPerMinute: row.runsPerMinute,
@@ -103,7 +108,7 @@ async function enforceQuotas(userId: string, runId: string, limits: RunLimits) {
     const usedMs = Number((await redis.get(computeKey(userId, utcDay()))) ?? 0);
     if (usedMs >= limits.dailyComputeSeconds * 1000) {
       throw tooMany(
-        `You've used today's ${Math.round(limits.dailyComputeSeconds / 60)} minutes of run time. It resets at 00:00 UTC.`,
+        `You've used today's ${Math.round(limits.dailyComputeSeconds / 60)} minutes of CPU time. It resets at 00:00 UTC.`,
       );
     }
   }
@@ -112,7 +117,7 @@ async function enforceQuotas(userId: string, runId: string, limits: RunLimits) {
   // Scores are expiry times: a run whose result never arrives stops counting on its own.
   const key = activeRunsKey(userId);
   const now = Date.now();
-  const expiresAt = now + limits.compileTimeoutMs + limits.runTimeoutMs + 60_000;
+  const expiresAt = now + limits.compileTimeoutMs + limits.sessionTimeoutMs + 60_000;
   const [, , [, active]] = (await redis
     .multi()
     .zremrangebyscore(key, 0, now)
@@ -184,6 +189,24 @@ export async function getRunState(userId: string, runId: string): Promise<RunSta
   return state;
 }
 
+/** Events with seq > `after`, oldest first. The worker numbers them from 1 in list order. */
+export async function readRunLog(runId: string, after: number): Promise<RunEvent[]> {
+  const raw = await redis.lrange(labRunLogKey(runId), after, -1);
+  return raw.map((event) => JSON.parse(event) as RunEvent);
+}
+
+export async function sendRunControl(userId: string, runId: string, control: RunControl) {
+  const state = await getRunState(userId, runId);
+  if (state.status === "finished") {
+    throw new AppError(ErrorCode.Conflict, "This program has already finished");
+  }
+  // A run still in the queue has no worker listening yet; the worker checks this key on pickup.
+  if (control.type === "stop") {
+    await redis.set(labRunStopKey(runId), "1", "EX", RUN_STATE_TTL_SECONDS);
+  }
+  await redis.publish(labRunControlChannel(runId), JSON.stringify(control));
+}
+
 export async function getLabUsage(userId: string): Promise<LabUsage> {
   const limits = await resolveUserLimits(userId);
   const usedMs = Number((await redis.get(computeKey(userId, utcDay()))) ?? 0);
@@ -229,8 +252,10 @@ const OUTCOMES: Record<RunResult["outcome"], RunOutcome> = {
   compile_error: "COMPILE_ERROR",
   runtime_error: "RUNTIME_ERROR",
   timeout: "TIMEOUT",
+  session_timeout: "SESSION_TIMEOUT",
   memory_limit: "MEMORY_LIMIT",
   output_limit: "OUTPUT_LIMIT",
+  stopped: "STOPPED",
   error: "ERROR",
 };
 
@@ -247,7 +272,7 @@ export function startRunResultsConsumer() {
           workspaceId: data.projectId ?? null,
           language: data.language,
           outcome: OUTCOMES[result.outcome],
-          exitCode: result.run?.exitCode ?? result.compile?.exitCode ?? null,
+          exitCode: result.exitCode,
           durationMs: result.durationMs,
           cpuMs: result.usage?.cpuMs ?? null,
           memoryBytes: result.usage?.memoryBytes ?? null,
@@ -260,7 +285,7 @@ export function startRunResultsConsumer() {
       // Only charge the first delivery, so a retried job isn't billed twice.
       if (count === 1 && result.usage) {
         const key = computeKey(data.userId, utcDay(new Date(data.finishedAt)));
-        tx.incrby(key, Math.round(result.usage.wallMs)).expire(key, 48 * 3600);
+        tx.incrby(key, result.usage.cpuMs).expire(key, 48 * 3600);
       }
       await tx.exec();
     },

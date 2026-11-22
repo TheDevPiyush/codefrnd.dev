@@ -9,29 +9,40 @@ export type RunPool = (typeof RUN_POOLS)[number];
 export const labRunsQueue = (pool: RunPool) => `lab-runs-${pool}`;
 export const LAB_RESULTS_QUEUE = "lab-results";
 export const labRunKey = (runId: string) => `lab:run:${runId}`;
+/** Every event of a run, in order, so a client that connects late or reconnects can replay it. */
+export const labRunLogKey = (runId: string) => `lab:run:${runId}:log`;
 export const labRunChannel = (runId: string) => `lab:run:${runId}:events`;
+/** API → worker: stdin typed in the terminal and stop requests. */
+export const labRunControlChannel = (runId: string) => `lab:run:${runId}:control`;
+/** Set when a run is stopped before a worker picked it up. */
+export const labRunStopKey = (runId: string) => `lab:run:${runId}:stop`;
 
 export const LAB_LIMITS = {
   maxFiles: 100,
   maxFileBytes: 256 * 1024,
   maxStdinBytes: 64 * 1024,
+  maxStdinChunkBytes: 4096,
 } as const;
 
 // Piston rejects requests above its own configured limits, so these must match the
 // PISTON_* ceilings in docker-compose.yml.
 export const LAB_LIMIT_CEILING = {
   runTimeoutMs: 15_000,
+  sessionTimeoutMs: 300_000,
   compileTimeoutMs: 30_000,
   memoryMb: 1024,
 } as const;
 
 export const RunLimitsSchema = z.object({
+  /** CPU time of the program: stops busy loops without punishing a program waiting for input. */
   runTimeoutMs: z.number().int().min(500).max(LAB_LIMIT_CEILING.runTimeoutMs),
+  /** Wall-clock time of the program, including time spent waiting for input or sleeping. */
+  sessionTimeoutMs: z.number().int().min(5000).max(LAB_LIMIT_CEILING.sessionTimeoutMs),
   compileTimeoutMs: z.number().int().min(1000).max(LAB_LIMIT_CEILING.compileTimeoutMs),
   memoryMb: z.number().int().min(64).max(LAB_LIMIT_CEILING.memoryMb),
   runsPerMinute: z.number().int().min(1).max(600),
   maxConcurrentRuns: z.number().int().min(1).max(32),
-  /** Wall-clock seconds of compile + run per UTC day; null means unlimited. */
+  /** CPU seconds of compile + run per UTC day; null means unlimited. */
   dailyComputeSeconds: z.number().int().min(1).nullable(),
   pool: z.enum(RUN_POOLS),
   /** BullMQ priority: 1 is served first. */
@@ -41,6 +52,7 @@ export type RunLimits = z.infer<typeof RunLimitsSchema>;
 
 export const DEFAULT_RUN_LIMITS: RunLimits = {
   runTimeoutMs: 3000,
+  sessionTimeoutMs: 60_000,
   compileTimeoutMs: 10_000,
   memoryMb: 256,
   runsPerMinute: 20,
@@ -54,6 +66,7 @@ export const DEFAULT_RUN_LIMITS: RunLimits = {
 export function mergeRunLimits(a: RunLimits, b: RunLimits): RunLimits {
   return {
     runTimeoutMs: Math.max(a.runTimeoutMs, b.runTimeoutMs),
+    sessionTimeoutMs: Math.max(a.sessionTimeoutMs, b.sessionTimeoutMs),
     compileTimeoutMs: Math.max(a.compileTimeoutMs, b.compileTimeoutMs),
     memoryMb: Math.max(a.memoryMb, b.memoryMb),
     runsPerMinute: Math.max(a.runsPerMinute, b.runsPerMinute),
@@ -118,13 +131,6 @@ export interface RunJob {
   limits: RunLimits;
 }
 
-export interface StageResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number | null;
-  signal: string | null;
-}
-
 export interface RunUsage {
   cpuMs: number;
   wallMs: number;
@@ -138,24 +144,43 @@ export interface RunResult {
     | "compile_error"
     | "runtime_error"
     | "timeout"
+    | "session_timeout"
     | "memory_limit"
     | "output_limit"
+    | "stopped"
     | "error";
-  compile: StageResult | null;
-  run: StageResult | null;
+  /** Exit code of the last stage that ran (compile, or run). */
+  exitCode: number | null;
+  signal: string | null;
   durationMs: number;
   /** Compile + run totals reported by the sandbox; null when nothing ran. */
   usage: RunUsage | null;
   /** Limits the run was given, so the UI can explain why it was stopped. */
-  limits?: Pick<RunLimits, "runTimeoutMs" | "memoryMb">;
+  limits?: Pick<RunLimits, "runTimeoutMs" | "sessionTimeoutMs" | "compileTimeoutMs" | "memoryMb">;
   message?: string;
 }
 
-export type RunState =
-  | { status: "queued" | "running"; userId: string }
-  | { status: "finished"; userId: string; result: RunResult };
+export type RunStatus = "queued" | "compiling" | "running";
 
-export type RunEvent = { status: "queued" | "running" } | { status: "finished"; result: RunResult };
+export interface RunState {
+  status: RunStatus | "finished";
+  userId: string;
+}
+
+/** Program output is streamed as it is produced; `seq` orders events and lets clients resume. */
+export type RunEvent =
+  | { seq: number; type: "status"; status: RunStatus }
+  | { seq: number; type: "output"; stream: "stdout" | "stderr"; data: string }
+  | { seq: number; type: "finished"; result: RunResult };
+
+type WithoutSeq<E> = E extends RunEvent ? Omit<E, "seq"> : never;
+export type RunEventInput = WithoutSeq<RunEvent>;
+
+export type RunControl = { type: "stdin"; data: string } | { type: "stop" };
+
+export const RunStdinSchema = z.object({
+  data: z.string().min(1).max(LAB_LIMITS.maxStdinChunkBytes),
+});
 
 /** Queue payload from lab workers back to the API, which persists it. */
 export interface RunFinishedJob {

@@ -1,27 +1,56 @@
-import type { RunEvent, RunRequest, RunResult } from "@codefrnd/shared";
-import { apiFetch, apiRequest } from "@/lib/api";
+import type { RunEvent, RunRequest, RunResult, RunStatus } from "@codefrnd/shared";
+import { apiFetch, apiRequest, ApiError } from "@/lib/api";
 
-/** Starts a run and follows its server-sent events until the result arrives. */
-export async function runCode(
-  request: RunRequest,
-  onStatus: (status: "queued" | "running") => void,
-  signal?: AbortSignal,
-): Promise<RunResult> {
+export interface RunHandlers {
+  onStart(runId: string): void;
+  onStatus(status: RunStatus): void;
+  onOutput(stream: "stdout" | "stderr", data: string): void;
+}
+
+const RECONNECT_ATTEMPTS = 3;
+
+/**
+ * Starts a run and follows its events until it finishes. Output arrives as the program prints it.
+ * A dropped stream reconnects and resumes from the last event seen.
+ */
+export async function runCode(request: RunRequest, handlers: RunHandlers): Promise<RunResult> {
   const { runId } = await apiFetch<{ runId: string }>("/lab/runs", {
     method: "POST",
     body: JSON.stringify(request),
-    signal,
   });
-  onStatus("queued");
+  handlers.onStart(runId);
+  handlers.onStatus("queued");
 
-  // EventSource can't send an Authorization header, so the stream is read with fetch.
-  const res = await apiRequest(`/lab/runs/${runId}/events`, { signal });
+  let lastSeq = 0;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await followEvents(runId, lastSeq, (event) => {
+        lastSeq = event.seq;
+        if (event.type === "status") handlers.onStatus(event.status);
+        else if (event.type === "output") handlers.onOutput(event.stream, event.data);
+      });
+      if (result) return result;
+    } catch (err) {
+      if (err instanceof ApiError || attempt >= RECONNECT_ATTEMPTS) throw err;
+    }
+    if (attempt >= RECONNECT_ATTEMPTS) throw new Error("Lost connection to the code runner");
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+}
+
+// EventSource can't send an Authorization header, so the stream is read with fetch.
+async function followEvents(
+  runId: string,
+  after: number,
+  onEvent: (event: RunEvent) => void,
+): Promise<RunResult | null> {
+  const res = await apiRequest(`/lab/runs/${runId}/events?after=${after}`);
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
 
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) break;
+    if (done) return null;
     buffer += value;
 
     let boundary: number;
@@ -36,12 +65,22 @@ export async function runCode(
       if (!data) continue;
 
       const event = JSON.parse(data) as RunEvent;
-      if (event.status === "finished") {
+      if (event.type === "finished") {
         void reader.cancel();
         return event.result;
       }
-      onStatus(event.status);
+      onEvent(event);
     }
   }
-  throw new Error("Lost connection to the code runner");
+}
+
+export function sendStdin(runId: string, data: string) {
+  return apiFetch<void>(`/lab/runs/${runId}/stdin`, {
+    method: "POST",
+    body: JSON.stringify({ data }),
+  });
+}
+
+export function stopRun(runId: string) {
+  return apiFetch<void>(`/lab/runs/${runId}/stop`, { method: "POST" });
 }

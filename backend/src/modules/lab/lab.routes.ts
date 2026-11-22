@@ -2,6 +2,7 @@ import {
   CreateRuntimeProfileSchema,
   LAB_LIMIT_CEILING,
   RunRequestSchema,
+  RunStdinSchema,
   UpdateRuntimeProfileSchema,
   type RunEvent,
 } from "@codefrnd/shared";
@@ -14,6 +15,8 @@ import {
   getLabUsage,
   getRunState,
   listRuntimeProfiles,
+  readRunLog,
+  sendRunControl,
   startRun,
   subscribeToRun,
   updateRuntimeProfile,
@@ -23,7 +26,7 @@ export const labRouter = Router();
 
 // Covers the longest run any profile allows, plus time waiting in the queue.
 const STREAM_TIMEOUT_MS =
-  LAB_LIMIT_CEILING.compileTimeoutMs + LAB_LIMIT_CEILING.runTimeoutMs + 60_000;
+  LAB_LIMIT_CEILING.compileTimeoutMs + LAB_LIMIT_CEILING.sessionTimeoutMs + 60_000;
 
 labRouter.get("/profiles", requirePermission("lab:manageLimits"), async (_req, res) => {
   res.json(await listRuntimeProfiles());
@@ -57,10 +60,23 @@ labRouter.get("/runs/:id", async (req, res) => {
   res.json(await getRunState(profileOf(req).id, z.uuid().parse(req.params.id)));
 });
 
+labRouter.post("/runs/:id/stdin", rateLimit("lab-stdin", 600, 60), async (req, res) => {
+  const runId = z.uuid().parse(req.params.id);
+  const { data } = RunStdinSchema.parse(req.body);
+  await sendRunControl(profileOf(req).id, runId, { type: "stdin", data });
+  res.status(204).end();
+});
+
+labRouter.post("/runs/:id/stop", async (req, res) => {
+  await sendRunControl(profileOf(req).id, z.uuid().parse(req.params.id), { type: "stop" });
+  res.status(204).end();
+});
+
+// Streams a run's events. `after` resumes from the last seq a client saw after a reconnect.
 labRouter.get("/runs/:id/events", async (req, res) => {
   const runId = z.uuid().parse(req.params.id);
-  const userId = profileOf(req).id;
-  await getRunState(userId, runId);
+  const after = z.coerce.number().int().min(0).default(0).parse(req.query.after);
+  await getRunState(profileOf(req).id, runId);
 
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
@@ -70,21 +86,31 @@ labRouter.get("/runs/:id/events", async (req, res) => {
   });
 
   let closed = false;
+  let lastSeq = after;
   const send = (event: RunEvent) => {
-    if (!closed) res.write(`data: ${JSON.stringify(event)}\n\n`);
-    if (event.status === "finished") close();
+    if (closed || event.seq <= lastSeq) return;
+    lastSeq = event.seq;
+    res.write(`id: ${event.seq}\ndata: ${JSON.stringify(event)}\n\n`);
+    if (event.type === "finished") close();
   };
 
-  const unsubscribe = await subscribeToRun(runId, send);
+  // Subscribe before reading the log so nothing published in between is lost; seq drops repeats.
+  let replaying = true;
+  const live: RunEvent[] = [];
+  const unsubscribe = await subscribeToRun(runId, (event) => {
+    if (replaying) live.push(event);
+    else send(event);
+  });
   const heartbeat = setInterval(() => res.write(": ping\n\n"), 15_000);
   const timeout = setTimeout(() => {
     send({
-      status: "finished",
+      seq: Number.MAX_SAFE_INTEGER,
+      type: "finished",
       result: {
         outcome: "error",
         message: "The code runner took too long to respond.",
-        compile: null,
-        run: null,
+        exitCode: null,
+        signal: null,
         durationMs: 0,
         usage: null,
       },
@@ -101,7 +127,7 @@ labRouter.get("/runs/:id/events", async (req, res) => {
   }
   req.on("close", close);
 
-  // Re-read after subscribing: the run may have finished before the subscription was active.
-  const { userId: _owner, ...current } = await getRunState(userId, runId);
-  send(current);
+  for (const event of await readRunLog(runId, after)) send(event);
+  replaying = false;
+  for (const event of live) send(event);
 });

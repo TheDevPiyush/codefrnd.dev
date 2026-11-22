@@ -129,8 +129,10 @@ enum RunOutcome {
   COMPILE_ERROR
   RUNTIME_ERROR
   TIMEOUT
+  SESSION_TIMEOUT
   MEMORY_LIMIT
   OUTPUT_LIMIT
+  STOPPED
   ERROR
 }
 
@@ -163,7 +165,10 @@ model RuntimeProfile {
   id                  String   @id @default(cuid())
   key                 String   @unique
   name                String
+  /// CPU time of the program.
   runTimeoutMs        Int
+  /// Wall-clock time of the program, including waiting for input.
+  sessionTimeoutMs    Int      @default(60000)
   compileTimeoutMs    Int
   memoryMb            Int
   runsPerMinute       Int

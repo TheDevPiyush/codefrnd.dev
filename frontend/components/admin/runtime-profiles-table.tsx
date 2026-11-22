@@ -54,8 +54,13 @@ type NumericField = Exclude<keyof RunLimits, "pool" | "dailyComputeSeconds">;
 const NUMERIC_FIELDS: { field: NumericField; label: string; hint: string }[] = [
   {
     field: "runTimeoutMs",
-    label: "Run time limit (ms)",
-    hint: `Up to ${LAB_LIMIT_CEILING.runTimeoutMs}`,
+    label: "CPU time limit (ms)",
+    hint: `Stops busy loops. Up to ${LAB_LIMIT_CEILING.runTimeoutMs}`,
+  },
+  {
+    field: "sessionTimeoutMs",
+    label: "Session limit (ms)",
+    hint: `Wall clock, incl. waiting for input. Up to ${LAB_LIMIT_CEILING.sessionTimeoutMs}`,
   },
   {
     field: "compileTimeoutMs",
@@ -89,10 +94,10 @@ export function RuntimeProfilesTable() {
           <TableHeader>
             <TableRow>
               <TableHead>Profile</TableHead>
-              <TableHead>Run / compile</TableHead>
+              <TableHead>CPU / session / compile</TableHead>
               <TableHead>Memory</TableHead>
               <TableHead className="hidden md:table-cell">Runs/min · at once</TableHead>
-              <TableHead className="hidden md:table-cell">Daily run time</TableHead>
+              <TableHead className="hidden md:table-cell">Daily CPU</TableHead>
               <TableHead className="hidden lg:table-cell">Pool</TableHead>
               <TableHead className="hidden lg:table-cell">Users</TableHead>
               <TableHead />
@@ -124,7 +129,8 @@ export function RuntimeProfilesTable() {
                   <div className="text-xs text-muted-foreground">{profile.key}</div>
                 </TableCell>
                 <TableCell>
-                  {profile.runTimeoutMs / 1000}s / {profile.compileTimeoutMs / 1000}s
+                  {profile.runTimeoutMs / 1000}s / {profile.sessionTimeoutMs / 1000}s /{" "}
+                  {profile.compileTimeoutMs / 1000}s
                 </TableCell>
                 <TableCell>{profile.memoryMb} MB</TableCell>
                 <TableCell className="hidden md:table-cell">
@@ -170,6 +176,7 @@ function toForm(profile: RuntimeProfile | undefined): FormState {
     key: base.key,
     name: base.name,
     runTimeoutMs: String(base.runTimeoutMs),
+    sessionTimeoutMs: String(base.sessionTimeoutMs),
     compileTimeoutMs: String(base.compileTimeoutMs),
     memoryMb: String(base.memoryMb),
     runsPerMinute: String(base.runsPerMinute),
@@ -268,7 +275,7 @@ function ProfileDialog({ profile, trigger }: { profile?: RuntimeProfile; trigger
               </Field>
             ))}
             <Field>
-              <FieldLabel htmlFor="profile-daily">Daily run time (minutes)</FieldLabel>
+              <FieldLabel htmlFor="profile-daily">Daily CPU time (minutes)</FieldLabel>
               <Input
                 id="profile-daily"
                 type="number"

@@ -1,0 +1,156 @@
+diff -ru a/src/api/v2.js b/src/api/v2.js
+--- a/src/api/v2.js
++++ b/src/api/v2.js
+@@ -137,8 +137,13 @@
+     let job = null;
+     let event_bus = new events.EventEmitter();
+ 
++    ws.on('close', () => {
++        event_bus.closed = true;
++        event_bus.emit('signal', 'SIGKILL');
++    });
++
+     event_bus.on('stdout', data =>
+-        ws.send(
++        ws.readyState === 1 && ws.send(
+             JSON.stringify({
+                 type: 'data',
+                 stream: 'stdout',
+@@ -147,7 +152,7 @@
+         )
+     );
+     event_bus.on('stderr', data =>
+-        ws.send(
++        ws.readyState === 1 && ws.send(
+             JSON.stringify({
+                 type: 'data',
+                 stream: 'stderr',
+@@ -156,10 +161,11 @@
+         )
+     );
+     event_bus.on('stage', stage =>
+-        ws.send(JSON.stringify({ type: 'stage', stage }))
++        ws.readyState === 1 && ws.send(JSON.stringify({ type: 'stage', stage }))
+     );
+     event_bus.on('exit', (stage, status) =>
+-        ws.send(JSON.stringify({ type: 'exit', stage, ...status }))
++        ws.readyState === 1 &&
++            ws.send(JSON.stringify({ type: 'exit', stage, ...status }))
+     );
+ 
+     ws.on('message', async data => {
+diff -ru a/src/job.js b/src/job.js
+--- a/src/job.js
++++ b/src/job.js
+@@ -161,6 +161,18 @@
+                 ...this.runtime.env_vars.flat_map(v => ['-E', v]),
+                 '-E',
+                 `PISTON_LANGUAGE=${this.runtime.language}`,
++                ...(event_bus !== null && file === 'run'
++                    ? [
++                          '-E',
++                          'PYTHONUNBUFFERED=1',
++                          '-E',
++                          'LD_PRELOAD=/usr/lib/x86_64-linux-gnu/coreutils/libstdbuf.so',
++                          '-E',
++                          '_STDBUF_O=L',
++                          '-E',
++                          '_STDBUF_I=0',
++                      ]
++                    : []),
+                 `--dir=${this.runtime.pkgdir}`,
+                 `--dir=/etc:noexec`,
+                 `--processes=${this.runtime.max_process_count}`,
+@@ -188,19 +198,31 @@
+             proc.stdin.end();
+             proc.stdin.destroy();
+         } else {
+-            event_bus.on('stdin', data => {
+-                proc.stdin.write(data);
+-            });
+-
+-            event_bus.on('kill', signal => {
+-                proc.kill(signal);
++            const on_stdin = data => {
++                if (proc.stdin.writable) proc.stdin.write(data);
++            };
++            const on_signal = () => {
++                message = message || 'Stopped';
++                status = status || 'ST';
++                try {
++                    process.kill(proc.pid, 'SIGABRT');
++                } catch (e) {
++                    // already exited
++                }
++            };
++            proc.stdin.on('error', () => {});
++            event_bus.on('stdin', on_stdin);
++            event_bus.on('signal', on_signal);
++            proc.on('exit', () => {
++                event_bus.off('stdin', on_stdin);
++                event_bus.off('signal', on_signal);
+             });
++            if (event_bus.closed) on_signal();
+         }
+ 
+         proc.stderr.on('data', async data => {
+-            if (event_bus !== null) {
+-                event_bus.emit('stderr', data);
+-            } else if (
++            if (status === 'OL' || status === 'EL') return;
++            if (
+                 stderr.length + data.length >
+                 this.runtime.output_max_size
+             ) {
+@@ -219,13 +241,13 @@
+             } else {
+                 stderr += data;
+                 output += data;
++                if (event_bus !== null) event_bus.emit('stderr', data);
+             }
+         });
+ 
+         proc.stdout.on('data', async data => {
+-            if (event_bus !== null) {
+-                event_bus.emit('stdout', data);
+-            } else if (
++            if (status === 'OL' || status === 'EL') return;
++            if (
+                 stdout.length + data.length >
+                 this.runtime.output_max_size
+             ) {
+@@ -244,6 +266,7 @@
+             } else {
+                 stdout += data;
+                 output += data;
++                if (event_bus !== null) event_bus.emit('stdout', data);
+             }
+         });
+ 
+@@ -348,11 +371,25 @@
+                   }
+                 : {
+                       emit_event_bus_result: (stage, result) => {
+-                          const { error, code, signal } = result;
++                          const {
++                              error,
++                              code,
++                              signal,
++                              status,
++                              message,
++                              memory,
++                              cpu_time,
++                              wall_time,
++                          } = result;
+                           event_bus.emit('exit', stage, {
+                               error,
+                               code,
+                               signal,
++                              status,
++                              message,
++                              memory,
++                              cpu_time,
++                              wall_time,
+                           });
+                       },
+                       emit_event_bus_stage: stage => {

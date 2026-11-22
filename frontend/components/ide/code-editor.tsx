@@ -4,16 +4,7 @@ import { monacoLanguageForPath } from "@codefrnd/shared";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import { useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
-
-// Monaco only accepts hex colors, so theme tokens are resolved through a canvas.
-function tokenToHex(token: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  ctx.fillStyle = value;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
+import { tokenToHex } from "@/lib/theme-color";
 
 const currentThemeName = () =>
   document.documentElement.classList.contains("dark") ? "codefrnd-dark" : "codefrnd-light";

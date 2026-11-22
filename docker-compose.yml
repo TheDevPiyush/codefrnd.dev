@@ -18,7 +18,8 @@ services:
       retries: 10
 
   piston:
-    image: ghcr.io/engineer-man/piston:latest
+    build: ./lab/piston
+    image: codefrnd-piston
     restart: unless-stopped
     # isolate (Piston's sandbox) needs cgroup access.
     privileged: true
@@ -26,8 +27,9 @@ services:
     # exceed these (Piston rejects anything higher): keep in sync with LAB_LIMIT_CEILING in
     # shared/src/lab.ts.
     environment:
-      PISTON_OUTPUT_MAX_SIZE: 65536
-      PISTON_RUN_TIMEOUT: 15000
+      PISTON_OUTPUT_MAX_SIZE: 524288
+      # Wall clock covers an interactive session (waiting for input); CPU time stops busy loops.
+      PISTON_RUN_TIMEOUT: 300000
       PISTON_RUN_CPU_TIME: 15000
       PISTON_COMPILE_TIMEOUT: 30000
       PISTON_COMPILE_CPU_TIME: 30000

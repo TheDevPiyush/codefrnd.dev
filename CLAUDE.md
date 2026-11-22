@@ -24,4 +24,5 @@ Frontend conventions: `frontend/CLAUDE.md`.
 - Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
 - Lab: the API enqueues runs, `lab/` workers execute them on a local Piston and publish results
-  over Redis; the API streams them to the browser via SSE.
+  over Redis; the API streams them to the browser via SSE. Runs are interactive (live output,
+  stdin from the IDE terminal) through a patched Piston image in `lab/piston/`.
