@@ -3,6 +3,7 @@ export * from "./lab";
 export * from "./languages";
 export * from "./paths";
 export * from "./permissions";
+export * from "./practice";
 export * from "./schemas/admin";
 export * from "./schemas/common";
 export * from "./schemas/user";

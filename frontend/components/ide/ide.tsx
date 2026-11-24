@@ -8,12 +8,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { FileTree, type TreeAction } from "@/components/ide/file-tree";
-import {
-  outcomeNotice,
-  TerminalPanel,
-  type TerminalHandle,
-  type TerminalStatus,
-} from "@/components/ide/terminal";
+import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
+import { useLabRun } from "@/components/ide/use-lab-run";
 import { LanguageIcon } from "@/components/language-icon";
 import {
   AlertDialog,
@@ -39,8 +35,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
-import { runCode, sendStdin, stopRun } from "@/lib/lab";
-import { activityQuery, projectsQuery } from "@/lib/queries";
+import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const SAVE_DELAY_MS = 800;
@@ -105,25 +100,14 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const [runStatus, setRunStatus] = useState<TerminalStatus>({ state: "idle" });
   const terminal = useRef<TerminalHandle>(null);
-  const runId = useRef<string | null>(null);
-  const runAbort = useRef<AbortController | null>(null);
-  // Lines typed in the terminal are sent one after another so they reach the program in order.
-  const stdinQueue = useRef(Promise.resolve());
+  const lab = useLabRun(terminal);
   const [pathDialog, setPathDialog] = useState<TreeAction | null>(null);
   const [toDelete, setToDelete] = useState<{ path: string; type: "FILE" | "FOLDER" } | null>(null);
 
   const dirtyPaths = new Set([...files].filter(([, f]) => f.content !== f.saved).map(([p]) => p));
   const unsaved = dirtyPaths.size > 0 || savesInFlight > 0;
   const filePaths = [...files.keys()];
-  const isRunning =
-    runStatus.state === "queued" ||
-    runStatus.state === "compiling" ||
-    runStatus.state === "running";
-
-  // Leaving the IDE closes the output stream, which lets the runner stop the program.
-  useEffect(() => () => runAbort.current?.abort(), []);
 
   useEffect(() => {
     if (!unsaved) return;
@@ -190,66 +174,17 @@ function Workspace({ project }: { project: ProjectDetail }) {
     if (activePath === path) setActivePath(next[Math.max(0, index - 1)] ?? null);
   }
 
-  async function run() {
-    if (isRunning) return;
-    terminal.current?.reset();
+  function run() {
     if (!files.has(entryPath)) {
-      const message = `Entry file "${entryPath}" doesn't exist. Pick one with "Run this file".`;
-      setRunStatus({ state: "failed", message });
-      terminal.current?.notice(message, "error");
+      lab.fail(`Entry file "${entryPath}" doesn't exist. Pick one with "Run this file".`);
       return;
     }
-    terminal.current?.notice(`Running ${entryPath}`, "muted");
-    setRunStatus({ state: "queued" });
-    const controller = new AbortController();
-    runAbort.current = controller;
-    try {
-      const result = await runCode(
-        {
-          language: project.language,
-          entryPath,
-          files: [...files].map(([path, file]) => ({ path, content: file.content })),
-          projectId: project.id,
-        },
-        {
-          onStart: (id) => (runId.current = id),
-          onStatus: (state) => setRunStatus({ state }),
-          onOutput: (stream, data) => terminal.current?.write(data, stream),
-        },
-        controller.signal,
-      );
-      setRunStatus({ state: "finished", result });
-      void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
-      const { text, tone } = outcomeNotice(result);
-      terminal.current?.notice(text, tone);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      const message = err instanceof ApiError ? err.message : "Couldn't reach the code runner.";
-      setRunStatus({ state: "failed", message });
-      terminal.current?.notice(message, "error");
-    } finally {
-      runId.current = null;
-    }
-  }
-
-  function sendInput(line: string) {
-    const id = runId.current;
-    if (!id) return;
-    stdinQueue.current = stdinQueue.current.then(() =>
-      sendStdin(id, line).catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 409) return;
-        terminal.current?.notice(
-          err instanceof ApiError ? err.message : "Couldn't send your input",
-          "error",
-        );
-      }),
-    );
-  }
-
-  function stop() {
-    const id = runId.current;
-    if (!id) return;
-    stopRun(id).catch(() => toast.error("Couldn't stop the program"));
+    void lab.run({
+      language: project.language,
+      entryPath,
+      files: [...files].map(([path, file]) => ({ path, content: file.content })),
+      projectId: project.id,
+    });
   }
 
   async function createNode(path: string, type: "FILE" | "FOLDER") {
@@ -340,13 +275,13 @@ function Workspace({ project }: { project: ProjectDetail }) {
           <span className="hidden font-mono text-xs text-muted-foreground md:inline">
             {entryPath}
           </span>
-          {isRunning ? (
-            <Button variant="outline" onClick={stop}>
+          {lab.isRunning ? (
+            <Button variant="outline" onClick={lab.stop}>
               <SquareIcon weight="fill" />
               Stop
             </Button>
           ) : (
-            <Button onClick={() => void run()}>
+            <Button onClick={run}>
               <PlayIcon weight="fill" />
               Run
             </Button>
@@ -409,7 +344,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
                       path={activePath}
                       value={activeFile.content}
                       onChange={(value) => edit(activePath, value)}
-                      onRun={() => void run()}
+                      onRun={run}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -423,10 +358,10 @@ function Workspace({ project }: { project: ProjectDetail }) {
             <ResizablePanel defaultSize="35%" minSize="15%">
               <TerminalPanel
                 ref={terminal}
-                status={runStatus}
-                onInput={sendInput}
-                onInterrupt={stop}
-                onRun={() => void run()}
+                status={lab.status}
+                onInput={lab.sendInput}
+                onInterrupt={lab.stop}
+                onRun={run}
               />
             </ResizablePanel>
           </ResizablePanelGroup>

@@ -5,7 +5,7 @@ import type { RunResult, RunStatus } from "@codefrnd/shared";
 import { BroomIcon } from "@phosphor-icons/react";
 import type { FitAddon } from "@xterm/addon-fit";
 import type { ITheme, Terminal as XTerm } from "@xterm/xterm";
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -114,9 +114,12 @@ export function TerminalPanel({
   onInput,
   onInterrupt,
   onRun,
+  title,
 }: {
   ref: Ref<TerminalHandle>;
   status: TerminalStatus;
+  /** Replaces the "Terminal" label, e.g. with tabs when the panel shares space. */
+  title?: ReactNode;
   /** A line the user typed, including its trailing newline. */
   onInput: (line: string) => void;
   onInterrupt: () => void;
@@ -270,7 +273,7 @@ export function TerminalPanel({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-3">
-        <span className="text-sm font-medium">Terminal</span>
+        {title ?? <span className="text-sm font-medium">Terminal</span>}
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <StatusLine status={status} />
           <Button
