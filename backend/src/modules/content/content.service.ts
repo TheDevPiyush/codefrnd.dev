@@ -10,14 +10,17 @@ import {
   type Page,
   type ProblemInput,
   type ProblemPatchSchema,
+  type ValidationReport,
 } from "@codefrnd/shared";
 import type { z } from "zod";
 import { Prisma } from "../../generated/prisma/client";
 import { actorColumns, type Actor } from "../../lib/actor";
 import { recordAudit } from "../../lib/audit";
 import { AppError, notFound } from "../../lib/errors";
+import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
 import { assertCanChangeStatus, assertCanEdit } from "./content.policy";
+import { startValidation } from "./content.validation";
 
 const PAGE_SIZE = 25;
 
@@ -143,7 +146,7 @@ function toContentProblem(row: ProblemRow): ContentProblem {
   return {
     ...toSummary(row),
     input: inputOf(row),
-    validationReport: row.validationReport,
+    validationReport: row.validationReport as ValidationReport | null,
     reviewedBy: row.reviewedBy,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -217,9 +220,15 @@ function contentData(input: ProblemInput) {
   };
 }
 
+function validateInBackground(row: ProblemRow) {
+  startValidation(row.id, row.version).catch((err: unknown) => {
+    logger.error({ err, problemId: row.id }, "validation failed to start");
+  });
+}
+
 /**
  * The one write path for a problem's content: create, upsert, patch and revision restore all
- * end here. A change to tests, solutions or limits bumps the version and resets validation.
+ * end here. A change to tests, solutions or limits bumps the version and validates it again.
  */
 async function saveProblem(
   actor: Actor,
@@ -236,7 +245,7 @@ async function saveProblem(
 
     const regrade = gradingKey(before) !== gradingKey(input);
     const data = contentData(input);
-    return prisma.$transaction(async (tx) => {
+    const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.problem.update({
         where: { id: existing.id },
         data: {
@@ -255,9 +264,11 @@ async function saveProblem(
       await recordChange(tx, actor, row, action);
       return row;
     });
+    if (regrade) validateInBackground(updated);
+    return updated;
   }
 
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const row = await tx.problem.create({
       data: {
         ...contentData(input),
@@ -272,6 +283,8 @@ async function saveProblem(
     await recordChange(tx, actor, row, action);
     return row;
   });
+  validateInBackground(created);
+  return created;
 }
 
 function rethrowSlugTaken(err: unknown): never {
@@ -368,6 +381,16 @@ export async function setProblemStatus(actor: Actor, id: string, status: Content
     return updated;
   });
   return toContentProblem(row);
+}
+
+/** Runs the reference solutions again, e.g. after the code runner was offline. */
+export async function validateProblem(actor: Actor, id: string) {
+  const existing = await findProblem({ id });
+  if (existing.deletedAt) {
+    throw new AppError(ErrorCode.Conflict, "This content is deleted. Restore it first.");
+  }
+  await startValidation(existing.id, existing.version);
+  return getProblem({ id });
 }
 
 /** Soft delete: hidden everywhere until restored. */

@@ -8,6 +8,8 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 /** How output is compared: line by line, by tokens, or as SQL result rows. */
 export const OUTPUT_COMPARES = ["exact", "tokens", "rows_ordered", "rows_unordered"] as const;
 export type OutputCompare = (typeof OUTPUT_COMPARES)[number];
+/** CPU time per test when a problem doesn't set its own. */
+export const DEFAULT_TEST_TIME_LIMIT_MS = 2000;
 
 /** How one test, or a whole submission, ended. */
 export type Verdict =

@@ -58,15 +58,17 @@ async function setStatus(job: RunJob, status: RunState["status"]) {
 
 // The API saves the result and only then tells the browser the run finished, so anything the
 // browser refreshes next (the streak, the free run slot) already includes this run.
-async function finish(job: RunJob, result: RunResult) {
+async function finish(job: RunJob, result: RunResult, outputs?: string[]) {
   await finishedQueue.add(
     "finished",
     {
       runId: job.runId,
       userId: job.userId,
       projectId: job.projectId,
+      purpose: job.purpose,
       language: job.language,
       result,
+      outputs,
       finishedAt: new Date().toISOString(),
     },
     {
@@ -94,10 +96,12 @@ const stoppedBeforeStart: RunResult = {
 };
 
 async function processRun({ data: job }: Job<RunJob>) {
-  // Stopped while queued, or nobody is waiting for the output any more.
+  // An interactive run is only worth running while someone watches it. Graded runs finish anyway,
+  // so their verdict is saved even if the page was closed.
+  const needsViewer = job.purpose.type === "run";
   if (
     (await publisher.exists(labRunStopKey(job.runId))) ||
-    !(await publisher.exists(labRunViewerKey(job.runId)))
+    (needsViewer && !(await publisher.exists(labRunViewerKey(job.runId))))
   ) {
     await finish(job, stoppedBeforeStart);
     return;
@@ -113,6 +117,9 @@ async function processRun({ data: job }: Job<RunJob>) {
     pending = null;
   };
 
+  // Validation fills in expected output that was left out, so it needs every test's stdout.
+  const outputs: string[] | undefined = job.purpose.type === "validation" ? [] : undefined;
+
   const execution = execute(job, {
     onStage(stage) {
       flush();
@@ -126,6 +133,10 @@ async function processRun({ data: job }: Job<RunJob>) {
       if (pending.data.length >= OUTPUT_FLUSH_BYTES) flush();
       else flushTimer ??= setTimeout(flush, OUTPUT_FLUSH_MS);
     },
+    onTest(outcome, output) {
+      void emit(job, { type: "test", outcome });
+      if (outputs) outputs[outcome.index] = output;
+    },
   });
 
   const channel = labRunControlChannel(job.runId);
@@ -135,20 +146,22 @@ async function processRun({ data: job }: Job<RunJob>) {
   });
   await subscriber.subscribe(channel);
 
-  const watchViewer = setInterval(() => {
-    void publisher.exists(labRunViewerKey(job.runId)).then((watched) => {
-      if (watched) return;
-      logger.info({ runId: job.runId }, "nobody is watching, stopping run");
-      execution.stop();
-    });
-  }, LAB_VIEWER_LEASE.renewMs);
+  const watchViewer = needsViewer
+    ? setInterval(() => {
+        void publisher.exists(labRunViewerKey(job.runId)).then((watched) => {
+          if (watched) return;
+          logger.info({ runId: job.runId }, "nobody is watching, stopping run");
+          execution.stop();
+        });
+      }, LAB_VIEWER_LEASE.renewMs)
+    : undefined;
 
   try {
     // A stop sent while the subscription was being set up would otherwise be missed.
     if (await publisher.exists(labRunStopKey(job.runId))) execution.stop();
     const result = await execution.result;
     flush();
-    await finish(job, result);
+    await finish(job, result, outputs);
     logger.info(
       {
         runId: job.runId,

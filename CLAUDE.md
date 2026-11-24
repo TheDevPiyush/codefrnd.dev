@@ -34,6 +34,11 @@ Frontend conventions: `frontend/CLAUDE.md`.
   commands per language in `lab/src/languages.ts`) and publishes events over Redis; the API streams
   them to the browser via SSE. Runs are interactive (live output, stdin from the IDE terminal).
   New features (lessons, drills, contests) reuse this pipeline rather than adding another.
+  Grading is part of it: a run with `RunJob.grading` (tests built by the API from the database)
+  compiles once, runs the program per test, compares output (`lab/src/judge.ts`) and emits a
+  `test` event each; hidden tests' input and output never reach events. `RunJob.purpose` decides
+  what the results consumer does with a finished run (a lab run, or a problem's validation in
+  `modules/content/content.validation.ts`).
   The API's results consumer is where a run becomes "finished": it saves the run, then emits the
   event. Streaks (`modules/activity`) are counted there from `ActivityDay`, in the user's time zone.
   Every kind of practice is listed in `ACTIVITY_KINDS` (`shared/src/activity.ts`, weakest first);

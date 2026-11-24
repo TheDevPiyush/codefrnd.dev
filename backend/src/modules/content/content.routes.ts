@@ -19,6 +19,7 @@ import {
   setProblemDeleted,
   setProblemStatus,
   upsertProblem,
+  validateProblem,
 } from "./content.service";
 
 /**
@@ -69,6 +70,10 @@ contentRouter.patch("/problems/:id", requireScope("content:draft"), async (req, 
 contentRouter.post("/problems/:id/status", requireScope("content:publish"), async (req, res) => {
   const { status } = ContentStatusChangeSchema.parse(req.body);
   res.json(await setProblemStatus(actorOf(req), IdSchema.parse(req.params.id), status));
+});
+
+contentRouter.post("/problems/:id/validate", requireScope("content:draft"), async (req, res) => {
+  res.json(await validateProblem(actorOf(req), IdSchema.parse(req.params.id)));
 });
 
 contentRouter.delete("/problems/:id", requireScope("content:delete"), async (req, res) => {

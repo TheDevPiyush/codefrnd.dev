@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LANGUAGE_IDS, type LanguageId } from "./languages";
+import type { GradingResult, OutputCompare, TestOutcome } from "./practice";
 import { FilePathSchema } from "./schemas/common";
 
 export const RUN_POOLS = ["standard", "heavy"] as const;
@@ -142,15 +143,42 @@ export const RunRequestSchema = z.object({
 });
 export type RunRequest = z.input<typeof RunRequestSchema>;
 
+export interface GradingTest {
+  input: string;
+  /** Null while validation hasn't filled it from the reference solution yet. */
+  expected: string | null;
+  sample: boolean;
+}
+
+/**
+ * The tests a graded run is checked against. Built by the API from the database and passed only
+ * to the worker, so hidden tests never reach the browser.
+ */
+export interface GradingSpec {
+  tests: GradingTest[];
+  compare: OutputCompare;
+  /** SQL: schema and seed data, run before each test's own input. */
+  setupSql: string | null;
+}
+
+/** Why a run happened. It decides what the results consumer does with the finished run. */
+export type RunPurpose =
+  | { type: "run" }
+  /** A problem's reference solution, run to check the problem before it can be published. */
+  | { type: "validation"; problemId: string; version: number };
+
 /** Queue payload from the API to lab workers. */
 export interface RunJob {
   runId: string;
   userId: string;
   projectId?: string;
+  purpose: RunPurpose;
   language: LanguageId;
   entryPath: string;
   files: { path: string; content: string }[];
   stdin: string;
+  /** Present for graded runs: the program runs once per test instead of interactively. */
+  grading?: GradingSpec;
   limits: RunLimits;
 }
 
@@ -181,6 +209,8 @@ export interface RunResult {
   /** Limits the run was given, so the UI can explain why it was stopped. */
   limits?: Pick<RunLimits, "runTimeoutMs" | "sessionTimeoutMs" | "compileTimeoutMs" | "memoryMb">;
   message?: string;
+  /** Graded runs: the verdict over all tests. */
+  grading?: GradingResult;
 }
 
 export type RunStatus = "queued" | "compiling" | "running";
@@ -194,6 +224,7 @@ export interface RunState {
 export type RunEvent =
   | { seq: number; type: "status"; status: RunStatus }
   | { seq: number; type: "output"; stream: "stdout" | "stderr"; data: string }
+  | { seq: number; type: "test"; outcome: TestOutcome }
   | { seq: number; type: "finished"; result: RunResult };
 
 type WithoutSeq<E> = E extends RunEvent ? Omit<E, "seq"> : never;
@@ -210,7 +241,10 @@ export interface RunFinishedJob {
   runId: string;
   userId: string;
   projectId?: string;
+  purpose: RunPurpose;
   language: LanguageId;
   result: RunResult;
+  /** Validation only: every test's stdout, to fill in expected output that was left out. */
+  outputs?: string[];
   finishedAt: string;
 }

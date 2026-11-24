@@ -1,10 +1,20 @@
-import { LAB_LIMITS, type RunJob, type RunResult, type RunUsage } from "@codefrnd/shared";
+import {
+  LAB_LIMITS,
+  type GradingResult,
+  type GradingSpec,
+  type RunJob,
+  type RunResult,
+  type RunUsage,
+  type TestOutcome,
+  type Verdict,
+} from "@codefrnd/shared";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { constants, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { env } from "./env";
+import { outputsMatch } from "./judge";
 import { TOOLCHAINS } from "./languages";
 
 /** The sandbox itself failed (not the user's code); the job is retried. */
@@ -14,8 +24,10 @@ type Stage = "compile" | "run";
 type Stream = "stdout" | "stderr";
 
 export interface RunIo {
-  onStage(stage: Stage): void;
-  onOutput(stream: Stream, data: string): void;
+  onStage: (stage: Stage) => void;
+  onOutput: (stream: Stream, data: string) => void;
+  /** Graded runs, after each test. `output` is the program's stdout; only samples show it. */
+  onTest: (outcome: TestOutcome, output: string) => void;
 }
 
 export interface Execution {
@@ -46,6 +58,8 @@ const SANDBOX_ENV = [
   "_STDBUF_I=0",
 ];
 const MAX_FILE_KB = 4096;
+// Compiler errors and a failed sample's error output are shown with the verdict, cut to this.
+const MAX_MESSAGE_CHARS = 8 * 1024;
 const SIGNAL_NAMES = new Map(Object.entries(constants.signals).map(([name, n]) => [n, name]));
 
 // One box per run in progress.
@@ -86,20 +100,45 @@ function parseMeta(text: string): Omit<StageReport, "outputLimit"> {
   };
 }
 
-/** Compiles and runs a job in an isolate box, streaming its output and taking stdin live. */
+/** One test's verdict, from how its run ended and what it printed. */
+function verdictOf(
+  report: StageReport,
+  stdout: string,
+  expected: string | null,
+  compare: GradingSpec["compare"],
+): Verdict {
+  if (report.outputLimit) return "output_limit";
+  if (report.oomKilled) return "memory_limit";
+  if (report.status === "TO") return "time_limit";
+  if (report.status || report.exitCode !== 0) return "runtime_error";
+  // Nothing to compare yet: validation fills the expected output from this run.
+  if (expected === null) return "accepted";
+  return outputsMatch(stdout, expected, compare) ? "accepted" : "wrong_answer";
+}
+
+/**
+ * Compiles and runs a job in an isolate box. An interactive run streams its output and takes
+ * stdin live; a graded run (`job.grading`) runs the program once per test and checks its output.
+ */
 export function execute(job: RunJob, io: RunIo): Execution {
   const toolchain = TOOLCHAINS[job.language];
   const { limits } = job;
   const startedAt = performance.now();
-  let stage: Stage | null = null;
   let current: ChildProcess | null = null;
+  let live = false;
   let stopped = false;
   // Input typed while compiling waits for the program.
   const pendingStdin: string[] = job.stdin ? [job.stdin] : [];
 
-  function runStage(boxId: number, name: Stage, command: string[], cpuMs: number, wallMs: number) {
-    stage = name;
-    io.onStage(name);
+  /** `stdin` null keeps the program's input open for what is typed in the terminal. */
+  function runStage(
+    boxId: number,
+    command: string[],
+    cpuMs: number,
+    wallMs: number,
+    stdin: string | null,
+    onOutput: (stream: Stream, text: string) => void,
+  ) {
     const metaFile = join(tmpdir(), `box-${boxId}.meta`);
     const child = spawn("isolate", [
       "--cg",
@@ -124,8 +163,10 @@ export function execute(job: RunJob, io: RunIo): Execution {
     current = child;
 
     child.stdin.on("error", () => {});
-    if (name === "run") for (const data of pendingStdin.splice(0)) child.stdin.write(data);
-    else child.stdin.end();
+    if (stdin === null) {
+      live = true;
+      for (const data of pendingStdin.splice(0)) child.stdin.write(data);
+    } else child.stdin.end(stdin);
 
     let outputBytes = 0;
     let outputLimit = false;
@@ -140,7 +181,7 @@ export function execute(job: RunJob, io: RunIo): Execution {
           return;
         }
         const text = decoder.decode(chunk, { stream: true });
-        if (text) io.onOutput(stream, text);
+        if (text) onOutput(stream, text);
       };
     };
     child.stdout.on("data", forward("stdout"));
@@ -152,9 +193,13 @@ export function execute(job: RunJob, io: RunIo): Execution {
       });
       child.on("close", () => {
         current = null;
+        live = false;
         readFile(metaFile, "utf8").then(
           (text) => {
-            resolve({ ...parseMeta(text), outputLimit });
+            const report = { ...parseMeta(text), outputLimit };
+            if (report.status === "XX" && !stopped) {
+              reject(new LabUnavailableError(`isolate: ${report.message}`));
+            } else resolve(report);
           },
           (err: unknown) => {
             reject(new LabUnavailableError(`isolate left no report: ${String(err)}`));
@@ -164,12 +209,17 @@ export function execute(job: RunJob, io: RunIo): Execution {
     });
   }
 
-  function toResult(compile: StageReport | undefined, run: StageReport | undefined): RunResult {
-    const last = run ?? compile;
-    const stages = [compile, run].filter((report) => report !== undefined);
-    const verdict = (outcome: RunResult["outcome"], message?: string): RunResult => ({
+  function toResult(
+    outcome: RunResult["outcome"],
+    compile: StageReport | undefined,
+    runs: StageReport[],
+    extra: Pick<RunResult, "message" | "grading"> = {},
+  ): RunResult {
+    const stages = compile ? [compile, ...runs] : runs;
+    const last = stages.at(-1);
+    return {
       outcome,
-      message,
+      ...extra,
       exitCode: last?.exitCode ?? null,
       signal: last?.signal ?? null,
       durationMs: Math.round(performance.now() - startedAt),
@@ -177,7 +227,8 @@ export function execute(job: RunJob, io: RunIo): Execution {
         ? {
             cpuMs: stages.reduce((sum, report) => sum + report.usage.cpuMs, 0),
             wallMs: stages.reduce((sum, report) => sum + report.usage.wallMs, 0),
-            memoryBytes: last.usage.memoryBytes,
+            // The program's peak, not the compiler's.
+            memoryBytes: Math.max(...(runs.length ? runs : stages).map((r) => r.usage.memoryBytes)),
           }
         : null,
       limits: {
@@ -186,24 +237,123 @@ export function execute(job: RunJob, io: RunIo): Execution {
         compileTimeoutMs: limits.compileTimeoutMs,
         memoryMb: limits.memoryMb,
       },
-    });
-
-    if (stopped) return verdict("stopped");
-    if (last?.status === "XX") throw new LabUnavailableError(`isolate: ${last.message}`);
-    if (last?.outputLimit) return verdict("output_limit");
-    if (!run) {
-      if (compile?.status === "TO") return verdict("compile_error", "Compiling took too long.");
-      if (compile?.oomKilled) return verdict("compile_error", "Compiling ran out of memory.");
-      return verdict("compile_error");
-    }
-    if (run.oomKilled) return verdict("memory_limit");
-    if (run.status === "TO") {
-      return verdict(run.message?.includes("wall clock") ? "session_timeout" : "timeout");
-    }
-    return verdict(run.exitCode === 0 ? "ok" : "runtime_error");
+    };
   }
 
-  async function compileAndRun() {
+  function compileFailed(compile: StageReport, compilerOutput: string): RunResult {
+    if (compile.outputLimit) return toResult("output_limit", compile, []);
+    const message =
+      compile.status === "TO"
+        ? "Compiling took too long."
+        : compile.oomKilled
+          ? "Compiling ran out of memory."
+          : undefined;
+    if (!job.grading) return toResult("compile_error", compile, [], { message });
+    return toResult("compile_error", compile, [], {
+      message,
+      grading: {
+        verdict: "compile_error",
+        passed: 0,
+        total: job.grading.tests.length,
+        timeMs: 0,
+        memoryBytes: 0,
+        failed: {
+          index: 0,
+          sample: true,
+          message: message ?? compilerOutput.slice(0, MAX_MESSAGE_CHARS),
+        },
+      },
+    });
+  }
+
+  async function runInteractive(boxId: number, compile: StageReport | undefined) {
+    io.onStage("run");
+    const run = await runStage(
+      boxId,
+      toolchain.run(job),
+      limits.runTimeoutMs,
+      limits.sessionTimeoutMs,
+      null,
+      io.onOutput,
+    );
+    if (stopped) return toResult("stopped", compile, [run]);
+    if (run.outputLimit) return toResult("output_limit", compile, [run]);
+    if (run.oomKilled) return toResult("memory_limit", compile, [run]);
+    if (run.status === "TO") {
+      const timedOut = run.message?.includes("wall clock") ? "session_timeout" : "timeout";
+      return toResult(timedOut, compile, [run]);
+    }
+    return toResult(run.exitCode === 0 ? "ok" : "runtime_error", compile, [run]);
+  }
+
+  /** Runs every test in order and stops at the first one that fails. */
+  async function runTests(boxId: number, compile: StageReport | undefined, grading: GradingSpec) {
+    io.onStage("run");
+    const runs: StageReport[] = [];
+    let verdict: Verdict = "accepted";
+    let failed: GradingResult["failed"];
+
+    for (const [index, test] of grading.tests.entries()) {
+      if (stopped) break;
+      const { command, stdin } = toolchain.test?.(job, test.input) ?? {
+        command: toolchain.run(job),
+        stdin: test.input,
+      };
+      const output = { stdout: "", stderr: "" };
+      const report = await runStage(
+        boxId,
+        command,
+        limits.runTimeoutMs,
+        limits.sessionTimeoutMs,
+        stdin,
+        (stream, text) => {
+          output[stream] += text;
+        },
+      );
+      runs.push(report);
+
+      const testVerdict = verdictOf(report, output.stdout, test.expected, grading.compare);
+      io.onTest(
+        {
+          index,
+          sample: test.sample,
+          verdict: testVerdict,
+          timeMs: report.usage.cpuMs,
+          ...(test.sample && { actual: output.stdout }),
+        },
+        output.stdout,
+      );
+      if (testVerdict !== "accepted") {
+        verdict = testVerdict;
+        // A hidden test never reveals its input, its expected output or what the program printed.
+        failed = test.sample
+          ? {
+              index,
+              sample: true,
+              input: test.input,
+              expected: test.expected ?? undefined,
+              actual: output.stdout,
+              message: output.stderr.slice(0, MAX_MESSAGE_CHARS) || undefined,
+            }
+          : { index, sample: false };
+        break;
+      }
+    }
+
+    if (stopped) return toResult("stopped", compile, runs);
+    return toResult("ok", compile, runs, {
+      grading: {
+        verdict,
+        passed: failed ? failed.index : runs.length,
+        total: grading.tests.length,
+        timeMs: Math.max(0, ...runs.map((r) => r.usage.cpuMs)),
+        memoryBytes: Math.max(0, ...runs.map((r) => r.usage.memoryBytes)),
+        ...(failed && { failed }),
+      },
+    });
+  }
+
+  async function compileAndRun(): Promise<RunResult> {
     const boxId = freeBoxes.pop();
     if (boxId === undefined) throw new LabUnavailableError("No free sandbox");
     try {
@@ -217,26 +367,30 @@ export function execute(job: RunJob, io: RunIo): Execution {
       }
 
       let compile: StageReport | undefined;
+      // An interactive run prints compiler errors in the terminal; a graded one reports them.
+      let compilerOutput = "";
       if (toolchain.compile && !stopped) {
-        const { compileTimeoutMs } = limits;
+        io.onStage("compile");
         compile = await runStage(
           boxId,
-          "compile",
           toolchain.compile(job),
-          compileTimeoutMs,
-          compileTimeoutMs,
+          limits.compileTimeoutMs,
+          limits.compileTimeoutMs,
+          "",
+          job.grading
+            ? (_stream, text) => {
+                compilerOutput += text;
+              }
+            : io.onOutput,
         );
-        if (compile.status || compile.outputLimit) return toResult(compile, undefined);
       }
-      if (stopped) return toResult(compile, undefined);
-      const run = await runStage(
-        boxId,
-        "run",
-        toolchain.run(job),
-        limits.runTimeoutMs,
-        limits.sessionTimeoutMs,
-      );
-      return toResult(compile, run);
+      if (stopped) return toResult("stopped", compile, []);
+      if (compile && (compile.status || compile.outputLimit)) {
+        return compileFailed(compile, compilerOutput);
+      }
+      return job.grading
+        ? await runTests(boxId, compile, job.grading)
+        : await runInteractive(boxId, compile);
     } finally {
       // Best effort: the next run in this box cleans it up anyway.
       await isolate(boxId, "--cleanup").catch(() => {});
@@ -247,7 +401,7 @@ export function execute(job: RunJob, io: RunIo): Execution {
   return {
     result: compileAndRun(),
     write(data) {
-      if (stage === "run" && current) current.stdin?.write(data);
+      if (live && current) current.stdin?.write(data);
       else pendingStdin.push(data);
     },
     stop() {

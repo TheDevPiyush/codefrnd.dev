@@ -1,7 +1,7 @@
 import type { ActivityKind } from "../activity";
 import type { LanguageId } from "../languages";
 import type { IntegrationScope, Role } from "../permissions";
-import type { Difficulty, ProblemKind } from "../practice";
+import type { Difficulty, ProblemKind, Verdict } from "../practice";
 import type {
   ContentSource,
   ContentStatus,
@@ -125,10 +125,31 @@ export interface ContentProblemSummary {
   updatedAt: string;
 }
 
+/** How the reference solutions did on the tests. Staff only, so hidden tests are shown in full. */
+export interface ValidationReport {
+  version: number;
+  languages: {
+    language: LanguageId;
+    verdict: Verdict;
+    passed: number;
+    total: number;
+    /** The first failing test. */
+    failed?: {
+      index: number;
+      input: string;
+      expected: string | null;
+      actual: string | null;
+      message?: string;
+    };
+  }[];
+  /** Validation couldn't run at all, e.g. the code runner was offline. */
+  error?: string;
+}
+
 export interface ContentProblem extends ContentProblemSummary {
   /** The editable content, in the shape PUT and PATCH accept. */
   input: ProblemInput;
-  validationReport: unknown;
+  validationReport: ValidationReport | null;
   reviewedBy: { id: string; username: string } | null;
   reviewedAt: string | null;
   createdAt: string;

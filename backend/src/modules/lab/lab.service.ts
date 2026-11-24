@@ -1,6 +1,7 @@
 import {
   APPEND_RUN_EVENT_SCRIPT,
   DEFAULT_RUN_LIMITS,
+  DEFAULT_TEST_TIME_LIMIT_MS,
   ErrorCode,
   LAB_RESULTS_QUEUE,
   LAB_RUN_TTL,
@@ -15,13 +16,16 @@ import {
   mergeRunLimits,
   RUN_POOLS,
   type CreateRuntimeProfileSchema,
+  type GradingSpec,
   type LabUsage,
+  type LanguageId,
   type RunControl,
   type RunEvent,
   type RunFinishedJob,
   type RunJob,
   type RunLimits,
   type RunPool,
+  type RunPurpose,
   type RunRequestSchema,
   type RunResult,
   type RunState,
@@ -45,6 +49,7 @@ import { prisma } from "../../lib/prisma";
 import { redis } from "../../lib/redis";
 import { consumeRateLimit } from "../../middleware/rate-limit";
 import { countsTowardStreak, recordRun } from "../activity/activity.service";
+import { recordValidation } from "../content/content.validation";
 import { loadProfile, type SessionProfile } from "../me/me.service";
 
 const bullConnection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
@@ -158,36 +163,64 @@ export async function startRun(
     }
   }
 
-  if ((await labWorkersOnline(limits.pool)) === 0) {
-    logger.warn({ pool: limits.pool }, "no lab worker serves this pool");
-    throw new AppError(
-      ErrorCode.UpstreamUnavailable,
-      limits.pool === "standard"
-        ? "The code runner is offline. Please try again shortly."
-        : `No ${limits.pool} runner is online right now. Please try again shortly.`,
-    );
-  }
-
+  await assertWorkersOnline(limits.pool);
   const runId = crypto.randomUUID();
   await enforceQuotas(userId, runId, limits);
-
-  const state: RunState = { status: "queued", userId };
-  await redis.set(labRunKey(runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds);
   // Covers the moment until the browser opens the event stream, which then keeps it alive.
   await renewRunViewer(runId);
-  await runsQueues[limits.pool].add(
-    "run",
-    { runId, userId, projectId, ...request, limits },
-    {
-      jobId: runId,
-      priority: limits.priority,
-      attempts: 2,
-      backoff: { type: "fixed", delay: 1000 },
-      removeOnComplete: true,
-      removeOnFail: { age: 3600 },
-    },
-  );
+  await enqueue({ runId, userId, projectId, purpose: { type: "run" }, ...request, limits });
   return runId;
+}
+
+export interface GradedRun {
+  userId: string;
+  purpose: RunPurpose;
+  language: LanguageId;
+  entryPath: string;
+  files: { path: string; content: string }[];
+  grading: GradingSpec;
+  timeLimitMs: number | null;
+  memoryMb: number | null;
+}
+
+/** Queues a program to be checked against tests. Every test gets the problem's limits, whoever runs it. */
+export async function startGradedRun({ timeLimitMs, memoryMb, ...run }: GradedRun) {
+  const runTimeoutMs = timeLimitMs ?? DEFAULT_TEST_TIME_LIMIT_MS;
+  const limits: RunLimits = {
+    ...DEFAULT_RUN_LIMITS,
+    runTimeoutMs,
+    sessionTimeoutMs: Math.max(5000, runTimeoutMs * 3),
+    memoryMb: memoryMb ?? DEFAULT_RUN_LIMITS.memoryMb,
+    pool: "standard",
+  };
+  await assertWorkersOnline(limits.pool);
+  const runId = crypto.randomUUID();
+  await enqueue({ runId, ...run, stdin: "", limits });
+  return runId;
+}
+
+async function assertWorkersOnline(pool: RunPool) {
+  if ((await labWorkersOnline(pool)) > 0) return;
+  logger.warn({ pool }, "no lab worker serves this pool");
+  throw new AppError(
+    ErrorCode.UpstreamUnavailable,
+    pool === "standard"
+      ? "The code runner is offline. Please try again shortly."
+      : `No ${pool} runner is online right now. Please try again shortly.`,
+  );
+}
+
+async function enqueue(job: RunJob) {
+  const state: RunState = { status: "queued", userId: job.userId };
+  await redis.set(labRunKey(job.runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds);
+  await runsQueues[job.limits.pool].add("run", job, {
+    jobId: job.runId,
+    priority: job.limits.priority,
+    attempts: 2,
+    backoff: { type: "fixed", delay: 1000 },
+    removeOnComplete: true,
+    removeOnFail: { age: 3600 },
+  });
 }
 
 export async function getRunState(userId: string, runId: string): Promise<RunState> {
@@ -298,6 +331,11 @@ export function startRunResultsConsumer() {
   const worker = new Worker<RunFinishedJob>(
     LAB_RESULTS_QUEUE,
     async ({ data }) => {
+      if (data.purpose.type === "validation") {
+        await recordValidation(data);
+        await announceFinished(data);
+        return;
+      }
       const { result } = data;
       const finishedAt = new Date(data.finishedAt);
       const profile = await loadProfile(data.userId);
