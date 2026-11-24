@@ -19,6 +19,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
+import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export function NewProjectDialog({ trigger }: { trigger: ReactElement }) {
@@ -35,7 +36,7 @@ export function NewProjectDialog({ trigger }: { trigger: ReactElement }) {
         body: JSON.stringify({ name, language }),
       }),
     onSuccess: (project) => {
-      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
       router.push(`/app/projects/${project.id}`);
     },
   });

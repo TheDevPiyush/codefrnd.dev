@@ -13,7 +13,7 @@ import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import type { AuthContext } from "../../lib/supabase";
 
-export type SessionProfile = PublicUser & { role: Role };
+export type SessionProfile = PublicUser & { role: Role; timeZone: string };
 
 const PROFILE_TTL_SECONDS = 600;
 export const profileCacheKey = (userId: string) => `profile:${userId}`;
@@ -24,6 +24,7 @@ const sessionProfileSelect = {
   displayName: true,
   avatarUrl: true,
   role: true,
+  timeZone: true,
 } satisfies Prisma.ProfileSelect;
 
 // Read on nearly every authenticated request (requireProfile, /me), so it lives in Redis.
@@ -35,9 +36,11 @@ export function loadProfile(userId: string): Promise<SessionProfile | null> {
 
 export async function getMe(auth: AuthContext): Promise<MeResponse> {
   const profile = await loadProfile(auth.userId);
-  if (!profile) return { id: auth.userId, email: auth.email, role: "USER", profile: null };
-  const { role, ...publicProfile } = profile;
-  return { id: auth.userId, email: auth.email, role, profile: publicProfile };
+  if (!profile) {
+    return { id: auth.userId, email: auth.email, role: "USER", timeZone: "UTC", profile: null };
+  }
+  const { role, timeZone, ...publicProfile } = profile;
+  return { id: auth.userId, email: auth.email, role, timeZone, profile: publicProfile };
 }
 
 function metadataString(metadata: Record<string, unknown>, key: string): string | null {
@@ -75,7 +78,7 @@ export async function createProfile(
     .catch(rethrowUsernameTaken);
 
   await invalidate(profileCacheKey(auth.userId));
-  const { role, ...publicProfile } = profile;
+  const { role, timeZone, ...publicProfile } = profile;
   return publicProfile;
 }
 
@@ -89,12 +92,13 @@ export async function updateProfile(
       data: {
         ...(input.username !== undefined && { username: input.username }),
         ...(input.displayName !== undefined && { displayName: input.displayName }),
+        ...(input.timeZone !== undefined && { timeZone: input.timeZone }),
       },
       select: sessionProfileSelect,
     })
     .catch(rethrowUsernameTaken);
 
   await invalidate(profileCacheKey(userId));
-  const { role, ...publicProfile } = profile;
+  const { role, timeZone, ...publicProfile } = profile;
   return publicProfile;
 }

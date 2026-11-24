@@ -74,7 +74,7 @@ export function CodeEditor({
       }}
       options={{
         fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-        fontSize: 14,
+        fontSize: 15,
         lineHeight: 22,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,

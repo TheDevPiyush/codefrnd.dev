@@ -1,11 +1,15 @@
 import {
+  APPEND_RUN_EVENT_SCRIPT,
   LAB_RESULTS_QUEUE,
+  LAB_RUN_TTL,
   labRunChannel,
   labRunControlChannel,
   labRunKey,
   labRunLogKey,
   labRunsQueue,
   labRunStopKey,
+  labRunViewerKey,
+  LAB_VIEWER_LEASE,
   type RunControl,
   type RunEventInput,
   type RunFinishedJob,
@@ -30,45 +34,31 @@ const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 const subscriber = new Redis(env.REDIS_URL);
 const finishedQueue = new Queue<RunFinishedJob>(LAB_RESULTS_QUEUE, { connection });
 
-const RUN_STATE_TTL_SECONDS = 60 * 60;
-const FINISHED_LOG_TTL_SECONDS = 15 * 60;
 const OUTPUT_FLUSH_MS = 25;
 const OUTPUT_FLUSH_BYTES = 16 * 1024;
 
-// Numbers the event, appends it to the run's log and publishes it in one atomic step, so the log
-// and the live channel always agree on order, even if a retried job lands on another worker.
 const publisher = new Redis(env.REDIS_URL) as Redis & {
   appendRunEvent(logKey: string, channel: string, event: string, ttl: number): Promise<number>;
 };
-publisher.defineCommand("appendRunEvent", {
-  numberOfKeys: 2,
-  lua: `
-    local seq = redis.call('LLEN', KEYS[1]) + 1
-    local event = '{"seq":' .. seq .. ',' .. string.sub(ARGV[1], 2)
-    redis.call('RPUSH', KEYS[1], event)
-    redis.call('EXPIRE', KEYS[1], ARGV[2])
-    redis.call('PUBLISH', KEYS[2], event)
-    return seq`,
-});
+publisher.defineCommand("appendRunEvent", { numberOfKeys: 2, lua: APPEND_RUN_EVENT_SCRIPT });
 
 function emit(job: RunJob, event: RunEventInput) {
   return publisher.appendRunEvent(
     labRunLogKey(job.runId),
     labRunChannel(job.runId),
     JSON.stringify(event),
-    RUN_STATE_TTL_SECONDS,
+    LAB_RUN_TTL.stateSeconds,
   );
 }
 
 async function setStatus(job: RunJob, status: RunState["status"]) {
   const state: RunState = { status, userId: job.userId };
-  await publisher.set(labRunKey(job.runId), JSON.stringify(state), "EX", RUN_STATE_TTL_SECONDS);
+  await publisher.set(labRunKey(job.runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds);
 }
 
+// The API saves the result and only then tells the browser the run finished, so anything the
+// browser refreshes next (the streak, the free run slot) already includes this run.
 async function finish(job: RunJob, result: RunResult) {
-  await emit(job, { type: "finished", result });
-  await setStatus(job, "finished");
-  await publisher.expire(labRunLogKey(job.runId), FINISHED_LOG_TTL_SECONDS);
   await finishedQueue.add(
     "finished",
     {
@@ -95,15 +85,21 @@ subscriber.on("message", (channel: string, message: string) => {
   controlHandlers.get(channel)?.(JSON.parse(message) as RunControl);
 });
 
+const stoppedBeforeStart: RunResult = {
+  outcome: "stopped",
+  exitCode: null,
+  signal: null,
+  durationMs: 0,
+  usage: null,
+};
+
 async function processRun({ data: job }: Job<RunJob>) {
-  if (await publisher.exists(labRunStopKey(job.runId))) {
-    await finish(job, {
-      outcome: "stopped",
-      exitCode: null,
-      signal: null,
-      durationMs: 0,
-      usage: null,
-    });
+  // Stopped while queued, or nobody is waiting for the output any more.
+  if (
+    (await publisher.exists(labRunStopKey(job.runId))) ||
+    !(await publisher.exists(labRunViewerKey(job.runId)))
+  ) {
+    await finish(job, stoppedBeforeStart);
     return;
   }
 
@@ -139,6 +135,14 @@ async function processRun({ data: job }: Job<RunJob>) {
   });
   await subscriber.subscribe(channel);
 
+  const watchViewer = setInterval(() => {
+    void publisher.exists(labRunViewerKey(job.runId)).then((watched) => {
+      if (watched) return;
+      logger.info({ runId: job.runId }, "nobody is watching, stopping run");
+      execution.stop();
+    });
+  }, LAB_VIEWER_LEASE.renewMs);
+
   try {
     // A stop sent while the subscription was being set up would otherwise be missed.
     if (await publisher.exists(labRunStopKey(job.runId))) execution.stop();
@@ -156,6 +160,7 @@ async function processRun({ data: job }: Job<RunJob>) {
       "run finished",
     );
   } finally {
+    clearInterval(watchViewer);
     clearTimeout(flushTimer);
     controlHandlers.delete(channel);
     await subscriber.unsubscribe(channel);

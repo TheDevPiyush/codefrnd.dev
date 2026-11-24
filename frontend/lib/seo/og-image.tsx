@@ -11,9 +11,10 @@ const fontsDir = join(process.cwd(), "public/fonts");
 
 /** Social preview card (Open Graph / Twitter), rendered at build time. */
 export async function renderOgImage() {
-  const [bold, medium] = await Promise.all([
+  const [bold, medium, logoMark] = await Promise.all([
     readFile(join(fontsDir, "Hellix-Bold.ttf")),
     readFile(join(fontsDir, "Hellix-Medium.ttf")),
+    logoMarkDataUrl(),
   ]);
   const host = new URL(site.url).host;
 
@@ -32,22 +33,8 @@ export async function renderOgImage() {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            background: c.primary,
-            color: c.primaryForeground,
-            fontSize: 28,
-            fontWeight: 700,
-          }}
-        >
-          {"</>"}
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img> */}
+        <img src={logoMark} alt="" width={56} height={56} style={{ borderRadius: 16 }} />
         <div style={{ fontSize: 36, fontWeight: 700 }}>{site.name}</div>
       </div>
 
@@ -91,33 +78,23 @@ export async function renderOgImage() {
   );
 }
 
-/** App icon: the </> mark on the brand red, used for favicon and Apple touch icon. */
+/** App icon: the logo mark, used for the favicon and Apple touch icon. */
 export async function renderIcon(size: number, { rounded = true } = {}) {
-  const bold = await readFile(join(fontsDir, "Hellix-Bold.ttf"));
   return new ImageResponse(
-    <div
-      style={{
-        width: "100%",
-        height: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: c.primary,
-        color: c.primaryForeground,
-        // iOS masks touch icons itself; transparent corners would render black there.
-        borderRadius: rounded ? size * 0.22 : 0,
-        fontFamily: "Hellix",
-        fontWeight: 700,
-        fontSize: size * 0.42,
-        letterSpacing: -size * 0.02,
-      }}
-    >
-      {"</>"}
-    </div>,
-    {
-      width: size,
-      height: size,
-      fonts: [{ name: "Hellix", data: bold, weight: 700, style: "normal" }],
-    },
+    // iOS masks touch icons itself; transparent corners would render black there.
+    // eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img>
+    <img
+      src={await logoMarkDataUrl()}
+      alt=""
+      width={size}
+      height={size}
+      style={{ borderRadius: rounded ? size * 0.22 : 0 }}
+    />,
+    { width: size, height: size },
   );
+}
+
+async function logoMarkDataUrl() {
+  const png = await readFile(join(process.cwd(), "public/logo-mark.png"));
+  return `data:image/png;base64,${png.toString("base64")}`;
 }

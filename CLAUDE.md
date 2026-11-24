@@ -28,3 +28,8 @@ Frontend conventions: `frontend/CLAUDE.md`.
   commands per language in `lab/src/languages.ts`) and publishes events over Redis; the API streams
   them to the browser via SSE. Runs are interactive (live output, stdin from the IDE terminal).
   New features (lessons, drills, contests) reuse this pipeline rather than adding another.
+  The API's results consumer is where a run becomes "finished": it saves the run, then emits the
+  event. Streaks (`modules/activity`) are counted there from `ActivityDay`, in the user's time zone.
+  Every kind of practice is listed in `ACTIVITY_KINDS` (`shared/src/activity.ts`, weakest first);
+  a new one (puzzles, drills, lessons) adds its count to `ActivityDay` and to `getActivity`, and
+  the streak and heatmap pick it up.

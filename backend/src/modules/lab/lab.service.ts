@@ -1,13 +1,17 @@
 import {
+  APPEND_RUN_EVENT_SCRIPT,
   DEFAULT_RUN_LIMITS,
   ErrorCode,
   LAB_RESULTS_QUEUE,
+  LAB_RUN_TTL,
+  LAB_VIEWER_LEASE,
   labRunChannel,
   labRunControlChannel,
   labRunKey,
   labRunLogKey,
   labRunsQueue,
   labRunStopKey,
+  labRunViewerKey,
   mergeRunLimits,
   RUN_POOLS,
   type CreateRuntimeProfileSchema,
@@ -40,7 +44,8 @@ import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
 import { redis } from "../../lib/redis";
 import { consumeRateLimit } from "../../middleware/rate-limit";
-import type { SessionProfile } from "../me/me.service";
+import { countsTowardStreak, recordRun } from "../activity/activity.service";
+import { loadProfile, type SessionProfile } from "../me/me.service";
 
 const bullConnection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 const runsQueues = Object.fromEntries(
@@ -50,7 +55,6 @@ const runsQueues = Object.fromEntries(
   ]),
 ) as Record<RunPool, Queue<RunJob>>;
 
-const RUN_STATE_TTL_SECONDS = 60 * 60;
 const LIMITS_CACHE_SECONDS = 60;
 
 export const runLimitsCacheKey = (userId: string) => `lab:limits:user:${userId}`;
@@ -128,7 +132,9 @@ async function enforceQuotas(userId: string, runId: string, limits: RunLimits) {
   if (active > limits.maxConcurrentRuns) {
     await redis.zrem(key, runId);
     throw tooMany(
-      `You already have ${limits.maxConcurrentRuns} runs in progress. Wait for one to finish.`,
+      limits.maxConcurrentRuns === 1
+        ? "Another program of yours is still running. Stop it or wait for it to finish."
+        : `You already have ${limits.maxConcurrentRuns} programs running. Wait for one to finish.`,
     );
   }
 }
@@ -166,7 +172,9 @@ export async function startRun(
   await enforceQuotas(userId, runId, limits);
 
   const state: RunState = { status: "queued", userId };
-  await redis.set(labRunKey(runId), JSON.stringify(state), "EX", RUN_STATE_TTL_SECONDS);
+  await redis.set(labRunKey(runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds);
+  // Covers the moment until the browser opens the event stream, which then keeps it alive.
+  await renewRunViewer(runId);
   await runsQueues[limits.pool].add(
     "run",
     { runId, userId, projectId, ...request, limits },
@@ -195,6 +203,10 @@ export async function readRunLog(runId: string, after: number): Promise<RunEvent
   return raw.map((event) => JSON.parse(event) as RunEvent);
 }
 
+export async function renewRunViewer(runId: string) {
+  await redis.set(labRunViewerKey(runId), "1", "EX", LAB_VIEWER_LEASE.ttlSeconds);
+}
+
 export async function sendRunControl(userId: string, runId: string, control: RunControl) {
   const state = await getRunState(userId, runId);
   if (state.status === "finished") {
@@ -202,7 +214,7 @@ export async function sendRunControl(userId: string, runId: string, control: Run
   }
   // A run still in the queue has no worker listening yet; the worker checks this key on pickup.
   if (control.type === "stop") {
-    await redis.set(labRunStopKey(runId), "1", "EX", RUN_STATE_TTL_SECONDS);
+    await redis.set(labRunStopKey(runId), "1", "EX", LAB_RUN_TTL.stateSeconds);
   }
   await redis.publish(labRunControlChannel(runId), JSON.stringify(control));
 }
@@ -259,40 +271,76 @@ const OUTCOMES: Record<RunResult["outcome"], RunOutcome> = {
   error: "ERROR",
 };
 
-// Lab workers have no database access; they hand finished runs back through this queue.
+const runEvents = new Redis(env.REDIS_URL) as Redis & {
+  appendRunEvent(logKey: string, channel: string, event: string, ttl: number): Promise<number>;
+};
+runEvents.defineCommand("appendRunEvent", { numberOfKeys: 2, lua: APPEND_RUN_EVENT_SCRIPT });
+
+async function announceFinished({ runId, userId, result }: RunFinishedJob) {
+  const finished = JSON.stringify({ type: "finished", result });
+  await runEvents.appendRunEvent(
+    labRunLogKey(runId),
+    labRunChannel(runId),
+    finished,
+    LAB_RUN_TTL.stateSeconds,
+  );
+  const state: RunState = { status: "finished", userId };
+  await runEvents
+    .multi()
+    .set(labRunKey(runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds)
+    .expire(labRunLogKey(runId), LAB_RUN_TTL.finishedLogSeconds)
+    .exec();
+}
+
+// Lab workers have no database access; they hand finished runs back through this queue. A run is
+// announced as finished only once it is saved, its run slot freed and its streak day counted.
 export function startRunResultsConsumer() {
   const worker = new Worker<RunFinishedJob>(
     LAB_RESULTS_QUEUE,
     async ({ data }) => {
       const { result } = data;
-      const { count } = await prisma.labRun.createMany({
-        data: {
-          id: data.runId,
-          userId: data.userId,
-          workspaceId: data.projectId ?? null,
-          language: data.language,
-          outcome: OUTCOMES[result.outcome],
-          exitCode: result.exitCode,
-          durationMs: result.durationMs,
-          cpuMs: result.usage?.cpuMs ?? null,
-          memoryBytes: result.usage?.memoryBytes ?? null,
-          finishedAt: new Date(data.finishedAt),
-        },
-        skipDuplicates: true,
+      const finishedAt = new Date(data.finishedAt);
+      const profile = await loadProfile(data.userId);
+      // The run and its streak day are saved together, so a retried job counts neither twice.
+      const count = await prisma.$transaction(async (tx) => {
+        const { count } = await tx.labRun.createMany({
+          data: {
+            id: data.runId,
+            userId: data.userId,
+            workspaceId: data.projectId ?? null,
+            language: data.language,
+            outcome: OUTCOMES[result.outcome],
+            exitCode: result.exitCode,
+            durationMs: result.durationMs,
+            cpuMs: result.usage?.cpuMs ?? null,
+            memoryBytes: result.usage?.memoryBytes ?? null,
+            finishedAt,
+          },
+          skipDuplicates: true,
+        });
+        if (count === 1 && profile && countsTowardStreak(result)) {
+          await recordRun(tx, data.userId, profile.timeZone, finishedAt);
+        }
+        return count;
       });
 
       const tx = redis.multi().zrem(activeRunsKey(data.userId), data.runId);
       // Only charge the first delivery, so a retried job isn't billed twice.
       if (count === 1 && result.usage) {
-        const key = computeKey(data.userId, utcDay(new Date(data.finishedAt)));
+        const key = computeKey(data.userId, utcDay(finishedAt));
         tx.incrby(key, result.usage.cpuMs).expire(key, 48 * 3600);
       }
       await tx.exec();
+      await announceFinished(data);
     },
     { connection: new Redis(env.REDIS_URL, { maxRetriesPerRequest: null }), concurrency: 4 },
   );
   worker.on("failed", (job, err) => {
     logger.error({ runId: job?.data.runId, err: err.message }, "saving lab run failed");
+    // Out of retries: the run goes unrecorded, but the browser still needs to hear it ended.
+    if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+      announceFinished(job.data).catch(() => {});
+    }
   });
   return worker;
 }
@@ -370,6 +418,7 @@ export async function closeLab() {
   await Promise.allSettled([
     ...Object.values(runsQueues).map((queue) => queue.close()),
     subscriber.quit(),
+    runEvents.quit(),
     bullConnection.quit(),
   ]);
 }

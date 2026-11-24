@@ -11,15 +11,17 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { StreakChip } from "@/components/activity/streak-chip";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserMenu } from "@/components/auth/user-menu";
+import { Logo } from "@/components/logo";
 import { QueryProvider } from "@/components/query-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -33,7 +35,6 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { site } from "@/lib/site";
 
 interface NavItem {
   href: string;
@@ -63,19 +64,29 @@ const ADMIN_NAV: NavItem[] = [
   },
 ];
 
+// Collapsed, the rail fits the 2.5rem nav buttons plus the group padding.
+const SIDEBAR_SIZE = {
+  "--sidebar-width": "17rem",
+  "--sidebar-width-icon": "3.5rem",
+} as CSSProperties;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { status, role } = useAuth();
   const adminNav = ADMIN_NAV.filter((item) => !item.permission || can(role, item.permission));
   const isActive = (href: string) =>
     href === "/app" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-  const current = [...MAIN_NAV, ...ADMIN_NAV].find((item) => isActive(item.href));
 
   const renderNav = (items: NavItem[]) =>
     items.map(({ href, label, icon: NavIcon }) => (
       <SidebarMenuItem key={href}>
-        <SidebarMenuButton isActive={isActive(href)} tooltip={label} render={<Link href={href} />}>
-          <NavIcon />
+        <SidebarMenuButton
+          isActive={isActive(href)}
+          tooltip={label}
+          render={<Link href={href} />}
+          className="h-10 gap-3 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5 data-active:[&_svg]:text-sidebar-primary"
+        >
+          <NavIcon weight={isActive(href) ? "fill" : "regular"} />
           <span>{label}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -83,15 +94,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <QueryProvider>
-      <SidebarProvider>
+      <SidebarProvider style={SIDEBAR_SIZE}>
         <Sidebar collapsible="icon">
-          <SidebarHeader>
-            <Link
-              href="/app"
-              className="flex h-10 items-center px-2 font-heading text-lg font-bold tracking-tight group-data-[collapsible=icon]:hidden"
-            >
-              {site.name}
+          <SidebarHeader className="flex-row items-center gap-2">
+            <Link href="/app" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
+              <Logo />
             </Link>
+            {status === "authenticated" && (
+              <StreakChip className="group-data-[collapsible=icon]:hidden" />
+            )}
+            <SidebarTrigger className="size-10 text-muted-foreground group-data-[collapsible=icon]:bg-sidebar-accent group-data-[collapsible=icon]:text-sidebar-accent-foreground [&_svg]:size-5" />
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
@@ -108,22 +120,29 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SidebarGroup>
             )}
           </SidebarContent>
+          {/* Collapsed, the theme switch stacks above the account button. */}
+          <SidebarFooter className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col-reverse">
+            <SidebarMenu className="min-w-0 flex-1">
+              <SidebarMenuItem>
+                {status === "authenticated" ? (
+                  <UserMenu placement="sidebar" />
+                ) : (
+                  <Skeleton className="h-12 w-full rounded-xl group-data-[collapsible=icon]:size-10" />
+                )}
+              </SidebarMenuItem>
+            </SidebarMenu>
+            <ThemeToggle side="right" className="size-10 shrink-0 [&_svg]:size-5" />
+          </SidebarFooter>
           <SidebarRail />
         </Sidebar>
 
         <SidebarInset>
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-md">
+          {/* On phones the sidebar is a drawer, so something outside it has to open it. */}
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
             <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="h-5" />
-            <span className="font-heading font-semibold">{current?.label ?? site.name}</span>
-            <div className="ml-auto flex items-center gap-2">
-              <ThemeToggle />
-              {status === "authenticated" ? (
-                <UserMenu />
-              ) : (
-                <Skeleton className="size-8 rounded-full" />
-              )}
-            </div>
+            <Link href="/app">
+              <Logo />
+            </Link>
           </header>
           <div className="flex-1 p-4 sm:p-6">
             {status === "authenticated" ? children : <PageSkeleton />}

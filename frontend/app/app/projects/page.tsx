@@ -1,13 +1,12 @@
 "use client";
 
-import { LANGUAGES, type ProjectSummary } from "@codefrnd/shared";
+import type { ProjectSummary } from "@codefrnd/shared";
 import { DotsThreeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { LanguageIcon } from "@/components/language-icon";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import { ProjectCard } from "@/components/projects/project-card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,21 +26,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
-import { timeAgo } from "@/lib/format";
+import { projectsQuery } from "@/lib/queries";
 
 export default function ProjectsPage() {
   const queryClient = useQueryClient();
-  const projects = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => apiFetch<ProjectSummary[]>("/projects"),
-  });
+  const projects = useQuery(projectsQuery);
   const [toDelete, setToDelete] = useState<ProjectSummary | null>(null);
 
   const remove = useMutation({
     mutationFn: (id: string) => apiFetch<void>(`/projects/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       toast.success("Project deleted");
-      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
     },
     onError: () => toast.error("Couldn't delete the project"),
     onSettled: () => setToDelete(null),
@@ -89,46 +85,28 @@ export default function ProjectsPage() {
       {projects.data && projects.data.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.data.map((project) => (
-            <li
-              key={project.id}
-              className="relative flex flex-col gap-4 rounded-3xl border bg-card p-5 transition-colors hover:border-ring"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-                  <LanguageIcon language={project.language} className="size-6" />
-                </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Project actions"
-                        className="relative z-10"
-                      />
-                    }
-                  >
-                    <DotsThreeIcon weight="bold" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem variant="destructive" onClick={() => setToDelete(project)}>
-                      <TrashIcon />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <div className="min-w-0">
-                <Link
-                  href={`/app/projects/${project.id}`}
-                  className="block truncate font-heading text-lg font-semibold after:absolute after:inset-0"
-                >
-                  {project.name}
-                </Link>
-                <p className="text-sm text-muted-foreground">
-                  {LANGUAGES[project.language].label} · edited {timeAgo(project.updatedAt)}
-                </p>
-              </div>
+            <li key={project.id}>
+              <ProjectCard
+                project={project}
+                className="h-full"
+                menu={
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button variant="ghost" size="icon-sm" aria-label="Project actions" />
+                      }
+                    >
+                      <DotsThreeIcon weight="bold" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem variant="destructive" onClick={() => setToDelete(project)}>
+                        <TrashIcon />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                }
+              />
             </li>
           ))}
         </ul>

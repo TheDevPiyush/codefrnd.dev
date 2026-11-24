@@ -19,6 +19,8 @@ model Profile {
   role             Role     @default(USER)
   /// Per-user lab limits override (admin-assigned; plans will set it later). Null = default profile.
   runtimeProfileId String?
+  /// IANA name reported by the browser (e.g. "Asia/Kolkata"). Decides where the user's days begin.
+  timeZone         String   @default("UTC")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -27,6 +29,7 @@ model Profile {
   workspaces     Workspace[]
   auditLogs      AuditLog[]
   labRuns        LabRun[]
+  activityDays   ActivityDay[]
 }
 
 enum Role {
@@ -153,6 +156,18 @@ model LabRun {
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   @@index([userId, finishedAt])
+}
+
+/// One row per day the user practised, in their own time zone. Streaks and the activity heatmap read this.
+model ActivityDay {
+  userId String   @db.Uuid
+  day    DateTime @db.Date
+  /// Runs that actually executed that day.
+  runs   Int      @default(0)
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
 }
 
 enum RunPool {

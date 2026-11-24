@@ -1,6 +1,7 @@
 import {
   CreateRuntimeProfileSchema,
   LAB_LIMIT_CEILING,
+  LAB_VIEWER_LEASE,
   RunRequestSchema,
   RunStdinSchema,
   UpdateRuntimeProfileSchema,
@@ -16,6 +17,7 @@ import {
   getRunState,
   listRuntimeProfiles,
   readRunLog,
+  renewRunViewer,
   sendRunControl,
   startRun,
   subscribeToRun,
@@ -101,7 +103,11 @@ labRouter.get("/runs/:id/events", async (req, res) => {
     if (replaying) live.push(event);
     else send(event);
   });
-  const heartbeat = setInterval(() => res.write(": ping\n\n"), 15_000);
+  // Keeps the connection open through proxies and tells the worker someone is still watching.
+  const heartbeat = setInterval(() => {
+    res.write(": ping\n\n");
+    void renewRunViewer(runId);
+  }, LAB_VIEWER_LEASE.renewMs);
   const timeout = setTimeout(() => {
     send({
       seq: Number.MAX_SAFE_INTEGER,

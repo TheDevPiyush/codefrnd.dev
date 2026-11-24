@@ -16,6 +16,28 @@ export const labRunChannel = (runId: string) => `lab:run:${runId}:events`;
 export const labRunControlChannel = (runId: string) => `lab:run:${runId}:control`;
 /** Set when a run is stopped before a worker picked it up. */
 export const labRunStopKey = (runId: string) => `lab:run:${runId}:stop`;
+/**
+ * Lease held while someone has the run's output open. The API renews it from the event stream;
+ * the worker stops a run whose lease lapsed (tab closed, page left, connection gone), so short
+ * reconnects don't kill the program.
+ */
+export const labRunViewerKey = (runId: string) => `lab:run:${runId}:viewer`;
+export const LAB_VIEWER_LEASE = { ttlSeconds: 10, renewMs: 3000 } as const;
+/** How long a run's state lives, and how long its event log is kept once the run has finished. */
+export const LAB_RUN_TTL = { stateSeconds: 60 * 60, finishedLogSeconds: 15 * 60 } as const;
+
+/**
+ * Redis script (KEYS: log, channel; ARGV: event JSON without seq, ttl). Numbers the event, appends
+ * it to the run's log and publishes it in one atomic step, so the log and the live channel always
+ * agree on order. The worker appends output with it and the API appends "finished".
+ */
+export const APPEND_RUN_EVENT_SCRIPT = `
+  local seq = redis.call('LLEN', KEYS[1]) + 1
+  local event = '{"seq":' .. seq .. ',' .. string.sub(ARGV[1], 2)
+  redis.call('RPUSH', KEYS[1], event)
+  redis.call('EXPIRE', KEYS[1], ARGV[2])
+  redis.call('PUBLISH', KEYS[2], event)
+  return seq`;
 
 export const LAB_LIMITS = {
   maxFiles: 100,
@@ -53,11 +75,11 @@ export type RunLimits = z.infer<typeof RunLimitsSchema>;
 
 export const DEFAULT_RUN_LIMITS: RunLimits = {
   runTimeoutMs: 3000,
-  sessionTimeoutMs: 60_000,
+  sessionTimeoutMs: 30_000,
   compileTimeoutMs: 10_000,
   memoryMb: 256,
   runsPerMinute: 20,
-  maxConcurrentRuns: 2,
+  maxConcurrentRuns: 1,
   dailyComputeSeconds: 600,
   pool: "standard",
   priority: 10,

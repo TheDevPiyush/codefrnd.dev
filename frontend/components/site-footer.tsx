@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
 
 const LINKS = [
@@ -12,7 +13,7 @@ export function SiteFooter() {
     <footer className="border-t">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
-          <p className="font-heading font-bold">{site.name}</p>
+          <Logo />
           <p className="text-sm text-muted-foreground">
             © {new Date().getFullYear()} {site.name}. Code anywhere, install nothing.
           </p>

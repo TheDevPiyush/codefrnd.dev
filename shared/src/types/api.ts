@@ -1,3 +1,4 @@
+import type { ActivityKind } from "../activity";
 import type { LanguageId } from "../languages";
 import type { Role } from "../permissions";
 
@@ -50,7 +51,32 @@ export interface MeResponse {
   id: string;
   email: string | null;
   role: Role;
+  /** The user's IANA time zone; "UTC" until the browser reports one. */
+  timeZone: string;
   profile: PublicUser | null;
+}
+
+/** Days with any practice (see ACTIVITY_KINDS), counted in the user's time zone. */
+export interface StreakSummary {
+  /** Consecutive active days ending today, or yesterday while today is still open. */
+  currentStreak: number;
+  longestStreak: number;
+  /** False while currentStreak > 0 means the streak breaks unless the user runs code today. */
+  activeToday: boolean;
+  /** YYYY-MM-DD in the user's time zone. */
+  today: string;
+}
+
+export interface ActivityDaySummary {
+  /** YYYY-MM-DD in the user's time zone. */
+  day: string;
+  counts: Partial<Record<ActivityKind, number>>;
+}
+
+export interface ActivityOverview {
+  streak: StreakSummary;
+  /** Active days on the heatmap, from `activityHistoryStart(streak.today)` up to today. */
+  days: ActivityDaySummary[];
 }
 
 export interface AdminUser extends PublicUser {

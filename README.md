@@ -1,7 +1,7 @@
 # codefrnd
 
 A browser-based coding platform: projects in 7 languages with a real IDE, a code-execution
-"lab", and (next) problems, roadmaps, streaks and XP. Bun monorepo:
+"lab" with daily coding streaks, and (next) problems, roadmaps and XP. Bun monorepo:
 
 | Package    | Path        | What                                                                              |
 | ---------- | ----------- | --------------------------------------------------------------------------------- |
@@ -31,7 +31,14 @@ Browser ──► Next.js (static marketing + /app shell)
   so late or reconnecting clients (`?after=<seq>`) miss nothing. The IDE terminal sends typed lines
   to `POST /runs/:id/stdin` and Ctrl+C/Stop to `POST /runs/:id/stop`; the API relays both to the
   worker over Redis. Workers send finished runs back on `lab-results`; the API stores them
-  (`LabRun`). Workers never get database credentials.
+  (`LabRun`), frees the user's run slot, counts the streak day and only then appends the
+  `finished` event, so whatever the browser does next already sees the run. Workers never get
+  database credentials. While the event stream is open the API renews a short viewer lease; when
+  it lapses (tab closed, IDE left) the worker stops the run.
+- **Streaks:** a day counts when the user ran code that actually executed (errors included), in
+  their own time zone (the browser reports it; `Profile.timeZone`). One `ActivityDay` row per
+  active day; `GET /api/activity` works out the current and longest streak from those rows and
+  returns the past year for the home page heatmap.
 - **Limits:** every run gets a _runtime profile_ (admin → Runtime profiles): CPU time (stops busy
   loops), session time (wall clock, including waiting for input), compile time, memory, runs per
   minute, runs at once, daily CPU time, worker pool and queue priority. A user's

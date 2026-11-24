@@ -2,7 +2,7 @@
 
 import { FilePathSchema, isSameOrDescendant, type ProjectDetail } from "@codefrnd/shared";
 import { ArrowLeftIcon, PlayIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
 import { runCode, sendStdin, stopRun } from "@/lib/lab";
+import { activityQuery, projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const SAVE_DELAY_MS = 800;
@@ -82,6 +83,7 @@ export function Ide({ projectId }: { projectId: string }) {
 }
 
 function Workspace({ project }: { project: ProjectDetail }) {
+  const queryClient = useQueryClient();
   const [files, setFiles] = useState(
     () =>
       new Map<string, FileState>(
@@ -106,6 +108,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const [runStatus, setRunStatus] = useState<TerminalStatus>({ state: "idle" });
   const terminal = useRef<TerminalHandle>(null);
   const runId = useRef<string | null>(null);
+  const runAbort = useRef<AbortController | null>(null);
   // Lines typed in the terminal are sent one after another so they reach the program in order.
   const stdinQueue = useRef(Promise.resolve());
   const [pathDialog, setPathDialog] = useState<TreeAction | null>(null);
@@ -118,6 +121,9 @@ function Workspace({ project }: { project: ProjectDetail }) {
     runStatus.state === "queued" ||
     runStatus.state === "compiling" ||
     runStatus.state === "running";
+
+  // Leaving the IDE closes the output stream, which lets the runner stop the program.
+  useEffect(() => () => runAbort.current?.abort(), []);
 
   useEffect(() => {
     if (!unsaved) return;
@@ -138,6 +144,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
         return file ? new Map(prev).set(path, { ...file, saved: content }) : prev;
       });
       setSaveFailed(false);
+      void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
     } catch (err) {
       setSaveFailed(true);
       toast.error("Couldn't save your changes", {
@@ -194,6 +201,8 @@ function Workspace({ project }: { project: ProjectDetail }) {
     }
     terminal.current?.notice(`Running ${entryPath}`, "muted");
     setRunStatus({ state: "queued" });
+    const controller = new AbortController();
+    runAbort.current = controller;
     try {
       const result = await runCode(
         {
@@ -207,11 +216,14 @@ function Workspace({ project }: { project: ProjectDetail }) {
           onStatus: (state) => setRunStatus({ state }),
           onOutput: (stream, data) => terminal.current?.write(data, stream),
         },
+        controller.signal,
       );
       setRunStatus({ state: "finished", result });
+      void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
       const { text, tone } = outcomeNotice(result);
       terminal.current?.notice(text, tone);
     } catch (err) {
+      if (controller.signal.aborted) return;
       const message = err instanceof ApiError ? err.message : "Couldn't reach the code runner.";
       setRunStatus({ state: "failed", message });
       terminal.current?.notice(message, "error");
@@ -303,7 +315,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const activeFile = activePath ? files.get(activePath) : undefined;
 
   return (
-    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6">
+    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6 md:h-svh">
       <div className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
         <Button
           variant="ghost"

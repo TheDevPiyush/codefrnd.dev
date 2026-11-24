@@ -11,9 +11,14 @@ const RECONNECT_ATTEMPTS = 3;
 
 /**
  * Starts a run and follows its events until it finishes. Output arrives as the program prints it.
- * A dropped stream reconnects and resumes from the last event seen.
+ * A dropped stream reconnects and resumes from the last event seen. Aborting `signal` closes the
+ * stream for good, and the runner then stops the program within a few seconds.
  */
-export async function runCode(request: RunRequest, handlers: RunHandlers): Promise<RunResult> {
+export async function runCode(
+  request: RunRequest,
+  handlers: RunHandlers,
+  signal: AbortSignal,
+): Promise<RunResult> {
   const { runId } = await apiFetch<{ runId: string }>("/lab/runs", {
     method: "POST",
     body: JSON.stringify(request),
@@ -24,14 +29,14 @@ export async function runCode(request: RunRequest, handlers: RunHandlers): Promi
   let lastSeq = 0;
   for (let attempt = 0; ; attempt++) {
     try {
-      const result = await followEvents(runId, lastSeq, (event) => {
+      const result = await followEvents(runId, lastSeq, signal, (event) => {
         lastSeq = event.seq;
         if (event.type === "status") handlers.onStatus(event.status);
         else if (event.type === "output") handlers.onOutput(event.stream, event.data);
       });
       if (result) return result;
     } catch (err) {
-      if (err instanceof ApiError || attempt >= RECONNECT_ATTEMPTS) throw err;
+      if (signal.aborted || err instanceof ApiError || attempt >= RECONNECT_ATTEMPTS) throw err;
     }
     if (attempt >= RECONNECT_ATTEMPTS) throw new Error("Lost connection to the code runner");
     await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
@@ -42,9 +47,10 @@ export async function runCode(request: RunRequest, handlers: RunHandlers): Promi
 async function followEvents(
   runId: string,
   after: number,
+  signal: AbortSignal,
   onEvent: (event: RunEvent) => void,
 ): Promise<RunResult | null> {
-  const res = await apiRequest(`/lab/runs/${runId}/events?after=${after}`);
+  const res = await apiRequest(`/lab/runs/${runId}/events?after=${after}`, { signal });
   const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
 

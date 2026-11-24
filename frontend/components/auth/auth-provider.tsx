@@ -34,6 +34,8 @@ interface AuthContextValue {
   role: Role;
   openSignIn: (options?: OpenSignInOptions) => void;
   signOut: () => Promise<void>;
+  /** Swaps in the profile the API returned after an edit. */
+  setProfile: (profile: PublicUser) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -95,6 +97,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   else if (!currentMe) status = meFailedFor === userId ? "anonymous" : "loading";
   else status = currentMe.profile ? "authenticated" : "needs-profile";
 
+  // Streak days follow the user's own clock, so the API keeps the browser's time zone.
+  const storedTimeZone = status === "authenticated" ? currentMe?.timeZone : undefined;
+  useEffect(() => {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!storedTimeZone || storedTimeZone === timeZone) return;
+    apiFetch("/me/profile", { method: "PATCH", body: JSON.stringify({ timeZone }) })
+      .then(() => setMe((prev) => (prev ? { ...prev, timeZone } : prev)))
+      .catch(() => {});
+  }, [storedTimeZone]);
+
   const [prevStatus, setPrevStatus] = useState(status);
   if (status !== prevStatus) {
     setPrevStatus(status);
@@ -145,10 +157,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (window.location.pathname.startsWith("/app")) router.push("/");
   }, [supabase, router]);
 
-  const onProfileCreated = useCallback((created: PublicUser) => {
-    setMe((prev) => (prev ? { ...prev, profile: created } : prev));
-    toast.success(`Welcome, @${created.username}!`);
+  const setProfile = useCallback((profile: PublicUser) => {
+    setMe((prev) => (prev ? { ...prev, profile } : prev));
   }, []);
+
+  const onProfileCreated = useCallback(
+    (created: PublicUser) => {
+      setProfile(created);
+      toast.success(`Welcome, @${created.username}!`);
+    },
+    [setProfile],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -158,8 +177,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: currentMe?.role ?? "USER",
       openSignIn,
       signOut,
+      setProfile,
     }),
-    [status, user, currentMe, openSignIn, signOut],
+    [status, user, currentMe, openSignIn, signOut, setProfile],
   );
 
   return (

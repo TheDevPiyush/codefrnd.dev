@@ -174,7 +174,7 @@ export function TerminalPanel({
         cursorStyle: "bar",
         cursorInactiveStyle: "none",
         fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-        fontSize: 13,
+        fontSize: 14,
         lineHeight: 1.3,
         scrollback: 5000,
         theme: terminalTheme(),

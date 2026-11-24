@@ -7,6 +7,7 @@ import { logger } from "./lib/logger";
 import { optionalAuth } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 import { rateLimit } from "./middleware/rate-limit";
+import { activityRouter } from "./modules/activity/activity.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { healthRouter } from "./modules/health/health.routes";
 import { labRouter } from "./modules/lab/lab.routes";
@@ -32,6 +33,7 @@ export function createApp() {
   api.use("/me", meRouter);
   api.use("/usernames", usernamesRouter);
   api.use("/projects", projectsRouter);
+  api.use("/activity", activityRouter);
   api.use("/lab", labRouter);
   api.use("/admin", adminRouter);
   app.use("/api", api);
