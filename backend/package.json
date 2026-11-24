@@ -15,7 +15,7 @@
     "db:deploy": "bunx --bun prisma migrate deploy",
     "db:studio": "bunx prisma studio",
     "admin:set-role": "bun scripts/set-role.ts",
-    "seed:problems": "bun scripts/seed-problems.ts"
+    "seed:content": "bun scripts/seed-content.ts"
   },
   "dependencies": {
     "@codefrnd/shared": "workspace:*",

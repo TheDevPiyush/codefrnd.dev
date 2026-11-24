@@ -148,6 +148,65 @@ export const ContentProblemsQuerySchema = z.object({
   cursor: z.string().max(64).optional(),
 });
 
+export const CourseInputSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  summary: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .describe("One or two sentences shown in the course catalog."),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20_000)
+    .describe("Markdown, shown on the course page: what learners will be able to do after it."),
+  language: z.enum(LANGUAGE_IDS).describe("The language the lessons and exercises use."),
+  level: z.enum(DIFFICULTIES).describe("easy: beginner, medium: intermediate, hard: advanced."),
+});
+export type CourseInput = z.output<typeof CourseInputSchema>;
+export const CoursePatchSchema = CourseInputSchema.partial().extend({
+  slug: SlugSchema.optional(),
+});
+
+export const LessonInputSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  section: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .describe(
+      "The section (chapter) title. Consecutive lessons with the same section are grouped.",
+    ),
+  position: z.number().int().min(0).max(10_000).describe("Order within the course, lowest first."),
+  body: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50_000)
+    .describe("The lesson, in Markdown (GitHub flavoured). Raw HTML is not rendered."),
+  estimatedMinutes: z.number().int().min(1).max(180),
+  code: z
+    .string()
+    .max(LAB_LIMITS.maxFileBytes)
+    .nullable()
+    .optional()
+    .describe("What the editor beside the lesson starts with. Used when there is no exercise."),
+  exercise: SlugSchema.nullable()
+    .optional()
+    .describe(
+      "Slug of a problem of kind exercise, in the course's language. Solving it completes the lesson.",
+    ),
+});
+export type LessonInput = z.output<typeof LessonInputSchema>;
+export const LessonPatchSchema = LessonInputSchema.partial().extend({
+  slug: SlugSchema.optional(),
+});
+
+export const ContentCoursesQuerySchema = ContentProblemsQuerySchema.omit({ kind: true });
+
 export const CreateIntegrationSchema = z.object({
   name: z.string().trim().min(1).max(60),
   scopes: z.array(z.enum(INTEGRATION_SCOPES)).min(1),

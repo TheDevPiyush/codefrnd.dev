@@ -14,7 +14,7 @@ import {
   WarningCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { OutputBlock } from "@/components/practice/output-block";
 import { TONE_FILL, TONE_SOFT, TONE_TEXT, VERDICTS } from "@/components/practice/verdict";
 import { Button } from "@/components/ui/button";
@@ -41,12 +41,15 @@ export function TestPanel({
   grading,
   timeLimitMs,
   solvedLabel,
+  solvedAction,
 }: {
   samples: SampleTest[];
   grading: GradingState;
   timeLimitMs: number;
   /** e.g. "Puzzle solved", shown when a submission is accepted. */
   solvedLabel: string;
+  /** e.g. a link to the next lesson, shown beside it. */
+  solvedAction?: ReactNode;
 }) {
   const [showCases, setShowCases] = useState(false);
   const submission = grading.phase !== "idle" && grading.mode === "all";
@@ -57,6 +60,7 @@ export function TestPanel({
         grading={grading}
         timeLimitMs={timeLimitMs}
         solvedLabel={solvedLabel}
+        solvedAction={solvedAction}
         onShowCases={() => setShowCases(true)}
       />
     );
@@ -182,11 +186,13 @@ function SubmissionResult({
   grading,
   timeLimitMs,
   solvedLabel,
+  solvedAction,
   onShowCases,
 }: {
   grading: Exclude<GradingState, { phase: "idle" }>;
   timeLimitMs: number;
   solvedLabel: string;
+  solvedAction?: ReactNode;
   onShowCases: () => void;
 }) {
   const result = grading.phase === "done" ? grading.result : null;
@@ -229,7 +235,9 @@ function SubmissionResult({
 
       <TestStrip total={grading.total} outcomes={grading.outcomes} />
 
-      {result?.verdict === "accepted" && <SolvedCallout label={solvedLabel} />}
+      {result?.verdict === "accepted" && (
+        <SolvedCallout label={solvedLabel} action={solvedAction} />
+      )}
       {result?.failed && (
         <FailureDetail verdict={result.verdict} failed={result.failed} timeLimitMs={timeLimitMs} />
       )}
@@ -257,7 +265,7 @@ function TestStrip({ total, outcomes }: { total: number; outcomes: TestOutcome[]
   );
 }
 
-function SolvedCallout({ label }: { label: string }) {
+function SolvedCallout({ label, action }: { label: string; action?: ReactNode }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-success/10 p-4 motion-safe:animate-in motion-safe:duration-500 motion-safe:zoom-in-95 motion-safe:fade-in">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground motion-safe:animate-in motion-safe:duration-700 motion-safe:zoom-in-50 motion-safe:spin-in-12">
@@ -270,6 +278,7 @@ function SolvedCallout({ label }: { label: string }) {
           Counts toward today&apos;s streak
         </p>
       </div>
+      {action}
     </div>
   );
 }

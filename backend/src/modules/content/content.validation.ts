@@ -1,11 +1,6 @@
-import type {
-  LanguageId,
-  OutputCompare,
-  ProblemInput,
-  RunFinishedJob,
-  ValidationReport,
-} from "@codefrnd/shared";
+import type { LanguageId, ProblemInput, RunFinishedJob, ValidationReport } from "@codefrnd/shared";
 import { invalidate } from "../../lib/cache";
+import { lower } from "../../lib/enum-case";
 import { AppError } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
@@ -55,7 +50,7 @@ async function validateLanguage(problemId: string, index: number) {
           expected: test.expected,
           sample: test.isSample,
         })),
-        compare: problem.compare.toLowerCase() as OutputCompare,
+        compare: lower(problem.compare),
         setupSql: problem.setupSql,
         stopAtFirstFailure: true,
       },

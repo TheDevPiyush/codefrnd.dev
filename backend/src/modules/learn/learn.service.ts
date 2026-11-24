@@ -1,0 +1,184 @@
+import {
+  ErrorCode,
+  type CourseOutline,
+  type CourseSummary,
+  type LanguageId,
+  type LessonView,
+} from "@codefrnd/shared";
+import type { Prisma } from "../../generated/prisma/client";
+import { lower } from "../../lib/enum-case";
+import { AppError, notFound } from "../../lib/errors";
+import { prisma } from "../../lib/prisma";
+import { recordFirstCompletion } from "../activity/activity.service";
+import { getProblem } from "../practice/practice.service";
+
+// Learners read courses and lessons that the content module publishes; they never write them.
+// A lesson shows only while both it and its course are published.
+
+const published = { status: "PUBLISHED", deletedAt: null } as const;
+
+const courseInclude = {
+  lessons: {
+    where: published,
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      section: true,
+      estimatedMinutes: true,
+      exerciseId: true,
+    },
+  },
+} satisfies Prisma.CourseInclude;
+type CourseRow = Prisma.CourseGetPayload<{ include: typeof courseInclude }>;
+
+async function completedLessons(userId: string, lessonIds: string[]) {
+  const rows = await prisma.lessonProgress.findMany({
+    where: { userId, lessonId: { in: lessonIds } },
+    select: { lessonId: true },
+  });
+  return new Set(rows.map((row) => row.lessonId));
+}
+
+function summarize(course: CourseRow, completed: Set<string>): CourseSummary {
+  return {
+    slug: course.slug,
+    title: course.title,
+    summary: course.summary,
+    language: course.language as LanguageId,
+    level: lower(course.level),
+    lessonCount: course.lessons.length,
+    completedCount: course.lessons.filter((l) => completed.has(l.id)).length,
+    estimatedMinutes: course.lessons.reduce((sum, l) => sum + l.estimatedMinutes, 0),
+    nextLesson: course.lessons.find((l) => !completed.has(l.id))?.slug ?? null,
+  };
+}
+
+async function findCourse(slug: string) {
+  const course = await prisma.course.findFirst({
+    where: { slug, ...published },
+    include: courseInclude,
+  });
+  if (!course) throw notFound("Course");
+  return course;
+}
+
+export async function listCourses(userId: string): Promise<CourseSummary[]> {
+  const courses = await prisma.course.findMany({
+    where: published,
+    include: courseInclude,
+    orderBy: { createdAt: "asc" },
+  });
+  const completed = await completedLessons(
+    userId,
+    courses.flatMap((c) => c.lessons.map((l) => l.id)),
+  );
+  return courses.filter((c) => c.lessons.length > 0).map((c) => summarize(c, completed));
+}
+
+export async function getCourse(userId: string, slug: string): Promise<CourseOutline> {
+  const course = await findCourse(slug);
+  const completed = await completedLessons(
+    userId,
+    course.lessons.map((l) => l.id),
+  );
+  const sections: CourseOutline["sections"] = [];
+  for (const lesson of course.lessons) {
+    const item = {
+      slug: lesson.slug,
+      title: lesson.title,
+      estimatedMinutes: lesson.estimatedMinutes,
+      hasExercise: lesson.exerciseId !== null,
+      completed: completed.has(lesson.id),
+    };
+    const last = sections.at(-1);
+    if (last?.title === lesson.section) last.lessons.push(item);
+    else sections.push({ title: lesson.section, lessons: [item] });
+  }
+  return { ...summarize(course, completed), description: course.description, sections };
+}
+
+export async function getLesson(
+  userId: string,
+  courseSlug: string,
+  lessonSlug: string,
+): Promise<LessonView> {
+  const course = await findCourse(courseSlug);
+  const index = course.lessons.findIndex((l) => l.slug === lessonSlug);
+  const listed = course.lessons[index];
+  if (!listed) throw notFound("Lesson");
+  const lesson = await prisma.lesson.findUniqueOrThrow({
+    where: { id: listed.id },
+    include: {
+      exercise: { select: { slug: true, status: true, deletedAt: true } },
+      progress: { where: { userId }, select: { completedAt: true } },
+    },
+  });
+  const live = lesson.exercise?.status === "PUBLISHED" && !lesson.exercise.deletedAt;
+  const neighbour = (i: number) => {
+    const other = course.lessons[i];
+    return other ? { slug: other.slug, title: other.title } : null;
+  };
+
+  return {
+    slug: lesson.slug,
+    title: lesson.title,
+    section: lesson.section,
+    body: lesson.body,
+    estimatedMinutes: lesson.estimatedMinutes,
+    completed: lesson.progress.length > 0,
+    course: { slug: course.slug, title: course.title, language: course.language as LanguageId },
+    number: index + 1,
+    lessonCount: course.lessons.length,
+    previous: neighbour(index - 1),
+    next: neighbour(index + 1),
+    code: lesson.code,
+    exercise: live && lesson.exercise ? await getProblem(userId, lesson.exercise.slug) : null,
+  };
+}
+
+async function markCompleted(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  lessonId: string,
+  timeZone: string,
+  at: Date,
+) {
+  const { count } = await tx.lessonProgress.createMany({
+    data: { userId, lessonId, completedAt: at },
+    skipDuplicates: true,
+  });
+  if (count === 1) await recordFirstCompletion(tx, userId, timeZone, "lesson", at);
+}
+
+/** A lesson without an exercise is completed by the learner saying so. */
+export async function completeLesson(
+  userId: string,
+  timeZone: string,
+  courseSlug: string,
+  lessonSlug: string,
+) {
+  const course = await findCourse(courseSlug);
+  const lesson = course.lessons.find((l) => l.slug === lessonSlug);
+  if (!lesson) throw notFound("Lesson");
+  if (lesson.exerciseId) {
+    throw new AppError(ErrorCode.Conflict, "Solve the exercise to complete this lesson");
+  }
+  await prisma.$transaction((tx) => markCompleted(tx, userId, lesson.id, timeZone, new Date()));
+}
+
+/** Called when a learner first solves an exercise: completes the lesson it belongs to. */
+export async function completeExerciseLesson(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  problemId: string,
+  timeZone: string,
+  at: Date,
+) {
+  const lesson = await tx.lesson.findUnique({
+    where: { exerciseId: problemId },
+    select: { id: true },
+  });
+  if (lesson) await markCompleted(tx, userId, lesson.id, timeZone, at);
+}

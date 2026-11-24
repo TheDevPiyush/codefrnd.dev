@@ -21,16 +21,18 @@ export function localDay(date: Date, timeZone: string) {
 const dayToDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const dateToDay = (date: Date) => date.toISOString().slice(0, 10);
 
-/** The first time a learner solves a puzzle or a drill. */
-export async function recordSolve(
+const FIRST_COMPLETION_COLUMNS = { puzzle: "puzzles", drill: "drills", lesson: "lessons" } as const;
+
+/** The first time a learner solves a puzzle or a drill, or completes a lesson. */
+export async function recordFirstCompletion(
   db: Prisma.TransactionClient,
   userId: string,
   timeZone: string,
-  kind: "puzzle" | "drill",
-  solvedAt: Date,
+  kind: keyof typeof FIRST_COMPLETION_COLUMNS,
+  at: Date,
 ) {
-  const day = dayToDate(localDay(solvedAt, timeZone));
-  const column = kind === "puzzle" ? "puzzles" : "drills";
+  const day = dayToDate(localDay(at, timeZone));
+  const column = FIRST_COMPLETION_COLUMNS[kind];
   await db.activityDay.upsert({
     where: { userId_day: { userId, day } },
     create: { userId, day, [column]: 1 },
@@ -55,14 +57,14 @@ export async function recordRun(
 export async function getActivity(userId: string, timeZone: string): Promise<ActivityOverview> {
   const rows = await prisma.activityDay.findMany({
     where: { userId },
-    select: { day: true, runs: true, puzzles: true, drills: true },
+    select: { day: true, runs: true, puzzles: true, drills: true, lessons: true },
     orderBy: { day: "asc" },
   });
   const today = localDay(new Date(), timeZone);
   const since = activityHistoryStart(today);
   const days = rows.map((row) => ({
     day: dateToDay(row.day),
-    counts: { labRun: row.runs, puzzle: row.puzzles, drill: row.drills },
+    counts: { labRun: row.runs, puzzle: row.puzzles, drill: row.drills, lesson: row.lessons },
   }));
 
   return {

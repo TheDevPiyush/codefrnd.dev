@@ -1,5 +1,6 @@
 export * from "./activity";
 export * from "./lab";
+export * from "./learn";
 export * from "./languages";
 export * from "./paths";
 export * from "./permissions";

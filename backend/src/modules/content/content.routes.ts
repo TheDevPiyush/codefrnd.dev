@@ -1,7 +1,12 @@
 import {
+  ContentCoursesQuerySchema,
   ContentProblemsQuerySchema,
   ContentStatusChangeSchema,
+  CourseInputSchema,
+  CoursePatchSchema,
   IdSchema,
+  LessonInputSchema,
+  LessonPatchSchema,
   ProblemInputSchema,
   ProblemPatchSchema,
   SlugSchema,
@@ -20,7 +25,24 @@ import {
   setProblemStatus,
   upsertProblem,
   validateProblem,
-} from "./content.service";
+} from "./problems.service";
+import {
+  getCourse,
+  getLesson,
+  listCourseRevisions,
+  listCourses,
+  listLessonRevisions,
+  patchCourse,
+  patchLesson,
+  restoreCourseRevision,
+  restoreLessonRevision,
+  setCourseDeleted,
+  setCourseStatus,
+  setLessonDeleted,
+  setLessonStatus,
+  upsertCourse,
+  upsertLesson,
+} from "./courses.service";
 
 /**
  * Authoring for staff (the admin UI) and integrations (n8n, Claude, scripts with an API key).
@@ -33,6 +55,10 @@ contentRouter.use(authenticateActor, rateLimit("content", 120, 60));
 const INPUT_SCHEMAS = {
   problem: z.toJSONSchema(ProblemInputSchema, { io: "input" }),
   problemPatch: z.toJSONSchema(ProblemPatchSchema, { io: "input" }),
+  course: z.toJSONSchema(CourseInputSchema, { io: "input" }),
+  coursePatch: z.toJSONSchema(CoursePatchSchema, { io: "input" }),
+  lesson: z.toJSONSchema(LessonInputSchema, { io: "input" }),
+  lessonPatch: z.toJSONSchema(LessonPatchSchema, { io: "input" }),
   status: z.toJSONSchema(ContentStatusChangeSchema, { io: "input" }),
 };
 
@@ -95,5 +121,111 @@ contentRouter.post(
     const id = IdSchema.parse(req.params.id);
     const revisionId = IdSchema.parse(req.params.revisionId);
     res.json(await restoreProblemRevision(actorOf(req), id, revisionId));
+  },
+);
+
+// ---- Courses. A course's lessons are written one by one under it.
+
+contentRouter.get("/courses", requireScope("content:read"), async (req, res) => {
+  res.json(await listCourses(ContentCoursesQuerySchema.parse(req.query)));
+});
+
+contentRouter.get("/courses/by-slug/:slug", requireScope("content:read"), async (req, res) => {
+  res.json(await getCourse({ slug: SlugSchema.parse(req.params.slug) }));
+});
+
+contentRouter.put("/courses/by-slug/:slug", requireScope("content:draft"), async (req, res) => {
+  const slug = SlugSchema.parse(req.params.slug);
+  const { course, created } = await upsertCourse(
+    actorOf(req),
+    slug,
+    CourseInputSchema.parse(req.body),
+  );
+  res.status(created ? 201 : 200).json(course);
+});
+
+contentRouter.get("/courses/:id", requireScope("content:read"), async (req, res) => {
+  res.json(await getCourse({ id: IdSchema.parse(req.params.id) }));
+});
+
+contentRouter.patch("/courses/:id", requireScope("content:draft"), async (req, res) => {
+  const patch = CoursePatchSchema.parse(req.body);
+  res.json(await patchCourse(actorOf(req), IdSchema.parse(req.params.id), patch));
+});
+
+contentRouter.post("/courses/:id/status", requireScope("content:publish"), async (req, res) => {
+  const { status } = ContentStatusChangeSchema.parse(req.body);
+  res.json(await setCourseStatus(actorOf(req), IdSchema.parse(req.params.id), status));
+});
+
+contentRouter.delete("/courses/:id", requireScope("content:delete"), async (req, res) => {
+  res.json(await setCourseDeleted(actorOf(req), IdSchema.parse(req.params.id), true));
+});
+
+contentRouter.post("/courses/:id/restore", requireScope("content:delete"), async (req, res) => {
+  res.json(await setCourseDeleted(actorOf(req), IdSchema.parse(req.params.id), false));
+});
+
+contentRouter.get("/courses/:id/revisions", requireScope("content:read"), async (req, res) => {
+  res.json(await listCourseRevisions(IdSchema.parse(req.params.id)));
+});
+
+contentRouter.post(
+  "/courses/:id/revisions/:revisionId/restore",
+  requireScope("content:draft"),
+  async (req, res) => {
+    const id = IdSchema.parse(req.params.id);
+    const revisionId = IdSchema.parse(req.params.revisionId);
+    res.json(await restoreCourseRevision(actorOf(req), id, revisionId));
+  },
+);
+
+contentRouter.put(
+  "/courses/:id/lessons/by-slug/:slug",
+  requireScope("content:draft"),
+  async (req, res) => {
+    const courseId = IdSchema.parse(req.params.id);
+    const slug = SlugSchema.parse(req.params.slug);
+    const input = LessonInputSchema.parse(req.body);
+    const { lesson, created } = await upsertLesson(actorOf(req), courseId, slug, input);
+    res.status(created ? 201 : 200).json(lesson);
+  },
+);
+
+// ---- Lessons
+
+contentRouter.get("/lessons/:id", requireScope("content:read"), async (req, res) => {
+  res.json(await getLesson(IdSchema.parse(req.params.id)));
+});
+
+contentRouter.patch("/lessons/:id", requireScope("content:draft"), async (req, res) => {
+  const patch = LessonPatchSchema.parse(req.body);
+  res.json(await patchLesson(actorOf(req), IdSchema.parse(req.params.id), patch));
+});
+
+contentRouter.post("/lessons/:id/status", requireScope("content:publish"), async (req, res) => {
+  const { status } = ContentStatusChangeSchema.parse(req.body);
+  res.json(await setLessonStatus(actorOf(req), IdSchema.parse(req.params.id), status));
+});
+
+contentRouter.delete("/lessons/:id", requireScope("content:delete"), async (req, res) => {
+  res.json(await setLessonDeleted(actorOf(req), IdSchema.parse(req.params.id), true));
+});
+
+contentRouter.post("/lessons/:id/restore", requireScope("content:delete"), async (req, res) => {
+  res.json(await setLessonDeleted(actorOf(req), IdSchema.parse(req.params.id), false));
+});
+
+contentRouter.get("/lessons/:id/revisions", requireScope("content:read"), async (req, res) => {
+  res.json(await listLessonRevisions(IdSchema.parse(req.params.id)));
+});
+
+contentRouter.post(
+  "/lessons/:id/revisions/:revisionId/restore",
+  requireScope("content:draft"),
+  async (req, res) => {
+    const id = IdSchema.parse(req.params.id);
+    const revisionId = IdSchema.parse(req.params.revisionId);
+    res.json(await restoreLessonRevision(actorOf(req), id, revisionId));
   },
 );

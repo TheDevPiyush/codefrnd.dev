@@ -80,7 +80,7 @@ export function ThemeToggle({
       <DropdownMenuContent side={side} align="end" className="w-40 min-w-40">
         <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={changeTheme}>
           {THEMES.map(({ value, label, Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
+            <DropdownMenuRadioItem key={value} value={value} closeOnClick>
               <Icon />
               {label}
             </DropdownMenuRadioItem>

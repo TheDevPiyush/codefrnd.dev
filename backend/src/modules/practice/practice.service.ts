@@ -15,10 +15,12 @@ import {
 import type { z } from "zod";
 import { Prisma } from "../../generated/prisma/client";
 import { cached } from "../../lib/cache";
+import { lower, upper } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
-import { recordSolve } from "../activity/activity.service";
+import { recordFirstCompletion } from "../activity/activity.service";
 import { startGradedRun } from "../lab/lab.service";
+import { completeExerciseLesson } from "../learn/learn.service";
 import { ensurePracticeWorkspace, listPracticeWorkspaces } from "../projects/projects.service";
 
 // Learners read problems that the content module publishes; they never write them.
@@ -28,8 +30,6 @@ const VIEW_TTL_SECONDS = 300;
 /** Dropped by the content module whenever a problem changes. */
 export const problemViewCacheKey = (slug: string) => `practice:problem:${slug}`;
 
-const upper = <T extends string>(value: T) => value.toUpperCase() as Uppercase<T>;
-const lower = <T extends string>(value: T) => value.toLowerCase() as Lowercase<T>;
 type Files = { path: string; content: string }[];
 
 const published = { status: "PUBLISHED", deletedAt: null } satisfies Prisma.ProblemWhereInput;
@@ -241,7 +241,8 @@ export async function submit(
 
 /**
  * Called by the lab results consumer, in the same transaction that saves the run, so a retried
- * result is never counted twice. The first accepted submission solves the problem for good.
+ * result is never counted twice. The first accepted submission solves the problem for good, and
+ * solving a lesson's exercise completes the lesson.
  */
 export async function recordSubmissionResult(
   tx: Prisma.TransactionClient,
@@ -281,8 +282,11 @@ export async function recordSubmissionResult(
     },
     update: { attempts: { increment: 1 }, ...(solvedNow && { status: "SOLVED", solvedAt }) },
   });
-  if (solvedNow && problem.kind !== "EXERCISE") {
-    await recordSolve(tx, userId, timeZone, lower(problem.kind), solvedAt);
+  if (!solvedNow) return;
+  if (problem.kind === "EXERCISE") {
+    await completeExerciseLesson(tx, userId, purpose.problemId, timeZone, solvedAt);
+  } else {
+    await recordFirstCompletion(tx, userId, timeZone, lower(problem.kind), solvedAt);
   }
 }
 

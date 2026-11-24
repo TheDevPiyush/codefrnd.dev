@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PanelTabs } from "@/components/practice/panel-tabs";
 import { DIFFICULTIES, TONE_FILL, TONE_TEXT } from "@/components/practice/verdict";
+import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -229,7 +230,6 @@ function ProgressCards({
       {DIFFICULTY_ORDER.map((difficulty) => {
         const { label, tone } = DIFFICULTIES[difficulty];
         const counts = progress.data?.[kind][difficulty];
-        const percent = counts?.total ? (counts.solved / counts.total) * 100 : 0;
         return (
           <button
             key={difficulty}
@@ -252,15 +252,11 @@ function ProgressCards({
                 <Skeleton className="h-4 w-10" />
               )}
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-700 ease-out",
-                  TONE_FILL[tone],
-                )}
-                style={{ width: `${percent}%` }}
-              />
-            </div>
+            <ProgressBar
+              value={counts?.solved ?? 0}
+              max={counts?.total ?? 0}
+              fillClassName={TONE_FILL[tone]}
+            />
           </button>
         );
       })}

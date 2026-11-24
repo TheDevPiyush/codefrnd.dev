@@ -12,7 +12,9 @@ import { problemQuery } from "@/lib/practice";
 export function PracticeProblem({ slug }: { slug: string }) {
   const problem = useQuery(problemQuery(slug));
 
-  if (problem.data) return <ProblemWorkspace problem={problem.data} backHref="/app/practice" />;
+  if (problem.data) {
+    return <ProblemWorkspace key={slug} problem={problem.data} backHref="/app/practice" />;
+  }
 
   if (problem.isError) {
     const missing = problem.error instanceof ApiError && problem.error.status === 404;

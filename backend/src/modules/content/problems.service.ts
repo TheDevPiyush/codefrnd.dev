@@ -1,10 +1,8 @@
 import {
   ErrorCode,
-  type ContentAuthor,
   type ContentProblem,
   type ContentProblemsQuerySchema,
   type ContentProblemSummary,
-  type ContentRevisionSummary,
   type ContentStatus,
   type LanguageId,
   type Page,
@@ -14,28 +12,30 @@ import {
 } from "@codefrnd/shared";
 import type { z } from "zod";
 import { Prisma } from "../../generated/prisma/client";
-import { actorColumns, type Actor } from "../../lib/actor";
-import { recordAudit } from "../../lib/audit";
+import type { Actor } from "../../lib/actor";
 import { invalidate } from "../../lib/cache";
+import { lower, upper } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
 import { problemViewCacheKey } from "../practice/practice.service";
+import {
+  authorInclude,
+  authorOf,
+  creatorColumns,
+  listRevisions,
+  recordChange,
+  rethrowSlugTaken,
+  revisionInput,
+  statusData,
+} from "./content.history";
 import { assertCanChangeStatus, assertCanEdit } from "./content.policy";
 import { startValidation } from "./content.validation";
 
 const PAGE_SIZE = 25;
 
-const upper = <T extends string>(value: T) => value.toUpperCase() as Uppercase<T>;
-const lower = <T extends string>(value: T) => value.toLowerCase() as Lowercase<T>;
-
-const authorSelect = {
-  createdBy: { select: { id: true, username: true } },
-  integration: { select: { id: true, name: true } },
-} satisfies Prisma.ProblemInclude;
-
 const problemInclude = {
-  ...authorSelect,
+  ...authorInclude,
   reviewedBy: { select: { id: true, username: true } },
   languages: { orderBy: { language: "asc" } },
   tests: { orderBy: { position: "asc" } },
@@ -43,15 +43,6 @@ const problemInclude = {
 
 type ProblemRow = Prisma.ProblemGetPayload<{ include: typeof problemInclude }>;
 type ProblemFiles = ProblemInput["languages"][number]["starterFiles"];
-
-function authorOf(row: {
-  createdBy: { id: string; username: string } | null;
-  integration: { id: string; name: string } | null;
-}): ContentAuthor | null {
-  if (row.integration) return { kind: "integration", ...row.integration };
-  if (row.createdBy) return { kind: "user", ...row.createdBy };
-  return null;
-}
 
 /**
  * One canonical form of a problem's content: defaults filled in, languages in a fixed order.
@@ -126,7 +117,7 @@ function gradingKey(input: ProblemInput): string {
 }
 
 function toSummary(
-  row: Prisma.ProblemGetPayload<{ include: typeof authorSelect }>,
+  row: Prisma.ProblemGetPayload<{ include: typeof authorInclude }>,
 ): ContentProblemSummary {
   return {
     id: row.id,
@@ -155,33 +146,15 @@ function toContentProblem(row: ProblemRow): ContentProblem {
   };
 }
 
-/** Every change leaves a revision (the undo) and an audit entry, in the same transaction. */
-async function recordChange(
+function recordProblemChange(
   tx: Prisma.TransactionClient,
   actor: Actor,
   row: ProblemRow,
   action: string,
   metadata: Prisma.InputJsonObject = {},
 ) {
-  await tx.contentRevision.create({
-    data: {
-      entityType: "problem",
-      entityId: row.id,
-      action,
-      snapshot: { slug: row.slug, status: lower(row.status), input: inputOf(row) },
-      ...actorColumns(actor),
-    },
-  });
-  await recordAudit(
-    {
-      ...actorColumns(actor),
-      action: `problem.${action}`,
-      targetType: "problem",
-      targetId: row.id,
-      metadata: { slug: row.slug, version: row.version, ...metadata },
-    },
-    tx,
-  );
+  const entity = { type: "problem" as const, ...row, input: inputOf(row) };
+  return recordChange(tx, actor, entity, action, { version: row.version, ...metadata });
 }
 
 async function findProblem(where: Prisma.ProblemWhereUniqueInput): Promise<ProblemRow> {
@@ -263,7 +236,7 @@ async function saveProblem(
         },
         include: problemInclude,
       });
-      await recordChange(tx, actor, row, action);
+      await recordProblemChange(tx, actor, row, action);
       return row;
     });
     await invalidate(problemViewCacheKey(existing.slug), problemViewCacheKey(slug));
@@ -276,28 +249,16 @@ async function saveProblem(
       data: {
         ...contentData(input),
         slug,
-        source: actor.kind === "user" ? "MANUAL" : "INTEGRATION",
-        ...(actor.kind === "user"
-          ? { createdById: actor.profile.id }
-          : { integrationId: actor.id }),
+        ...creatorColumns(actor),
       },
       include: problemInclude,
     });
-    await recordChange(tx, actor, row, action);
+    await recordProblemChange(tx, actor, row, action);
     return row;
   });
   await invalidate(problemViewCacheKey(slug));
   validateInBackground(created);
   return created;
-}
-
-function rethrowSlugTaken(err: unknown): never {
-  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-    throw new AppError(ErrorCode.Conflict, "Another problem already uses that slug", {
-      field: "slug",
-    });
-  }
-  throw err;
 }
 
 export async function listProblems({
@@ -321,7 +282,7 @@ export async function listProblems({
         ],
       }),
     },
-    include: authorSelect,
+    include: authorInclude,
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
@@ -362,23 +323,23 @@ export async function patchProblem(
 export async function setProblemStatus(actor: Actor, id: string, status: ContentStatus) {
   const existing = await findProblem({ id });
   const to = upper(status);
-  assertCanChangeStatus(actor, existing, to);
+  assertCanChangeStatus(
+    actor,
+    existing,
+    to,
+    existing.validation === "PASSED"
+      ? undefined
+      : "It can be published once validation passes: every reference solution must pass every test.",
+  );
   if (existing.status === to) return toContentProblem(existing);
 
   const row = await prisma.$transaction(async (tx) => {
     const updated = await tx.problem.update({
       where: { id },
-      data: {
-        status: to,
-        // Publishing by a person is the review. An API key publishing leaves it unreviewed.
-        ...(to === "PUBLISHED" && {
-          reviewedById: actor.kind === "user" ? actor.profile.id : null,
-          reviewedAt: actor.kind === "user" ? new Date() : null,
-        }),
-      },
+      data: statusData(actor, to),
       include: problemInclude,
     });
-    await recordChange(tx, actor, updated, "status", {
+    await recordProblemChange(tx, actor, updated, "status", {
       from: lower(existing.status),
       to: status,
     });
@@ -409,44 +370,20 @@ export async function setProblemDeleted(actor: Actor, id: string, deleted: boole
       data: { deletedAt: deleted ? new Date() : null },
       include: problemInclude,
     });
-    await recordChange(tx, actor, updated, deleted ? "delete" : "restore");
+    await recordProblemChange(tx, actor, updated, deleted ? "delete" : "restore");
     return updated;
   });
   await invalidate(problemViewCacheKey(row.slug));
   return toContentProblem(row);
 }
 
-export async function listProblemRevisions(id: string): Promise<ContentRevisionSummary[]> {
-  const rows = await prisma.contentRevision.findMany({
-    where: { entityType: "problem", entityId: id },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    select: {
-      id: true,
-      action: true,
-      createdAt: true,
-      actor: { select: { id: true, username: true } },
-      integration: { select: { id: true, name: true } },
-    },
-  });
-  return rows.map((row) => ({
-    id: row.id,
-    action: row.action,
-    author: authorOf({ createdBy: row.actor, integration: row.integration }),
-    createdAt: row.createdAt.toISOString(),
-  }));
+export function listProblemRevisions(id: string) {
+  return listRevisions("problem", id);
 }
 
 /** Puts back a revision's content as a new change. Status and slug stay as they are now. */
 export async function restoreProblemRevision(actor: Actor, id: string, revisionId: string) {
-  const [existing, revision] = await Promise.all([
-    findProblem({ id }),
-    prisma.contentRevision.findFirst({
-      where: { id: revisionId, entityType: "problem", entityId: id },
-      select: { snapshot: true },
-    }),
-  ]);
-  if (!revision) throw notFound("Revision");
-  const { input } = revision.snapshot as { input: ProblemInput };
+  const existing = await findProblem({ id });
+  const input = await revisionInput<ProblemInput>("problem", id, revisionId);
   return toContentProblem(await saveProblem(actor, existing, existing.slug, input, "revert"));
 }

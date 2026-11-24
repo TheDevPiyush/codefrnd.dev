@@ -2,6 +2,7 @@
 
 import { can, type Permission } from "@codefrnd/shared";
 import {
+  BookOpenTextIcon,
   ClockCounterClockwiseIcon,
   FolderSimpleIcon,
   GaugeIcon,
@@ -14,7 +15,6 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { StreakChip } from "@/components/activity/streak-chip";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Logo } from "@/components/logo";
@@ -47,6 +47,7 @@ interface NavItem {
 
 const MAIN_NAV: NavItem[] = [
   { href: "/app", label: "Home", icon: HouseIcon },
+  { href: "/app/learn", label: "Learn", icon: BookOpenTextIcon },
   { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
   { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
 ];
@@ -75,7 +76,7 @@ const ADMIN_NAV: NavItem[] = [
 
 // Collapsed, the rail fits the 2.5rem nav buttons plus the group padding.
 const SIDEBAR_SIZE = {
-  "--sidebar-width": "17rem",
+  "--sidebar-width": "15.3rem",
   "--sidebar-width-icon": "3.5rem",
 } as CSSProperties;
 
@@ -93,9 +94,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           isActive={isActive(href)}
           tooltip={label}
           render={<Link href={href} />}
-          className="h-10 gap-3 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5 data-active:[&_svg]:text-sidebar-primary"
+          className="h-10 gap-3 text-[0.9375rem] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5 data-active:[&_svg]:text-sidebar-primary"
         >
-          <NavIcon weight={isActive(href) ? "fill" : "regular"} />
+          <NavIcon />
           <span>{label}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -109,22 +110,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/app" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
               <Logo />
             </Link>
-            {status === "authenticated" && (
-              <StreakChip className="group-data-[collapsible=icon]:hidden" />
-            )}
             <SidebarTrigger className="size-10 text-muted-foreground group-data-[collapsible=icon]:bg-sidebar-accent group-data-[collapsible=icon]:text-sidebar-accent-foreground [&_svg]:size-5" />
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupContent>
-                <SidebarMenu>{renderNav(MAIN_NAV)}</SidebarMenu>
+                <SidebarMenu className="gap-1.5">{renderNav(MAIN_NAV)}</SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
             {can(role, "admin:access") && (
               <SidebarGroup>
                 <SidebarGroupLabel>Admin</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <SidebarMenu>{renderNav(adminNav)}</SidebarMenu>
+                  <SidebarMenu className="gap-1.5">{renderNav(adminNav)}</SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
             )}

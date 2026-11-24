@@ -36,6 +36,11 @@ model Profile {
   revisions        ContentRevision[]
   submissions      Submission[]
   problemProgress  ProblemProgress[]
+  coursesCreated   Course[]          @relation("CourseCreatedBy")
+  coursesReviewed  Course[]          @relation("CourseReviewedBy")
+  lessonsCreated   Lesson[]          @relation("LessonCreatedBy")
+  lessonsReviewed  Lesson[]          @relation("LessonReviewedBy")
+  lessonProgress   LessonProgress[]
 }
 
 enum Role {
@@ -181,6 +186,8 @@ model ActivityDay {
   /// Puzzles and drills solved for the first time that day.
   puzzles Int      @default(0)
   drills  Int      @default(0)
+  /// Lessons completed for the first time that day.
+  lessons Int      @default(0)
 
   user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -236,6 +243,8 @@ model Integration {
   createdBy Profile?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
   auditLogs AuditLog[]
   problems  Problem[]
+  courses   Course[]
+  lessons   Lesson[]
   revisions ContentRevision[]
 }
 
@@ -321,6 +330,8 @@ model Problem {
   workspaces  Workspace[]
   submissions Submission[]
   progress    ProblemProgress[]
+  /// Set when this is a lesson's exercise.
+  lesson      Lesson?
 
   @@index([status, kind, updatedAt])
 }
@@ -433,4 +444,83 @@ model ProblemProgress {
 
   @@id([userId, problemId])
   @@index([problemId, status])
+}
+
+/// A course: lessons in order, grouped into sections. Learners see it only PUBLISHED and not deleted.
+model Course {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  /// One or two sentences for the catalog.
+  summary       String
+  /// Markdown, shown on the course page.
+  description   String
+  /// The language its lessons and exercises use.
+  language      String
+  level         Difficulty
+  status        ContentStatus @default(DRAFT)
+  source        ContentSource
+  createdById   String?       @db.Uuid
+  integrationId String?
+  reviewedById  String?       @db.Uuid
+  reviewedAt    DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  createdBy   Profile?     @relation("CourseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?     @relation("CourseReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  lessons     Lesson[]
+
+  @@index([status, createdAt])
+}
+
+/// A lesson within a course. Learners see it only when it and its course are PUBLISHED.
+model Lesson {
+  id               String        @id @default(cuid())
+  courseId         String
+  slug             String
+  /// Order within the course.
+  position         Int
+  /// The section (chapter) it belongs to; consecutive lessons with the same section are grouped.
+  section          String
+  title            String
+  /// Markdown.
+  body             String
+  estimatedMinutes Int
+  /// What the editor beside the lesson starts with, when the lesson has no exercise.
+  code             String?
+  /// A problem of kind EXERCISE. Solving it completes the lesson.
+  exerciseId       String?       @unique
+  status           ContentStatus @default(DRAFT)
+  source           ContentSource
+  createdById      String?       @db.Uuid
+  integrationId    String?
+  reviewedById     String?       @db.Uuid
+  reviewedAt       DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  exercise    Problem?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  createdBy   Profile?         @relation("LessonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?         @relation("LessonReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration?     @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  progress    LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@index([courseId, position])
+}
+
+model LessonProgress {
+  userId      String   @db.Uuid
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
 }

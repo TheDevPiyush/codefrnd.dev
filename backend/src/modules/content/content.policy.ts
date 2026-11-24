@@ -32,17 +32,14 @@ export function assertCanEdit(actor: Actor, content: ContentState) {
   }
 }
 
+/** `publishBlocker`: why this content can't be published yet, if it can't. */
 export function assertCanChangeStatus(
   actor: Actor,
-  content: ContentState & { validation: "PENDING" | "PASSED" | "FAILED" },
+  content: ContentState,
   to: ContentState["status"],
+  publishBlocker?: string,
 ) {
   assertCan(actor, "content:publish", "Changing status needs the content:publish permission.");
   assertNotDeleted(content);
-  if (to === "PUBLISHED" && content.validation !== "PASSED") {
-    throw new AppError(
-      ErrorCode.Conflict,
-      "It can be published once validation passes: every reference solution must pass every test.",
-    );
-  }
+  if (to === "PUBLISHED" && publishBlocker) throw new AppError(ErrorCode.Conflict, publishBlocker);
 }

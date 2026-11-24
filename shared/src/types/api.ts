@@ -5,6 +5,8 @@ import type { Difficulty, ProblemKind, Verdict } from "../practice";
 import type {
   ContentSource,
   ContentStatus,
+  CourseInput,
+  LessonInput,
   ProblemInput,
   ValidationStatus,
 } from "../schemas/content";
@@ -110,19 +112,12 @@ export type ContentAuthor =
   | { kind: "user"; id: string; username: string }
   | { kind: "integration"; id: string; name: string };
 
-export interface ContentProblemSummary {
-  id: string;
-  slug: string;
+export interface ContentProblemSummary extends ContentLifecycle {
   kind: ProblemKind;
   title: string;
   difficulty: Difficulty;
-  status: ContentStatus;
   validation: ValidationStatus;
-  source: ContentSource;
   version: number;
-  author: ContentAuthor | null;
-  deletedAt: string | null;
-  updatedAt: string;
 }
 
 /** How the reference solutions did on the tests. Staff only, so hidden tests are shown in full. */
@@ -146,13 +141,53 @@ export interface ValidationReport {
   error?: string;
 }
 
-export interface ContentProblem extends ContentProblemSummary {
+export interface ContentProblem extends ContentProblemSummary, ContentReview {
   /** The editable content, in the shape PUT and PATCH accept. */
   input: ProblemInput;
   validationReport: ValidationReport | null;
+}
+
+/** What every piece of content carries about its lifecycle. */
+interface ContentLifecycle {
+  id: string;
+  slug: string;
+  status: ContentStatus;
+  source: ContentSource;
+  author: ContentAuthor | null;
+  deletedAt: string | null;
+  updatedAt: string;
+}
+
+interface ContentReview {
   reviewedBy: { id: string; username: string } | null;
   reviewedAt: string | null;
   createdAt: string;
+}
+
+export interface ContentLessonSummary extends ContentLifecycle {
+  courseId: string;
+  title: string;
+  section: string;
+  position: number;
+  /** The exercise problem's slug. */
+  exercise: string | null;
+}
+
+export interface ContentLesson extends ContentLessonSummary, ContentReview {
+  input: LessonInput;
+}
+
+export interface ContentCourseSummary extends ContentLifecycle {
+  title: string;
+  language: LanguageId;
+  level: Difficulty;
+  lessonCount: number;
+}
+
+export interface ContentCourse extends ContentCourseSummary, ContentReview {
+  input: CourseInput;
+  /** In order, deleted ones included. */
+  lessons: ContentLessonSummary[];
 }
 
 export interface ContentRevisionSummary {

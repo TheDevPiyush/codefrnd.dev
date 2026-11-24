@@ -13,6 +13,7 @@ import { contentRouter } from "./modules/content/content.routes";
 import { healthRouter } from "./modules/health/health.routes";
 import { integrationsRouter } from "./modules/integrations/integrations.routes";
 import { labRouter } from "./modules/lab/lab.routes";
+import { learnRouter } from "./modules/learn/learn.routes";
 import { meRouter } from "./modules/me/me.routes";
 import { practiceRouter } from "./modules/practice/practice.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
@@ -39,6 +40,7 @@ export function createApp() {
   api.use("/activity", activityRouter);
   api.use("/lab", labRouter);
   api.use("/problems", practiceRouter);
+  api.use("/courses", learnRouter);
   api.use("/content", contentRouter);
   api.use("/admin/integrations", integrationsRouter);
   api.use("/admin", adminRouter);
