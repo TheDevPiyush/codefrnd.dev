@@ -21,6 +21,12 @@ Frontend conventions: `frontend/CLAUDE.md`.
 - Roles `USER | MOD | ADMIN` on `Profile`; permissions are defined once in
   `shared/src/permissions.ts` and enforced with `requirePermission()`. Admin/mod writes go to
   `AuditLog`.
+- Content (problems now; courses and lessons next) is written through one API, `/api/content`
+  (`modules/content`), by staff sessions and by API keys (`modules/integrations`, `cfk_…`, stored
+  as a sha256 hash). `authenticateActor` resolves either into `req.actor`; keys are refused on
+  every other route. State-dependent rules live in `content.policy.ts`. Every content write goes
+  through one save path that records a `ContentRevision` (the undo) and an `AuditLog` row in the
+  same transaction. New content is always a DRAFT; publishing needs `validation = PASSED`.
 - Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
 - Lab: one way to run code. The API enqueues runs; the `lab` container (worker + isolate +

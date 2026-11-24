@@ -9,7 +9,9 @@ import { errorHandler, notFoundHandler } from "./middleware/error";
 import { rateLimit } from "./middleware/rate-limit";
 import { activityRouter } from "./modules/activity/activity.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
+import { contentRouter } from "./modules/content/content.routes";
 import { healthRouter } from "./modules/health/health.routes";
+import { integrationsRouter } from "./modules/integrations/integrations.routes";
 import { labRouter } from "./modules/lab/lab.routes";
 import { meRouter } from "./modules/me/me.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
@@ -35,6 +37,8 @@ export function createApp() {
   api.use("/projects", projectsRouter);
   api.use("/activity", activityRouter);
   api.use("/lab", labRouter);
+  api.use("/content", contentRouter);
+  api.use("/admin/integrations", integrationsRouter);
   api.use("/admin", adminRouter);
   app.use("/api", api);
 

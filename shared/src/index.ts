@@ -6,6 +6,7 @@ export * from "./permissions";
 export * from "./practice";
 export * from "./schemas/admin";
 export * from "./schemas/common";
+export * from "./schemas/content";
 export * from "./schemas/user";
 export * from "./schemas/workspace";
 export * from "./types/api";

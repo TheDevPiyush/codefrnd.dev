@@ -6,6 +6,7 @@ import {
   FolderSimpleIcon,
   GaugeIcon,
   HouseIcon,
+  KeyIcon,
   UsersIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -61,6 +62,12 @@ const ADMIN_NAV: NavItem[] = [
     label: "Runtime profiles",
     icon: GaugeIcon,
     permission: "lab:manageLimits",
+  },
+  {
+    href: "/app/admin/integrations",
+    label: "API keys",
+    icon: KeyIcon,
+    permission: "integrations:manage",
   },
 ];
 

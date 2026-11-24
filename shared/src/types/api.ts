@@ -1,6 +1,13 @@
 import type { ActivityKind } from "../activity";
 import type { LanguageId } from "../languages";
-import type { Role } from "../permissions";
+import type { IntegrationScope, Role } from "../permissions";
+import type { Difficulty, ProblemKind } from "../practice";
+import type {
+  ContentSource,
+  ContentStatus,
+  ProblemInput,
+  ValidationStatus,
+} from "../schemas/content";
 
 export const ErrorCode = {
   BadRequest: "BAD_REQUEST",
@@ -95,6 +102,60 @@ export interface AuditLogEntry {
   metadata: unknown;
   createdAt: string;
   actor: { id: string; username: string } | null;
+  integration: { id: string; name: string } | null;
+}
+
+/** Who made a change: a staff member or an API key. */
+export type ContentAuthor =
+  | { kind: "user"; id: string; username: string }
+  | { kind: "integration"; id: string; name: string };
+
+export interface ContentProblemSummary {
+  id: string;
+  slug: string;
+  kind: ProblemKind;
+  title: string;
+  difficulty: Difficulty;
+  status: ContentStatus;
+  validation: ValidationStatus;
+  source: ContentSource;
+  version: number;
+  author: ContentAuthor | null;
+  deletedAt: string | null;
+  updatedAt: string;
+}
+
+export interface ContentProblem extends ContentProblemSummary {
+  /** The editable content, in the shape PUT and PATCH accept. */
+  input: ProblemInput;
+  validationReport: unknown;
+  reviewedBy: { id: string; username: string } | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface ContentRevisionSummary {
+  id: string;
+  action: string;
+  author: ContentAuthor | null;
+  createdAt: string;
+}
+
+export interface IntegrationSummary {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  scopes: IntegrationScope[];
+  createdBy: { id: string; username: string } | null;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+/** Returned once, when the key is made. Only its hash is stored. */
+export interface CreatedIntegration extends IntegrationSummary {
+  key: string;
 }
 
 export interface UsernameAvailability {

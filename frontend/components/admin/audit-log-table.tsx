@@ -1,6 +1,7 @@
 "use client";
 
 import type { AuditLogEntry, Page } from "@codefrnd/shared";
+import { KeyIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,7 +68,18 @@ export function AuditLogTable() {
                 <TableCell className="whitespace-nowrap text-muted-foreground">
                   {timeFormat.format(new Date(entry.createdAt))}
                 </TableCell>
-                <TableCell>{entry.actor ? `@${entry.actor.username}` : "Deleted user"}</TableCell>
+                <TableCell>
+                  {entry.integration ? (
+                    <span className="flex items-center gap-1.5">
+                      <KeyIcon className="size-3.5 text-muted-foreground" />
+                      {entry.integration.name}
+                    </span>
+                  ) : entry.actor ? (
+                    `@${entry.actor.username}`
+                  ) : (
+                    "Deleted user"
+                  )}
+                </TableCell>
                 <TableCell className="font-mono text-xs">{entry.action}</TableCell>
                 <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
                   {entry.targetType}

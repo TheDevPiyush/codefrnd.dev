@@ -24,12 +24,16 @@ model Profile {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
-  settings       UserSettings?
-  workspaces     Workspace[]
-  auditLogs      AuditLog[]
-  labRuns        LabRun[]
-  activityDays   ActivityDay[]
+  runtimeProfile   RuntimeProfile?   @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  settings         UserSettings?
+  workspaces       Workspace[]
+  auditLogs        AuditLog[]
+  labRuns          LabRun[]
+  activityDays     ActivityDay[]
+  integrations     Integration[]
+  problemsCreated  Problem[]         @relation("ProblemCreatedBy")
+  problemsReviewed Problem[]         @relation("ProblemReviewedBy")
+  revisions        ContentRevision[]
 }
 
 enum Role {
@@ -38,18 +42,20 @@ enum Role {
   ADMIN
 }
 
-/// Who did what in the admin panel. Append-only.
+/// Who did what in the admin panel or through an API key. Append-only.
 model AuditLog {
-  id         String   @id @default(cuid())
-  actorId    String?  @db.Uuid
+  id            String   @id @default(cuid())
+  actorId       String?  @db.Uuid
+  integrationId String?
   /// e.g. "user.role.update"
-  action     String
-  targetType String
-  targetId   String?
-  metadata   Json?
-  createdAt  DateTime @default(now())
+  action        String
+  targetType    String
+  targetId      String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
 
-  actor Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor       Profile?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([targetType, targetId])
@@ -198,4 +204,160 @@ model RuntimeProfile {
 
   users      Profile[]
   workspaces Workspace[]
+}
+
+/// An API key for automation (n8n, Claude, scripts) that authors content through /api/content.
+model Integration {
+  id          String    @id @default(cuid())
+  name        String
+  /// The start of the key, e.g. "cfk_3f9a1c2b", to recognise it in the UI and logs.
+  keyPrefix   String
+  /// sha256 of the full key. The key itself is shown once, at creation.
+  keyHash     String    @unique
+  /// Granted permissions, a subset of the shared INTEGRATION_SCOPES.
+  scopes      String[]
+  createdById String?   @db.Uuid
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  createdBy Profile?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  auditLogs AuditLog[]
+  problems  Problem[]
+  revisions ContentRevision[]
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentSource {
+  MANUAL
+  INTEGRATION
+}
+
+enum ProblemKind {
+  PUZZLE
+  DRILL
+  /// The graded task at the end of a lesson. Never listed in practice.
+  EXERCISE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+/// How a program's output is compared with the expected output.
+enum OutputCompare {
+  /// Line by line, ignoring trailing spaces and trailing blank lines.
+  EXACT
+  /// Whitespace-separated tokens.
+  TOKENS
+  /// SQL result rows, in order.
+  ROWS_ORDERED
+  /// SQL result rows, in any order.
+  ROWS_UNORDERED
+}
+
+/// Whether the reference solutions pass every test. Publishing needs PASSED.
+enum ValidationStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+/// A puzzle, drill or lesson exercise. Learners only ever see it PUBLISHED and not deleted.
+model Problem {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  kind             ProblemKind
+  title            String
+  /// Markdown, rendered without raw HTML.
+  statement        String
+  difficulty       Difficulty
+  tags             String[]
+  hints            String[]
+  compare          OutputCompare    @default(EXACT)
+  /// CPU time per test. Null = the lab default.
+  timeLimitMs      Int?
+  memoryMb         Int?
+  /// SQL problems: schema and seed data, run before each test.
+  setupSql         String?
+  /// Goes up when anything that decides a verdict changes. Submissions record it.
+  version          Int              @default(1)
+  validation       ValidationStatus @default(PENDING)
+  validationReport Json?
+  status           ContentStatus    @default(DRAFT)
+  source           ContentSource
+  createdById      String?          @db.Uuid
+  integrationId    String?
+  reviewedById     String?          @db.Uuid
+  reviewedAt       DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  createdBy   Profile?          @relation("ProblemCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?          @relation("ProblemReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration?      @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  languages   ProblemLanguage[]
+  tests       ProblemTest[]
+
+  @@index([status, kind, updatedAt])
+}
+
+model ProblemLanguage {
+  problemId     String
+  language      String
+  entryPath     String
+  /// [{ path, content }] given to the learner.
+  starterFiles  Json
+  /// [{ path, content }] of the reference solution. Never leaves the content API.
+  solutionFiles Json
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([problemId, language])
+}
+
+model ProblemTest {
+  id          String  @id @default(cuid())
+  problemId   String
+  position    Int
+  input       String
+  /// Null until validation fills it from the reference solution.
+  expected    String?
+  /// Samples are shown with the statement; the rest stay hidden.
+  isSample    Boolean @default(false)
+  explanation String?
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([problemId, position])
+}
+
+/// A snapshot of a piece of content after every change, so any edit, status change or delete
+/// can be looked back on and undone.
+model ContentRevision {
+  id            String   @id @default(cuid())
+  /// e.g. "problem"
+  entityType    String
+  entityId      String
+  /// e.g. "create", "update", "status", "delete", "restore", "revert"
+  action        String
+  /// The content's input form at that point, plus its status.
+  snapshot      Json
+  actorId       String?  @db.Uuid
+  integrationId String?
+  createdAt     DateTime @default(now())
+
+  actor       Profile?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
 }

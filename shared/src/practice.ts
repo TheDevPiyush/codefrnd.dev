@@ -1,8 +1,13 @@
 import type { LanguageId } from "./languages";
 
 /** Puzzles: short logic and pattern problems. Drills: DSA and SQL. Exercises: the end of a lesson. */
-export type ProblemKind = "puzzle" | "drill" | "exercise";
-export type Difficulty = "easy" | "medium" | "hard";
+export const PROBLEM_KINDS = ["puzzle", "drill", "exercise"] as const;
+export type ProblemKind = (typeof PROBLEM_KINDS)[number];
+export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+/** How output is compared: line by line, by tokens, or as SQL result rows. */
+export const OUTPUT_COMPARES = ["exact", "tokens", "rows_ordered", "rows_unordered"] as const;
+export type OutputCompare = (typeof OUTPUT_COMPARES)[number];
 
 /** How one test, or a whole submission, ended. */
 export type Verdict =
