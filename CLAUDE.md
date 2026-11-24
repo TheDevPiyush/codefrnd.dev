@@ -17,7 +17,8 @@ Frontend conventions: `frontend/CLAUDE.md`.
 - Browser → Express directly with a Supabase Bearer token. Public pages are static; the product
   lives under `/app` and requires sign-in.
 - Backend is a modular monolith: `modules/<domain>/{*.routes.ts,*.service.ts}`. Modules don't
-  query each other's tables.
+  query each other's tables. The one shared read: `modules/practice` reads problems that
+  `modules/content` publishes (content owns every write and drops practice's cache key).
 - Roles `USER | MOD | ADMIN` on `Profile`; permissions are defined once in
   `shared/src/permissions.ts` and enforced with `requirePermission()`. Admin/mod writes go to
   `AuditLog`.
@@ -37,8 +38,9 @@ Frontend conventions: `frontend/CLAUDE.md`.
   Grading is part of it: a run with `RunJob.grading` (tests built by the API from the database)
   compiles once, runs the program per test, compares output (`lab/src/judge.ts`) and emits a
   `test` event each; hidden tests' input and output never reach events. `RunJob.purpose` decides
-  what the results consumer does with a finished run (a lab run, or a problem's validation in
-  `modules/content/content.validation.ts`).
+  what the results consumer does with a finished run (a lab run, a problem's validation in
+  `modules/content/content.validation.ts`, or a learner's submission in `modules/practice`).
+  Learners' graded runs are charged and rate limited like any run.
   The API's results consumer is where a run becomes "finished": it saves the run, then emits the
   event. Streaks (`modules/activity`) are counted there from `ActivityDay`, in the user's time zone.
   Every kind of practice is listed in `ACTIVITY_KINDS` (`shared/src/activity.ts`, weakest first);

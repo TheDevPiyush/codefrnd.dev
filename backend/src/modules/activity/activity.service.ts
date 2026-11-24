@@ -21,6 +21,23 @@ export function localDay(date: Date, timeZone: string) {
 const dayToDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const dateToDay = (date: Date) => date.toISOString().slice(0, 10);
 
+/** The first time a learner solves a puzzle or a drill. */
+export async function recordSolve(
+  db: Prisma.TransactionClient,
+  userId: string,
+  timeZone: string,
+  kind: "puzzle" | "drill",
+  solvedAt: Date,
+) {
+  const day = dayToDate(localDay(solvedAt, timeZone));
+  const column = kind === "puzzle" ? "puzzles" : "drills";
+  await db.activityDay.upsert({
+    where: { userId_day: { userId, day } },
+    create: { userId, day, [column]: 1 },
+    update: { [column]: { increment: 1 } },
+  });
+}
+
 export async function recordRun(
   db: Prisma.TransactionClient,
   userId: string,
@@ -38,12 +55,15 @@ export async function recordRun(
 export async function getActivity(userId: string, timeZone: string): Promise<ActivityOverview> {
   const rows = await prisma.activityDay.findMany({
     where: { userId },
-    select: { day: true, runs: true },
+    select: { day: true, runs: true, puzzles: true, drills: true },
     orderBy: { day: "asc" },
   });
   const today = localDay(new Date(), timeZone);
   const since = activityHistoryStart(today);
-  const days = rows.map((row) => ({ day: dateToDay(row.day), counts: { labRun: row.runs } }));
+  const days = rows.map((row) => ({
+    day: dateToDay(row.day),
+    counts: { labRun: row.runs, puzzle: row.puzzles, drill: row.drills },
+  }));
 
   return {
     streak: streakOf(

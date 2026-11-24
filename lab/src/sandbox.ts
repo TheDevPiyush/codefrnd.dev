@@ -286,12 +286,13 @@ export function execute(job: RunJob, io: RunIo): Execution {
     return toResult(run.exitCode === 0 ? "ok" : "runtime_error", compile, [run]);
   }
 
-  /** Runs every test in order and stops at the first one that fails. */
+  /** Runs the tests in order. The verdict is the first failing test's, or accepted. */
   async function runTests(boxId: number, compile: StageReport | undefined, grading: GradingSpec) {
     io.onStage("run");
     const runs: StageReport[] = [];
     let verdict: Verdict = "accepted";
     let failed: GradingResult["failed"];
+    let passed = 0;
 
     for (const [index, test] of grading.tests.entries()) {
       if (stopped) break;
@@ -323,7 +324,9 @@ export function execute(job: RunJob, io: RunIo): Execution {
         },
         output.stdout,
       );
-      if (testVerdict !== "accepted") {
+      if (testVerdict === "accepted") {
+        passed++;
+      } else if (!failed) {
         verdict = testVerdict;
         // A hidden test never reveals its input, its expected output or what the program printed.
         failed = test.sample
@@ -336,15 +339,15 @@ export function execute(job: RunJob, io: RunIo): Execution {
               message: output.stderr.slice(0, MAX_MESSAGE_CHARS) || undefined,
             }
           : { index, sample: false };
-        break;
       }
+      if (failed && grading.stopAtFirstFailure) break;
     }
 
     if (stopped) return toResult("stopped", compile, runs);
     return toResult("ok", compile, runs, {
       grading: {
         verdict,
-        passed: failed ? failed.index : runs.length,
+        passed,
         total: grading.tests.length,
         timeMs: Math.max(0, ...runs.map((r) => r.usage.cpuMs)),
         memoryBytes: Math.max(0, ...runs.map((r) => r.usage.memoryBytes)),

@@ -5,10 +5,12 @@ import type {
   RunFinishedJob,
   ValidationReport,
 } from "@codefrnd/shared";
+import { invalidate } from "../../lib/cache";
 import { AppError } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
 import { startGradedRun } from "../lab/lab.service";
+import { problemViewCacheKey } from "../practice/practice.service";
 
 // Validation runs belong to no user: nothing is charged, saved as a lab run or counted as practice.
 const VALIDATION_USER = "system";
@@ -55,6 +57,7 @@ async function validateLanguage(problemId: string, index: number) {
         })),
         compare: problem.compare.toLowerCase() as OutputCompare,
         setupSql: problem.setupSql,
+        stopAtFirstFailure: true,
       },
       timeLimitMs: problem.timeLimitMs,
       memoryMb: problem.memoryMb,
@@ -143,5 +146,7 @@ export async function recordValidation({ purpose, language, result, outputs }: R
       },
     });
   });
+  // Filled-in expected output shows up in the examples learners see.
+  if (accepted) await invalidate(problemViewCacheKey(problem.slug));
   if (!done) await validateLanguage(problem.id, next);
 }

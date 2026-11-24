@@ -34,6 +34,8 @@ model Profile {
   problemsCreated  Problem[]         @relation("ProblemCreatedBy")
   problemsReviewed Problem[]         @relation("ProblemReviewedBy")
   revisions        ContentRevision[]
+  submissions      Submission[]
+  problemProgress  ProblemProgress[]
 }
 
 enum Role {
@@ -72,6 +74,8 @@ model UserSettings {
 
 enum WorkspaceKind {
   PROJECT
+  /// A learner's code for one problem in one language.
+  PRACTICE
 }
 
 enum Visibility {
@@ -84,8 +88,8 @@ enum NodeType {
   FOLDER
 }
 
-/// A tree of files + a runtime config. Projects are workspaces of kind PROJECT;
-/// later modes (practice, labs) reuse the same model with a different kind.
+/// A tree of files + a runtime config. Projects are workspaces of kind PROJECT; a learner's code
+/// for a problem is a PRACTICE workspace, one per problem and language.
 model Workspace {
   id               String        @id @default(cuid())
   ownerId          String        @db.Uuid
@@ -96,6 +100,8 @@ model Workspace {
   /// Workspace-relative path of the file the lab runs.
   entryPath        String
   visibility       Visibility    @default(PRIVATE)
+  /// PRACTICE only.
+  problemId        String?
   /// Lab-level limits. Merged with the owner's profile, most generous value per field wins.
   runtimeProfileId String?
   createdAt        DateTime      @default(now())
@@ -103,9 +109,11 @@ model Workspace {
 
   owner          Profile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  problem        Problem?        @relation(fields: [problemId], references: [id], onDelete: Cascade)
   nodes          FileNode[]
   labRuns        LabRun[]
 
+  @@unique([ownerId, problemId, language])
   @@index([ownerId, kind, updatedAt])
 }
 
@@ -166,10 +174,13 @@ model LabRun {
 
 /// One row per day the user practised, in their own time zone. Streaks and the activity heatmap read this.
 model ActivityDay {
-  userId String   @db.Uuid
-  day    DateTime @db.Date
+  userId  String   @db.Uuid
+  day     DateTime @db.Date
   /// Runs that actually executed that day.
-  runs   Int      @default(0)
+  runs    Int      @default(0)
+  /// Puzzles and drills solved for the first time that day.
+  puzzles Int      @default(0)
+  drills  Int      @default(0)
 
   user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -307,6 +318,9 @@ model Problem {
   integration Integration?      @relation(fields: [integrationId], references: [id], onDelete: SetNull)
   languages   ProblemLanguage[]
   tests       ProblemTest[]
+  workspaces  Workspace[]
+  submissions Submission[]
+  progress    ProblemProgress[]
 
   @@index([status, kind, updatedAt])
 }
@@ -360,4 +374,63 @@ model ContentRevision {
   integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
 
   @@index([entityType, entityId, createdAt])
+}
+
+enum Verdict {
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT
+  MEMORY_LIMIT
+  RUNTIME_ERROR
+  COMPILE_ERROR
+  OUTPUT_LIMIT
+  ERROR
+}
+
+/// A learner's code submitted against every test of a problem. Saved when submitted; the
+/// verdict arrives when the lab has run it. The id is the lab run's id.
+model Submission {
+  id             String   @id @db.Uuid
+  userId         String   @db.Uuid
+  problemId      String
+  /// The problem's version it was graded against.
+  problemVersion Int
+  language       String
+  /// [{ path, content }]
+  files          Json
+  /// Null while it is being judged.
+  verdict        Verdict?
+  passed         Int      @default(0)
+  total          Int
+  timeMs         Int?
+  memoryBytes    BigInt?
+  /// The grading result as the learner sees it (hidden tests stay hidden).
+  result         Json?
+  createdAt      DateTime @default(now())
+
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId, createdAt])
+}
+
+enum ProgressStatus {
+  ATTEMPTED
+  SOLVED
+}
+
+/// Where a learner stands on a problem. Once solved, it stays solved.
+model ProblemProgress {
+  userId    String         @db.Uuid
+  problemId String
+  status    ProgressStatus
+  attempts  Int            @default(0)
+  solvedAt  DateTime?
+  updatedAt DateTime       @updatedAt
+
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, problemId])
+  @@index([problemId, status])
 }

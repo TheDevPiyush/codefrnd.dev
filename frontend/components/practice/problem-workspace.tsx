@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  LANGUAGES,
-  type GradingMode,
-  type GradingResult,
-  type LanguageId,
-  type ProblemView,
-  type SubmissionSummary,
-  type TestOutcome,
-} from "@codefrnd/shared";
+import { LANGUAGES, type GradingMode, type LanguageId, type ProblemView } from "@codefrnd/shared";
 import {
   ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
@@ -18,8 +10,9 @@ import {
   PlayIcon,
   SquareIcon,
 } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
@@ -29,6 +22,7 @@ import { PanelTabs } from "@/components/practice/panel-tabs";
 import { ProblemStatement } from "@/components/practice/problem-statement";
 import { SubmissionList } from "@/components/practice/submission-list";
 import { TestPanel, type GradingState } from "@/components/practice/test-panel";
+import { useDraftSaver } from "@/components/practice/use-draft-saver";
 import { KIND_LABELS } from "@/components/practice/verdict";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -40,44 +34,44 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ApiError } from "@/lib/api";
+import { gradeCode, practiceProgressQuery, submissionsQuery } from "@/lib/practice";
+import { activityQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
-
-export interface GradeRequest {
-  mode: GradingMode;
-  language: LanguageId;
-  entryPath: string;
-  files: { path: string; content: string }[];
-}
-
-/** Grades code and reports each test as it finishes. */
-export type GradeFn = (
-  request: GradeRequest,
-  onTest: (outcome: TestOutcome) => void,
-) => Promise<GradingResult>;
 
 type MobileView = "problem" | "code" | "output";
 
+const SAVE_LABELS = { idle: "", saving: "Saving…", saved: "Saved", failed: "Not saved" };
+
 export function ProblemWorkspace({
   problem,
-  submissions,
   backHref,
-  grade,
 }: {
   problem: ProblemView;
-  submissions: SubmissionSummary[];
   backHref: string;
-  grade: GradeFn;
 }) {
   const isMobile = useIsMobile();
-  const [language, setLanguage] = useState(problem.languages[0]?.language ?? "python");
+  const queryClient = useQueryClient();
+  const submissions = useQuery(submissionsQuery(problem.slug));
+  const draft = useDraftSaver(problem);
+
+  // Open in the language the learner last worked in, with their saved code.
+  const [language, setLanguage] = useState(
+    problem.drafts[0]?.language ?? problem.languages[0]?.language ?? "python",
+  );
   const setup = problem.languages.find((l) => l.language === language);
   const starter = (lang: LanguageId) => {
     const entry = problem.languages.find((l) => l.language === lang);
     return entry?.starterFiles.find((f) => f.path === entry.entryPath)?.content ?? "";
   };
   const [code, setCode] = useState(
-    () => new Map(problem.languages.map((l) => [l.language, starter(l.language)])),
+    () =>
+      new Map(
+        problem.languages.map((l) => {
+          const saved = problem.drafts.find((d) => d.language === l.language);
+          const file = saved?.files.find((f) => f.path === l.entryPath);
+          return [l.language, file?.content ?? starter(l.language)];
+        }),
+      ),
   );
   const source = code.get(language) ?? "";
 
@@ -86,6 +80,8 @@ export function ProblemWorkspace({
   const [grading, setGrading] = useState<GradingState>({ phase: "idle" });
   const [gradingRun, setGradingRun] = useState(0);
   const [solved, setSolved] = useState(problem.solved);
+  const gradeAbort = useRef<AbortController | null>(null);
+  useEffect(() => () => gradeAbort.current?.abort(), []);
 
   const [leftTab, setLeftTab] = useState<"description" | "submissions">("description");
   const [bottomTab, setBottomTab] = useState<"tests" | "terminal">("tests");
@@ -116,30 +112,47 @@ export function ProblemWorkspace({
       total: mode === "samples" ? problem.samples.length : problem.testCount,
       outcomes: [],
     });
+    const controller = new AbortController();
+    gradeAbort.current = controller;
     try {
-      const result = await grade(
-        { mode, language, entryPath: setup.entryPath, files: files() },
+      const result = await gradeCode(
+        problem.slug,
+        { mode, language, files: files() },
         (outcome) =>
           setGrading((prev) =>
             prev.phase === "grading" ? { ...prev, outcomes: [...prev.outcomes, outcome] } : prev,
           ),
+        controller.signal,
       );
       setGrading((prev) => (prev.phase === "grading" ? { ...prev, phase: "done", result } : prev));
-      if (mode === "all" && result.verdict === "accepted") setSolved(true);
+      if (mode === "all") {
+        if (result.verdict === "accepted") setSolved(true);
+        for (const queryKey of [
+          submissionsQuery(problem.slug).queryKey,
+          practiceProgressQuery.queryKey,
+          activityQuery.queryKey,
+          ["practice", "list"],
+        ]) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+      }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setGrading({ phase: "idle" });
-      toast.error(err instanceof ApiError ? err.message : "Couldn't reach the grader");
+      toast.error(err instanceof Error ? err.message : "Couldn't reach the grader");
     }
+  }
+
+  function edit(value: string) {
+    setCode((prev) => new Map(prev).set(language, value));
+    if (setup) draft.save(language, setup.entryPath, value);
   }
 
   function resetCode() {
     const previous = source;
-    setCode((prev) => new Map(prev).set(language, starter(language)));
+    edit(starter(language));
     toast("Starter code restored", {
-      action: {
-        label: "Undo",
-        onClick: () => setCode((prev) => new Map(prev).set(language, previous)),
-      },
+      action: { label: "Undo", onClick: () => edit(previous) },
     });
   }
 
@@ -205,9 +218,9 @@ export function ProblemWorkspace({
             label: (
               <>
                 Submissions
-                {submissions.length > 0 && (
+                {submissions.data && submissions.data.length > 0 && (
                   <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">
-                    {submissions.length}
+                    {submissions.data.length}
                   </span>
                 )}
               </>
@@ -219,7 +232,7 @@ export function ProblemWorkspace({
         {leftTab === "description" ? (
           <ProblemStatement problem={problem} />
         ) : (
-          <SubmissionList submissions={submissions} />
+          <SubmissionList submissions={submissions.data ?? []} />
         )}
       </div>
     </div>
@@ -252,7 +265,16 @@ export function ProblemWorkspace({
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
           {setup?.entryPath}
         </span>
-        <Button variant="ghost" size="sm" className="ml-auto" onClick={resetCode}>
+        <span
+          className={cn(
+            "ml-auto text-xs",
+            draft.state === "failed" ? "text-destructive" : "text-muted-foreground",
+          )}
+          aria-live="polite"
+        >
+          {SAVE_LABELS[draft.state]}
+        </span>
+        <Button variant="ghost" size="sm" onClick={resetCode}>
           <ArrowCounterClockwiseIcon />
           Reset
         </Button>
@@ -262,7 +284,7 @@ export function ProblemWorkspace({
           <CodeEditor
             path={`${language}/${setup.entryPath}`}
             value={source}
-            onChange={(value) => setCode((prev) => new Map(prev).set(language, value))}
+            onChange={edit}
             onRun={run}
           />
         )}

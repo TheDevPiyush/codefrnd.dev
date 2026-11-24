@@ -1,22 +1,22 @@
-import type { RunEvent, RunRequest, RunResult, RunStatus } from "@codefrnd/shared";
+import type { RunEvent, RunRequest, RunResult, RunStatus, TestOutcome } from "@codefrnd/shared";
 import { apiFetch, apiRequest, ApiError } from "@/lib/api";
 
 export interface RunHandlers {
-  onStart(runId: string): void;
-  onStatus(status: RunStatus): void;
-  onOutput(stream: "stdout" | "stderr", data: string): void;
+  onStatus?: (status: RunStatus) => void;
+  onOutput?: (stream: "stdout" | "stderr", data: string) => void;
+  /** Graded runs, as each test finishes. */
+  onTest?: (outcome: TestOutcome) => void;
 }
 
 const RECONNECT_ATTEMPTS = 3;
 
 /**
- * Starts a run and follows its events until it finishes. Output arrives as the program prints it.
- * A dropped stream reconnects and resumes from the last event seen. Aborting `signal` closes the
- * stream for good, and the runner then stops the program within a few seconds.
+ * Starts an interactive run and follows it. Aborting `signal` closes the stream for good, and the
+ * runner then stops the program within a few seconds.
  */
 export async function runCode(
   request: RunRequest,
-  handlers: RunHandlers,
+  handlers: RunHandlers & { onStart: (runId: string) => void },
   signal: AbortSignal,
 ): Promise<RunResult> {
   const { runId } = await apiFetch<{ runId: string }>("/lab/runs", {
@@ -24,15 +24,27 @@ export async function runCode(
     body: JSON.stringify(request),
   });
   handlers.onStart(runId);
-  handlers.onStatus("queued");
+  return followRun(runId, handlers, signal);
+}
 
+/**
+ * Follows a run's events until it finishes: output as the program prints it, a graded run's tests
+ * as they pass or fail. A dropped stream reconnects and resumes from the last event seen.
+ */
+export async function followRun(
+  runId: string,
+  handlers: RunHandlers,
+  signal: AbortSignal,
+): Promise<RunResult> {
+  handlers.onStatus?.("queued");
   let lastSeq = 0;
   for (let attempt = 0; ; attempt++) {
     try {
       const result = await followEvents(runId, lastSeq, signal, (event) => {
         lastSeq = event.seq;
-        if (event.type === "status") handlers.onStatus(event.status);
-        else if (event.type === "output") handlers.onOutput(event.stream, event.data);
+        if (event.type === "status") handlers.onStatus?.(event.status);
+        else if (event.type === "output") handlers.onOutput?.(event.stream, event.data);
+        else if (event.type === "test") handlers.onTest?.(event.outcome);
       });
       if (result) return result;
     } catch (err) {

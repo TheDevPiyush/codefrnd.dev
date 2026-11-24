@@ -7,6 +7,7 @@ import {
   GaugeIcon,
   HouseIcon,
   KeyIcon,
+  PuzzlePieceIcon,
   UsersIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -46,6 +47,7 @@ interface NavItem {
 
 const MAIN_NAV: NavItem[] = [
   { href: "/app", label: "Home", icon: HouseIcon },
+  { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
   { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
 ];
 

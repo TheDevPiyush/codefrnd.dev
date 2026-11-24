@@ -48,7 +48,30 @@ export interface ProblemView {
   testCount: number;
   timeLimitMs: number;
   solved: boolean;
+  /** The learner's saved code, per language they have started. */
+  drafts: {
+    language: LanguageId;
+    workspaceId: string;
+    files: { path: string; content: string }[];
+  }[];
 }
+
+export type ProblemStatus = "solved" | "attempted";
+
+export interface ProblemListItem {
+  slug: string;
+  kind: ProblemKind;
+  title: string;
+  difficulty: Difficulty;
+  tags: string[];
+  status: ProblemStatus | null;
+}
+
+/** Solved out of published, per kind and difficulty. */
+export type PracticeProgress = Record<
+  Exclude<ProblemKind, "exercise">,
+  Record<Difficulty, { solved: number; total: number }>
+>;
 
 /** Streamed as each test finishes. Only sample tests carry the program's output. */
 export interface TestOutcome {

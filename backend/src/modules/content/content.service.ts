@@ -16,9 +16,11 @@ import type { z } from "zod";
 import { Prisma } from "../../generated/prisma/client";
 import { actorColumns, type Actor } from "../../lib/actor";
 import { recordAudit } from "../../lib/audit";
+import { invalidate } from "../../lib/cache";
 import { AppError, notFound } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
+import { problemViewCacheKey } from "../practice/practice.service";
 import { assertCanChangeStatus, assertCanEdit } from "./content.policy";
 import { startValidation } from "./content.validation";
 
@@ -264,6 +266,7 @@ async function saveProblem(
       await recordChange(tx, actor, row, action);
       return row;
     });
+    await invalidate(problemViewCacheKey(existing.slug), problemViewCacheKey(slug));
     if (regrade) validateInBackground(updated);
     return updated;
   }
@@ -283,6 +286,7 @@ async function saveProblem(
     await recordChange(tx, actor, row, action);
     return row;
   });
+  await invalidate(problemViewCacheKey(slug));
   validateInBackground(created);
   return created;
 }
@@ -380,6 +384,7 @@ export async function setProblemStatus(actor: Actor, id: string, status: Content
     });
     return updated;
   });
+  await invalidate(problemViewCacheKey(row.slug));
   return toContentProblem(row);
 }
 
@@ -407,6 +412,7 @@ export async function setProblemDeleted(actor: Actor, id: string, deleted: boole
     await recordChange(tx, actor, updated, deleted ? "delete" : "restore");
     return updated;
   });
+  await invalidate(problemViewCacheKey(row.slug));
   return toContentProblem(row);
 }
 

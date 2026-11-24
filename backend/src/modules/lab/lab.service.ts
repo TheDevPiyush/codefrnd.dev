@@ -51,6 +51,7 @@ import { consumeRateLimit } from "../../middleware/rate-limit";
 import { countsTowardStreak, recordRun } from "../activity/activity.service";
 import { recordValidation } from "../content/content.validation";
 import { loadProfile, type SessionProfile } from "../me/me.service";
+import { recordSubmissionResult } from "../practice/practice.service";
 
 const bullConnection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 const runsQueues = Object.fromEntries(
@@ -105,7 +106,13 @@ function resolveUserLimits(userId: string): Promise<RunLimits> {
 
 const tooMany = (message: string) => new AppError(ErrorCode.RateLimited, message);
 
-async function enforceQuotas(userId: string, runId: string, limits: RunLimits) {
+/** `maxDurationMs`: how long until the run stops counting as running if its result never arrives. */
+async function enforceQuotas(
+  userId: string,
+  runId: string,
+  limits: RunLimits,
+  maxDurationMs: number,
+) {
   const perMinute = await consumeRateLimit(`lab-run:${userId}`, 60);
   if (perMinute && perMinute.count > limits.runsPerMinute) {
     throw tooMany(
@@ -126,7 +133,7 @@ async function enforceQuotas(userId: string, runId: string, limits: RunLimits) {
   // Scores are expiry times: a run whose result never arrives stops counting on its own.
   const key = activeRunsKey(userId);
   const now = Date.now();
-  const expiresAt = now + limits.compileTimeoutMs + limits.sessionTimeoutMs + 60_000;
+  const expiresAt = now + maxDurationMs + 60_000;
   const [, , [, active]] = (await redis
     .multi()
     .zremrangebyscore(key, 0, now)
@@ -165,7 +172,7 @@ export async function startRun(
 
   await assertWorkersOnline(limits.pool);
   const runId = crypto.randomUUID();
-  await enforceQuotas(userId, runId, limits);
+  await enforceQuotas(userId, runId, limits, limits.compileTimeoutMs + limits.sessionTimeoutMs);
   // Covers the moment until the browser opens the event stream, which then keeps it alive.
   await renewRunViewer(runId);
   await enqueue({ runId, userId, projectId, purpose: { type: "run" }, ...request, limits });
@@ -183,7 +190,10 @@ export interface GradedRun {
   memoryMb: number | null;
 }
 
-/** Queues a program to be checked against tests. Every test gets the problem's limits, whoever runs it. */
+/**
+ * Queues a program to be checked against tests. Every test gets the problem's limits, whoever runs
+ * it; a learner's submission counts against their own quotas like any run.
+ */
 export async function startGradedRun({ timeLimitMs, memoryMb, ...run }: GradedRun) {
   const runTimeoutMs = timeLimitMs ?? DEFAULT_TEST_TIME_LIMIT_MS;
   const limits: RunLimits = {
@@ -195,6 +205,13 @@ export async function startGradedRun({ timeLimitMs, memoryMb, ...run }: GradedRu
   };
   await assertWorkersOnline(limits.pool);
   const runId = crypto.randomUUID();
+  if (run.purpose.type === "submission") {
+    const userLimits = await resolveUserLimits(run.userId);
+    limits.priority = userLimits.priority;
+    const maxDurationMs =
+      limits.compileTimeoutMs + run.grading.tests.length * limits.sessionTimeoutMs;
+    await enforceQuotas(run.userId, runId, userLimits, maxDurationMs);
+  }
   await enqueue({ runId, ...run, stdin: "", limits });
   return runId;
 }
@@ -326,7 +343,8 @@ async function announceFinished({ runId, userId, result }: RunFinishedJob) {
 }
 
 // Lab workers have no database access; they hand finished runs back through this queue. A run is
-// announced as finished only once it is saved, its run slot freed and its streak day counted.
+// announced as finished only once it is saved, its run slot freed, its streak day counted and,
+// for a submission, its verdict and the learner's progress recorded.
 export function startRunResultsConsumer() {
   const worker = new Worker<RunFinishedJob>(
     LAB_RESULTS_QUEUE,
@@ -358,6 +376,9 @@ export function startRunResultsConsumer() {
         });
         if (count === 1 && profile && countsTowardStreak(result)) {
           await recordRun(tx, data.userId, profile.timeZone, finishedAt);
+        }
+        if (count === 1 && data.purpose.type === "submission") {
+          await recordSubmissionResult(tx, data, profile?.timeZone ?? "UTC");
         }
         return count;
       });

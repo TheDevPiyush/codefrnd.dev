@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LANGUAGE_IDS, type LanguageId } from "./languages";
-import type { GradingResult, OutputCompare, TestOutcome } from "./practice";
+import type { GradingMode, GradingResult, OutputCompare, TestOutcome } from "./practice";
 import { FilePathSchema } from "./schemas/common";
 
 export const RUN_POOLS = ["standard", "heavy"] as const;
@@ -159,13 +159,17 @@ export interface GradingSpec {
   compare: OutputCompare;
   /** SQL: schema and seed data, run before each test's own input. */
   setupSql: string | null;
+  /** Submissions and validation stop at the first failing test; running the examples shows them all. */
+  stopAtFirstFailure: boolean;
 }
 
 /** Why a run happened. It decides what the results consumer does with the finished run. */
 export type RunPurpose =
   | { type: "run" }
   /** A problem's reference solution, run to check the problem before it can be published. */
-  | { type: "validation"; problemId: string; version: number };
+  | { type: "validation"; problemId: string; version: number }
+  /** A learner's code: "samples" runs the examples, "all" is a submission that is saved. */
+  | { type: "submission"; problemId: string; version: number; mode: GradingMode };
 
 /** Queue payload from the API to lab workers. */
 export interface RunJob {
