@@ -19,7 +19,8 @@ Frontend conventions: `frontend/CLAUDE.md`.
 - Backend is a modular monolith: `modules/<domain>/{*.routes.ts,*.service.ts}`. Modules don't
   query each other's tables. The one shared read: `modules/practice` (problems) and
   `modules/learn` (courses, lessons) read content that `modules/content` publishes; content owns
-  every write (and drops practice's cache key).
+  every write (and drops practice's cache key). The other way round, a problem's analytics come
+  from `modules/practice` (its submissions and progress), served to staff under `/api/content`.
 - Roles `USER | MOD | ADMIN` on `Profile`; permissions are defined once in
   `shared/src/permissions.ts` and enforced with `requirePermission()`. Admin/mod writes go to
   `AuditLog`.

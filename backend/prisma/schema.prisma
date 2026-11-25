@@ -428,6 +428,7 @@ model Submission {
   problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
 
   @@index([userId, problemId, createdAt])
+  @@index([problemId, createdAt])
 }
 
 enum ProgressStatus {
@@ -437,12 +438,14 @@ enum ProgressStatus {
 
 /// Where a learner stands on a problem. Once solved, it stays solved.
 model ProblemProgress {
-  userId    String         @db.Uuid
-  problemId String
-  status    ProgressStatus
-  attempts  Int            @default(0)
-  solvedAt  DateTime?
-  updatedAt DateTime       @updatedAt
+  userId          String         @db.Uuid
+  problemId       String
+  status          ProgressStatus
+  attempts        Int            @default(0)
+  solvedAt        DateTime?
+  /// Which attempt solved it; `attempts` keeps counting submissions made after.
+  solvedOnAttempt Int?
+  updatedAt       DateTime       @updatedAt
 
   user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
   problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)

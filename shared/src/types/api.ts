@@ -1,7 +1,7 @@
 import type { ActivityKind } from "../activity";
 import type { LanguageId } from "../languages";
 import type { IntegrationScope, Role } from "../permissions";
-import type { Difficulty, ProblemKind, Verdict } from "../practice";
+import type { Difficulty, ProblemKind, ProblemStatus, Verdict } from "../practice";
 import type {
   ContentSource,
   ContentStatus,
@@ -188,6 +188,27 @@ export interface ContentCourse extends ContentCourseSummary, ContentReview {
   input: CourseInput;
   /** In order, deleted ones included. */
   lessons: ContentLessonSummary[];
+}
+
+/** How learners got on with a problem. */
+export interface ProblemAnalytics {
+  /** Learners with at least one graded submission. */
+  learners: number;
+  solved: number;
+  submissions: number;
+  /** Learners who solved it on their 1st, 2nd, 3rd, 4th, and 5th or later try. */
+  triesToSolve: number[];
+  verdicts: { verdict: Verdict; count: number }[];
+  languages: { language: LanguageId; count: number }[];
+  /** The most recently active learners, newest first. */
+  recent: {
+    user: Omit<PublicUser, "id">;
+    status: ProblemStatus;
+    attempts: number;
+    solvedOnAttempt: number | null;
+    solvedAt: string | null;
+    lastAttemptAt: string;
+  }[];
 }
 
 export interface ContentRevisionSummary {

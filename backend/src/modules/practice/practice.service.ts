@@ -5,6 +5,7 @@ import {
   solvePoints,
   type LanguageId,
   type Page,
+  type ProblemAnalytics,
   type PracticeProblemsQuerySchema,
   type PracticeProgress,
   type ProblemListItem,
@@ -269,7 +270,10 @@ export async function recordSubmissionResult(
   if (verdict === "error") return;
 
   const key = { userId_problemId: { userId, problemId: purpose.problemId } };
-  const before = await tx.problemProgress.findUnique({ where: key, select: { status: true } });
+  const before = await tx.problemProgress.findUnique({
+    where: key,
+    select: { status: true, attempts: true },
+  });
   const accepted = verdict === "accepted";
   const solvedNow = accepted && before?.status !== "SOLVED";
   const solvedAt = new Date(finishedAt);
@@ -281,8 +285,16 @@ export async function recordSubmissionResult(
       status: accepted ? "SOLVED" : "ATTEMPTED",
       attempts: 1,
       solvedAt: accepted ? solvedAt : null,
+      solvedOnAttempt: accepted ? 1 : null,
     },
-    update: { attempts: { increment: 1 }, ...(solvedNow && { status: "SOLVED", solvedAt }) },
+    update: {
+      attempts: { increment: 1 },
+      ...(solvedNow && {
+        status: "SOLVED",
+        solvedAt,
+        solvedOnAttempt: (before?.attempts ?? 0) + 1,
+      }),
+    },
     select: { attempts: true },
   });
   if (!solvedNow) return;
@@ -292,6 +304,55 @@ export async function recordSubmissionResult(
     const points = solvePoints(lower(problem.difficulty), attempts);
     await recordFirstCompletion(tx, userId, timeZone, lower(problem.kind), solvedAt, points);
   }
+}
+
+const RECENT_LEARNERS = 100;
+
+export async function problemAnalytics(problemId: string): Promise<ProblemAnalytics> {
+  const graded = { problemId, verdict: { not: null } } satisfies Prisma.SubmissionWhereInput;
+  const [statuses, tries, verdicts, languages, recent] = await Promise.all([
+    prisma.problemProgress.groupBy({ by: ["status"], where: { problemId }, _count: true }),
+    prisma.problemProgress.groupBy({
+      by: ["solvedOnAttempt"],
+      where: { problemId, status: "SOLVED" },
+      _count: true,
+    }),
+    prisma.submission.groupBy({ by: ["verdict"], where: graded, _count: true }),
+    prisma.submission.groupBy({ by: ["language"], where: graded, _count: true }),
+    prisma.problemProgress.findMany({
+      where: { problemId },
+      orderBy: { updatedAt: "desc" },
+      take: RECENT_LEARNERS,
+      include: { user: { select: { username: true, displayName: true, avatarUrl: true } } },
+    }),
+  ]);
+
+  const triesToSolve = [1, 2, 3, 4, 5].map((n) =>
+    tries
+      .filter((row) => Math.min(row.solvedOnAttempt ?? 1, 5) === n)
+      .reduce((sum, row) => sum + row._count, 0),
+  );
+  const byCount = (a: { count: number }, b: { count: number }) => b.count - a.count;
+  return {
+    learners: statuses.reduce((sum, row) => sum + row._count, 0),
+    solved: statuses.find((row) => row.status === "SOLVED")?._count ?? 0,
+    submissions: verdicts.reduce((sum, row) => sum + row._count, 0),
+    triesToSolve,
+    verdicts: verdicts
+      .flatMap((row) => (row.verdict ? [{ verdict: lower(row.verdict), count: row._count }] : []))
+      .sort(byCount),
+    languages: languages
+      .map((row) => ({ language: row.language as LanguageId, count: row._count }))
+      .sort(byCount),
+    recent: recent.map((row) => ({
+      user: row.user,
+      status: lower(row.status),
+      attempts: row.attempts,
+      solvedOnAttempt: row.solvedOnAttempt,
+      solvedAt: row.solvedAt?.toISOString() ?? null,
+      lastAttemptAt: row.updatedAt.toISOString(),
+    })),
+  };
 }
 
 export async function listSubmissions(userId: string, slug: string): Promise<SubmissionSummary[]> {

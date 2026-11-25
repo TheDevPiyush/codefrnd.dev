@@ -39,7 +39,8 @@ export function CodeEditor({
   path: string;
   value: string;
   onChange: (value: string) => void;
-  onRun: () => void;
+  /** Ctrl/Cmd+Enter. */
+  onRun?: () => void;
 }) {
   const [monaco, setMonaco] = useState<Monaco | null>(null);
   const [themeName, setThemeName] = useState(() =>
@@ -69,7 +70,9 @@ export function CodeEditor({
       beforeMount={defineTheme}
       loading={<Spinner className="size-6 text-muted-foreground" />}
       onMount={(editor, instance) => {
-        editor.addCommand(instance.KeyMod.CtrlCmd | instance.KeyCode.Enter, () => runRef.current());
+        editor.addCommand(instance.KeyMod.CtrlCmd | instance.KeyCode.Enter, () =>
+          runRef.current?.(),
+        );
         setMonaco(instance);
       }}
       options={{

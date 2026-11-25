@@ -15,6 +15,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { actorOf, authenticateActor, requireScope } from "../../middleware/auth";
 import { rateLimit } from "../../middleware/rate-limit";
+import { problemAnalytics } from "../practice/practice.service";
 import {
   getProblem,
   listProblemRevisions,
@@ -123,6 +124,10 @@ contentRouter.post(
     res.json(await restoreProblemRevision(actorOf(req), id, revisionId));
   },
 );
+
+contentRouter.get("/problems/:id/analytics", requireScope("content:read"), async (req, res) => {
+  res.json(await problemAnalytics(IdSchema.parse(req.params.id)));
+});
 
 // ---- Courses. A course's lessons are written one by one under it.
 

@@ -8,6 +8,7 @@ import {
   GaugeIcon,
   HouseIcon,
   KeyIcon,
+  ListChecksIcon,
   PuzzlePieceIcon,
   TrophyIcon,
   UsersIcon,
@@ -55,6 +56,12 @@ const MAIN_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
+  {
+    href: "/app/admin/problems",
+    label: "Problems",
+    icon: ListChecksIcon,
+    permission: "content:read",
+  },
   { href: "/app/admin/users", label: "Users", icon: UsersIcon, permission: "users:read" },
   {
     href: "/app/admin/audit-log",
