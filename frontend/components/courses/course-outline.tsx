@@ -10,14 +10,14 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { formatMinutes, LEVELS } from "@/components/learn/course-list";
+import { formatMinutes, LEVELS } from "@/components/courses/course-list";
 import { LanguageIcon } from "@/components/language-icon";
 import { Markdown } from "@/components/markdown";
 import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { courseQuery, lessonHref } from "@/lib/learn";
+import { courseQuery, lessonHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
 export function CourseOutline({ slug }: { slug: string }) {
@@ -25,7 +25,7 @@ export function CourseOutline({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/app/learn" />}>
+      <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/app/courses" />}>
         <ArrowLeftIcon />
         All courses
       </Button>

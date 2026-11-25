@@ -31,7 +31,8 @@ Frontend conventions: `frontend/CLAUDE.md`.
   through its type's one save path, which records a `ContentRevision` (the undo) and an `AuditLog`
   row in the same transaction (`content.history.ts`). New content is always a DRAFT; a problem
   publishes once `validation = PASSED`, a lesson once its exercise is published. A lesson's
-  exercise is a problem of kind EXERCISE: solving it completes the lesson.
+  exercise is a problem of kind EXERCISE: solving it completes the lesson. Lessons are reordered
+  all at once (`PUT /content/courses/:id/lessons/order`), one revision per lesson that moved.
   `bun run seed:content <admin>` (backend) adds sample problems and a course.
 - Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.

@@ -4,11 +4,11 @@ import { LANGUAGES } from "@codefrnd/shared";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { LEVELS } from "@/components/learn/course-list";
+import { LEVELS } from "@/components/courses/course-list";
 import { LanguageIcon } from "@/components/language-icon";
 import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
-import { coursesQuery, lessonHref } from "@/lib/learn";
+import { coursesQuery, lessonHref } from "@/lib/courses";
 
 /**
  * The course the learner studied most recently, at its next lesson. Before they start one, the

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ActivityHeatmap } from "@/components/activity/activity-heatmap";
 import { StreakCard } from "@/components/activity/streak-card";
 import { useAuth } from "@/components/auth/auth-provider";
-import { ContinueLearning } from "@/components/learn/continue-learning";
+import { ContinueLearning } from "@/components/courses/continue-learning";
 import { RecentProjects } from "@/components/projects/recent-projects";
 import { Skeleton } from "@/components/ui/skeleton";
 import { activityQuery } from "@/lib/queries";

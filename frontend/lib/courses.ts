@@ -22,4 +22,4 @@ export const lessonQuery = (course: string, lesson: string) =>
     gcTime: 0,
   });
 
-export const lessonHref = (course: string, lesson: string) => `/app/learn/${course}/${lesson}`;
+export const lessonHref = (course: string, lesson: string) => `/app/courses/${course}/${lesson}`;

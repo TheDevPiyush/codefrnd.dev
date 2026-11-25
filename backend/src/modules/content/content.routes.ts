@@ -6,6 +6,7 @@ import {
   CoursePatchSchema,
   IdSchema,
   LessonInputSchema,
+  LessonOrderSchema,
   LessonPatchSchema,
   ProblemInputSchema,
   ProblemPatchSchema,
@@ -15,6 +16,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { actorOf, authenticateActor, requireScope } from "../../middleware/auth";
 import { rateLimit } from "../../middleware/rate-limit";
+import { courseAnalytics } from "../learn/learn.service";
 import { problemAnalytics } from "../practice/practice.service";
 import {
   getProblem,
@@ -35,6 +37,7 @@ import {
   listLessonRevisions,
   patchCourse,
   patchLesson,
+  reorderLessons,
   restoreCourseRevision,
   restoreLessonRevision,
   setCourseDeleted,
@@ -196,6 +199,15 @@ contentRouter.put(
     res.status(created ? 201 : 200).json(lesson);
   },
 );
+
+contentRouter.put("/courses/:id/lessons/order", requireScope("content:draft"), async (req, res) => {
+  const { lessons } = LessonOrderSchema.parse(req.body);
+  res.json(await reorderLessons(actorOf(req), IdSchema.parse(req.params.id), lessons));
+});
+
+contentRouter.get("/courses/:id/analytics", requireScope("content:read"), async (req, res) => {
+  res.json(await courseAnalytics(IdSchema.parse(req.params.id)));
+});
 
 // ---- Lessons
 

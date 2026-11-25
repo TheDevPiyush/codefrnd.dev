@@ -9,7 +9,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { coursesQuery, lessonHref } from "@/lib/learn";
+import { coursesQuery, lessonHref } from "@/lib/courses";
 
 export const LEVELS: Record<Difficulty, string> = {
   easy: "Beginner",
@@ -27,7 +27,7 @@ export function CourseList() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="space-y-1">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">Learn</h1>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">Courses</h1>
         <p className="text-muted-foreground">
           Short lessons with the editor right beside them. Each one ends with something to try.
         </p>
@@ -62,7 +62,7 @@ export function CourseList() {
 function CourseCard({ course, index }: { course: CourseSummary; index: number }) {
   const started = course.completedCount > 0;
   const done = course.nextLesson === null;
-  const href = `/app/learn/${course.slug}`;
+  const href = `/app/courses/${course.slug}`;
 
   return (
     <article

@@ -1,4 +1,11 @@
-import type { ContentProblem, ContentRevisionSummary, ProblemAnalytics } from "@codefrnd/shared";
+import type {
+  ContentCourse,
+  ContentLesson,
+  ContentProblem,
+  ContentRevisionSummary,
+  CourseAnalytics,
+  ProblemAnalytics,
+} from "@codefrnd/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "@/lib/api";
 
@@ -15,6 +22,24 @@ export const problemAnalyticsQuery = (id: string) =>
   queryOptions({
     queryKey: ["content", "problem", id, "analytics"],
     queryFn: () => apiFetch<ProblemAnalytics>(`/content/problems/${id}/analytics`),
+  });
+
+export const contentCourseQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["content", "course", id],
+    queryFn: () => apiFetch<ContentCourse>(`/content/courses/${id}`),
+  });
+
+export const courseAnalyticsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["content", "course", id, "analytics"],
+    queryFn: () => apiFetch<CourseAnalytics>(`/content/courses/${id}/analytics`),
+  });
+
+export const contentLessonQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["content", "lesson", id],
+    queryFn: () => apiFetch<ContentLesson>(`/content/lessons/${id}`),
   });
 
 export const revisionsQuery = (path: string) =>

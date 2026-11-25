@@ -36,7 +36,7 @@ import { WorkspaceLayout, type WorkspacePane } from "@/components/practice/works
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
-import { lessonHref } from "@/lib/learn";
+import { lessonHref } from "@/lib/courses";
 import { activityQuery } from "@/lib/queries";
 
 /** A lesson beside the editor: its exercise to solve, or a playground to try things in. */
@@ -276,7 +276,7 @@ function LessonHeader({
         size="icon-sm"
         aria-label={`Back to ${course.title}`}
         nativeButton={false}
-        render={<Link href={`/app/learn/${course.slug}`} />}
+        render={<Link href={`/app/courses/${course.slug}`} />}
       >
         <ArrowLeftIcon />
       </Button>
@@ -370,7 +370,7 @@ function LessonBody({ lesson, footer }: { lesson: LessonView; footer: ReactNode 
 function NextLessonButton({ lesson }: { lesson: LessonView }) {
   const href = lesson.next
     ? lessonHref(lesson.course.slug, lesson.next.slug)
-    : `/app/learn/${lesson.course.slug}`;
+    : `/app/courses/${lesson.course.slug}`;
   return (
     <Button size="sm" nativeButton={false} render={<Link href={href} />}>
       {lesson.next ? "Next lesson" : "Back to the course"}

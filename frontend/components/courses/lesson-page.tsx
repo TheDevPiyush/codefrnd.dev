@@ -3,11 +3,11 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { LessonWorkspace } from "@/components/learn/lesson-workspace";
+import { LessonWorkspace } from "@/components/courses/lesson-workspace";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { lessonQuery } from "@/lib/learn";
+import { lessonQuery } from "@/lib/courses";
 
 export function LessonPage({ course, lesson }: { course: string; lesson: string }) {
   const query = useQuery(lessonQuery(course, lesson));
@@ -30,7 +30,7 @@ export function LessonPage({ course, lesson }: { course: string; lesson: string 
         <Button
           variant="outline"
           nativeButton={false}
-          render={<Link href={`/app/learn/${course}`} />}
+          render={<Link href={`/app/courses/${course}`} />}
         >
           <ArrowLeftIcon />
           Back to the course

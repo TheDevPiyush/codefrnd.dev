@@ -1,6 +1,7 @@
 import {
   ErrorCode,
   LESSON_POINTS,
+  type CourseAnalytics,
   type CourseOutline,
   type CourseSummary,
   type LanguageId,
@@ -157,6 +158,35 @@ async function markCompleted(
   if (count === 1) {
     await recordFirstCompletion(tx, userId, timeZone, "lesson", at, LESSON_POINTS);
   }
+}
+
+export async function courseAnalytics(courseId: string): Promise<CourseAnalytics> {
+  const lessons = await prisma.lesson.findMany({
+    where: { courseId, ...published },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    select: { id: true, title: true },
+  });
+  const lessonIds = lessons.map((l) => l.id);
+  const [perLesson, perLearner] = await Promise.all([
+    prisma.lessonProgress.groupBy({
+      by: ["lessonId"],
+      where: { lessonId: { in: lessonIds } },
+      _count: true,
+    }),
+    prisma.lessonProgress.groupBy({
+      by: ["userId"],
+      where: { lessonId: { in: lessonIds } },
+      _count: true,
+    }),
+  ]);
+  return {
+    learners: perLearner.length,
+    finished: perLearner.filter((row) => row._count === lessons.length).length,
+    lessons: lessons.map((lesson) => ({
+      ...lesson,
+      completed: perLesson.find((row) => row.lessonId === lesson.id)?._count ?? 0,
+    })),
+  };
 }
 
 /** A lesson without an exercise is completed by the learner saying so. */

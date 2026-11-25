@@ -429,6 +429,36 @@ export async function setLessonDeleted(actor: Actor, id: string, deleted: boolea
   return toContentLesson(row);
 }
 
+/** Puts a course's lessons in a new order: one change per lesson that moved, all or nothing. */
+export async function reorderLessons(actor: Actor, courseId: string, order: string[]) {
+  const course = await findCourse({ id: courseId });
+  if (course.deletedAt) {
+    throw new AppError(ErrorCode.Conflict, "This course is deleted. Restore it first.");
+  }
+  const live = course.lessons.filter((l) => !l.deletedAt);
+  const ids = new Set(order);
+  if (ids.size !== order.length || ids.size !== live.length || live.some((l) => !ids.has(l.id))) {
+    throw new AppError(ErrorCode.BadRequest, "List every lesson of the course exactly once");
+  }
+  const moved = order.flatMap((id, i) => {
+    const lesson = live.find((l) => l.id === id);
+    return lesson && lesson.position !== (i + 1) * 10 ? [{ lesson, position: (i + 1) * 10 }] : [];
+  });
+  for (const { lesson } of moved) assertCanEdit(actor, lesson);
+
+  await prisma.$transaction(async (tx) => {
+    for (const { lesson, position } of moved) {
+      const row = await tx.lesson.update({
+        where: { id: lesson.id },
+        data: { position },
+        include: lessonInclude,
+      });
+      await recordLessonChange(tx, actor, row, "reorder");
+    }
+  });
+  return getCourse({ id: courseId });
+}
+
 export function listLessonRevisions(id: string) {
   return listRevisions("lesson", id);
 }

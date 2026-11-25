@@ -211,6 +211,16 @@ export interface ProblemAnalytics {
   }[];
 }
 
+/** How far learners have got through a course. */
+export interface CourseAnalytics {
+  /** Learners who completed at least one of its published lessons. */
+  learners: number;
+  /** Learners who completed every published lesson. */
+  finished: number;
+  /** Published lessons in order, with how many learners completed each. */
+  lessons: { id: string; title: string; completed: number }[];
+}
+
 export interface ContentRevisionSummary {
   id: string;
   action: string;

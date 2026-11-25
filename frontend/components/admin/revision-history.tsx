@@ -29,6 +29,7 @@ const ACTIONS: Record<string, string> = {
   status: "Changed status",
   delete: "Moved to the trash",
   restore: "Restored from the trash",
+  reorder: "Moved within the course",
 };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 

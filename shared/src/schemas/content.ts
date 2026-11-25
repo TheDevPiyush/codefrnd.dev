@@ -201,6 +201,11 @@ export const LessonInputSchema = z.object({
     ),
 });
 export type LessonInput = z.output<typeof LessonInputSchema>;
+
+/** Every lesson of a course that isn't in the trash, in their new order. */
+export const LessonOrderSchema = z.object({
+  lessons: z.array(z.string().min(1).max(64)).min(1).max(1000),
+});
 export const LessonPatchSchema = LessonInputSchema.partial().extend({
   slug: SlugSchema.optional(),
 });

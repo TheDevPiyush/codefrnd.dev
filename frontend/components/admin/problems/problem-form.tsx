@@ -14,12 +14,19 @@ import {
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import {
+  Choice,
+  createBySlug,
+  MarkdownEditor,
+  SaveBar,
+  Section,
+  slugify,
+  useSyncedForm,
+} from "@/components/admin/form-parts";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { LanguageIcon } from "@/components/language-icon";
-import { Markdown } from "@/components/markdown";
-import { PanelTabs } from "@/components/practice/panel-tabs";
 import { DIFFICULTIES as DIFFICULTY_LABELS, KIND_LABELS } from "@/components/practice/verdict";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -31,10 +38,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { apiFetch, ApiError } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import { contentErrorMessage, contentProblemQuery } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
@@ -125,13 +131,6 @@ function toInput(form: FormState): ProblemInput {
   };
 }
 
-const slugify = (title: string) =>
-  title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-
 /** Creates a problem (`problem` null) or edits one. Saving always revalidates what changed. */
 export function ProblemForm({
   problem,
@@ -142,22 +141,11 @@ export function ProblemForm({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const serverJson = JSON.stringify(toForm(problem));
-  const [form, setForm] = useState(() => toForm(problem));
-  const [syncedJson, setSyncedJson] = useState(serverJson);
+  const { form, setForm, set, dirty, discard } = useSyncedForm(toForm(problem));
   const [slugEdited, setSlugEdited] = useState(problem !== null);
 
-  // The server copy changed (a save, a status change, validation filling outputs): follow it,
-  // unless there are edits here that would be lost.
-  if (serverJson !== syncedJson) {
-    if (JSON.stringify(form) === syncedJson) setForm(toForm(problem));
-    setSyncedJson(serverJson);
-  }
-  const dirty = JSON.stringify(form) !== syncedJson;
-  const set = (patch: Partial<FormState>) => setForm((prev) => ({ ...prev, ...patch }));
-
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: () => {
       const input = toInput(form);
       if (problem) {
         return apiFetch<ContentProblem>(`/content/problems/${problem.id}`, {
@@ -165,19 +153,7 @@ export function ProblemForm({
           body: JSON.stringify({ ...input, slug: form.slug }),
         });
       }
-      // PUT by slug replaces what is there, so a new problem must not take an existing slug.
-      const taken = await apiFetch(`/content/problems/by-slug/${form.slug}`).then(
-        () => true,
-        (err: unknown) => {
-          if (err instanceof ApiError && err.status === 404) return false;
-          throw err;
-        },
-      );
-      if (taken) throw new Error(`The slug "${form.slug}" is already used by another problem`);
-      return apiFetch<ContentProblem>(`/content/problems/by-slug/${form.slug}`, {
-        method: "PUT",
-        body: JSON.stringify(input),
-      });
+      return createBySlug<ContentProblem>("/content/problems", form.slug, input);
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(contentProblemQuery(saved.id).queryKey, saved);
@@ -264,7 +240,11 @@ export function ProblemForm({
         </Section>
 
         <Section title="Statement" description="Markdown. Raw HTML isn't rendered.">
-          <StatementEditor value={form.statement} onChange={(statement) => set({ statement })} />
+          <MarkdownEditor
+            label="Statement"
+            value={form.statement}
+            onChange={(statement) => set({ statement })}
+          />
         </Section>
 
         <Section
@@ -394,121 +374,16 @@ export function ProblemForm({
         </Section>
       </fieldset>
 
-      {!readOnly && (dirty || !problem) && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border bg-card/90 p-3 shadow-lg backdrop-blur">
-          <p className="mr-auto pl-2 text-sm text-muted-foreground">
-            {problem?.status === "published"
-              ? "Unsaved changes. Saving updates the live problem."
-              : problem
-                ? "Unsaved changes."
-                : "A new problem starts as a draft."}
-          </p>
-          {problem && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={save.isPending}
-              onClick={() => setForm(toForm(problem))}
-            >
-              Discard
-            </Button>
-          )}
-          <Button type="submit" disabled={save.isPending || !dirty}>
-            {save.isPending && <Spinner />}
-            {problem ? "Save changes" : "Create draft"}
-          </Button>
-        </div>
+      {!readOnly && (
+        <SaveBar
+          creating={!problem}
+          live={problem?.status === "published"}
+          pending={save.isPending}
+          dirty={dirty}
+          onDiscard={discard}
+        />
       )}
     </form>
-  );
-}
-
-function Section({
-  title,
-  description,
-  action,
-  children,
-}: {
-  title: string;
-  description?: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-0.5">
-          <h2 className="font-heading text-lg font-semibold">{title}</h2>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Choice<T extends string>({
-  value,
-  onChange,
-  items,
-}: {
-  value: T;
-  onChange: (value: T) => void;
-  items: { value: T; label: string }[];
-}) {
-  return (
-    <Select items={items} value={value} onValueChange={(next) => next && onChange(next)}>
-      <SelectTrigger className="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function StatementEditor({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const [tab, setTab] = useState<"write" | "preview">("write");
-  return (
-    <div className="space-y-3">
-      <PanelTabs
-        value={tab}
-        onChange={setTab}
-        className="border-b"
-        tabs={[
-          { value: "write", label: "Write" },
-          { value: "preview", label: "Preview" },
-        ]}
-      />
-      {tab === "write" ? (
-        <Textarea
-          value={value}
-          aria-label="Statement"
-          className="min-h-64 font-mono text-sm"
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ) : (
-        <div className="min-h-64 rounded-2xl border p-4">
-          {value.trim() ? (
-            <Markdown>{value}</Markdown>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nothing to preview.</p>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 

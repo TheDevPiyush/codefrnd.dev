@@ -3,6 +3,7 @@
 import { can, type Permission } from "@codefrnd/shared";
 import {
   BookOpenTextIcon,
+  ChalkboardTeacherIcon,
   ClockCounterClockwiseIcon,
   FolderSimpleIcon,
   GaugeIcon,
@@ -49,7 +50,7 @@ interface NavItem {
 
 const MAIN_NAV: NavItem[] = [
   { href: "/app", label: "Home", icon: HouseIcon },
-  { href: "/app/learn", label: "Learn", icon: BookOpenTextIcon },
+  { href: "/app/courses", label: "Courses", icon: BookOpenTextIcon },
   { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
   { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
   { href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon },
@@ -60,6 +61,12 @@ const ADMIN_NAV: NavItem[] = [
     href: "/app/admin/problems",
     label: "Problems",
     icon: ListChecksIcon,
+    permission: "content:read",
+  },
+  {
+    href: "/app/admin/courses",
+    label: "Courses",
+    icon: ChalkboardTeacherIcon,
     permission: "content:read",
   },
   { href: "/app/admin/users", label: "Users", icon: UsersIcon, permission: "users:read" },
