@@ -1,9 +1,17 @@
 import {
+  APPEND_RUN_EVENT_SCRIPT,
   LAB_RESULTS_QUEUE,
+  LAB_RUN_TTL,
   labRunChannel,
+  labRunControlChannel,
   labRunKey,
+  labRunLogKey,
   labRunsQueue,
-  type RunEvent,
+  labRunStopKey,
+  labRunViewerKey,
+  LAB_VIEWER_LEASE,
+  type RunControl,
+  type RunEventInput,
   type RunFinishedJob,
   type RunJob,
   type RunResult,
@@ -13,7 +21,7 @@ import { Queue, Worker, type Job } from "bullmq";
 import { Redis } from "ioredis";
 import { pino } from "pino";
 import { env } from "./env";
-import { execute, LabUnavailableError } from "./piston";
+import { execute, LabUnavailableError } from "./sandbox";
 
 const logger = pino({
   level: env.LOG_LEVEL,
@@ -23,31 +31,44 @@ const logger = pino({
 });
 
 const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
-const publisher = new Redis(env.REDIS_URL);
+const subscriber = new Redis(env.REDIS_URL);
 const finishedQueue = new Queue<RunFinishedJob>(LAB_RESULTS_QUEUE, { connection });
 
-const RUN_STATE_TTL_SECONDS = 60 * 60;
+const OUTPUT_FLUSH_MS = 25;
+const OUTPUT_FLUSH_BYTES = 16 * 1024;
 
-// The state key lets late subscribers catch up; the channel pushes live updates to the API.
-async function publish(job: RunJob, event: RunEvent) {
-  const state: RunState = { ...event, userId: job.userId };
-  await publisher
-    .multi()
-    .set(labRunKey(job.runId), JSON.stringify(state), "EX", RUN_STATE_TTL_SECONDS)
-    .publish(labRunChannel(job.runId), JSON.stringify(event))
-    .exec();
+const publisher = new Redis(env.REDIS_URL) as Redis & {
+  appendRunEvent(logKey: string, channel: string, event: string, ttl: number): Promise<number>;
+};
+publisher.defineCommand("appendRunEvent", { numberOfKeys: 2, lua: APPEND_RUN_EVENT_SCRIPT });
+
+function emit(job: RunJob, event: RunEventInput) {
+  return publisher.appendRunEvent(
+    labRunLogKey(job.runId),
+    labRunChannel(job.runId),
+    JSON.stringify(event),
+    LAB_RUN_TTL.stateSeconds,
+  );
 }
 
-async function finish(job: RunJob, result: RunResult) {
-  await publish(job, { status: "finished", result });
+async function setStatus(job: RunJob, status: RunState["status"]) {
+  const state: RunState = { status, userId: job.userId };
+  await publisher.set(labRunKey(job.runId), JSON.stringify(state), "EX", LAB_RUN_TTL.stateSeconds);
+}
+
+// The API saves the result and only then tells the browser the run finished, so anything the
+// browser refreshes next (the streak, the free run slot) already includes this run.
+async function finish(job: RunJob, result: RunResult, outputs?: string[]) {
   await finishedQueue.add(
     "finished",
     {
       runId: job.runId,
       userId: job.userId,
       projectId: job.projectId,
+      purpose: job.purpose,
       language: job.language,
       result,
+      outputs,
       finishedAt: new Date().toISOString(),
     },
     {
@@ -60,20 +81,103 @@ async function finish(job: RunJob, result: RunResult) {
   );
 }
 
-async function processRun(job: Job<RunJob>) {
-  await publish(job.data, { status: "running" });
-  const result = await execute(job.data);
-  await finish(job.data, result);
-  logger.info(
-    {
-      runId: job.data.runId,
-      language: job.data.language,
-      pool: job.data.limits.pool,
-      outcome: result.outcome,
-      ms: result.durationMs,
+// One subscription per active run, fanned out from a single connection.
+const controlHandlers = new Map<string, (control: RunControl) => void>();
+subscriber.on("message", (channel: string, message: string) => {
+  controlHandlers.get(channel)?.(JSON.parse(message) as RunControl);
+});
+
+const stoppedBeforeStart: RunResult = {
+  outcome: "stopped",
+  exitCode: null,
+  signal: null,
+  durationMs: 0,
+  usage: null,
+};
+
+async function processRun({ data: job }: Job<RunJob>) {
+  // An interactive run is only worth running while someone watches it. Graded runs finish anyway,
+  // so their verdict is saved even if the page was closed.
+  const needsViewer = job.purpose.type === "run";
+  if (
+    (await publisher.exists(labRunStopKey(job.runId))) ||
+    (needsViewer && !(await publisher.exists(labRunViewerKey(job.runId))))
+  ) {
+    await finish(job, stoppedBeforeStart);
+    return;
+  }
+
+  // Many tiny writes (a print loop) become one event every few milliseconds.
+  let pending: { stream: "stdout" | "stderr"; data: string } | null = null;
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  const flush = () => {
+    clearTimeout(flushTimer);
+    flushTimer = undefined;
+    if (pending) void emit(job, { type: "output", ...pending });
+    pending = null;
+  };
+
+  // Validation fills in expected output that was left out, so it needs every test's stdout.
+  const outputs: string[] | undefined = job.purpose.type === "validation" ? [] : undefined;
+
+  const execution = execute(job, {
+    onStage(stage) {
+      flush();
+      const status = stage === "compile" ? "compiling" : "running";
+      void emit(job, { type: "status", status });
+      void setStatus(job, status);
     },
-    "run finished",
-  );
+    onOutput(stream, data) {
+      if (pending && pending.stream !== stream) flush();
+      pending = { stream, data: (pending?.data ?? "") + data };
+      if (pending.data.length >= OUTPUT_FLUSH_BYTES) flush();
+      else flushTimer ??= setTimeout(flush, OUTPUT_FLUSH_MS);
+    },
+    onTest(outcome, output) {
+      void emit(job, { type: "test", outcome });
+      if (outputs) outputs[outcome.index] = output;
+    },
+  });
+
+  const channel = labRunControlChannel(job.runId);
+  controlHandlers.set(channel, (control) => {
+    if (control.type === "stdin") execution.write(control.data);
+    else execution.stop();
+  });
+  await subscriber.subscribe(channel);
+
+  const watchViewer = needsViewer
+    ? setInterval(() => {
+        void publisher.exists(labRunViewerKey(job.runId)).then((watched) => {
+          if (watched) return;
+          logger.info({ runId: job.runId }, "nobody is watching, stopping run");
+          execution.stop();
+        });
+      }, LAB_VIEWER_LEASE.renewMs)
+    : undefined;
+
+  try {
+    // A stop sent while the subscription was being set up would otherwise be missed.
+    if (await publisher.exists(labRunStopKey(job.runId))) execution.stop();
+    const result = await execution.result;
+    flush();
+    await finish(job, result, outputs);
+    logger.info(
+      {
+        runId: job.runId,
+        language: job.language,
+        pool: job.limits.pool,
+        outcome: result.outcome,
+        ms: result.durationMs,
+      },
+      "run finished",
+    );
+  } finally {
+    clearInterval(watchViewer);
+    clearTimeout(flushTimer);
+    controlHandlers.delete(channel);
+    await subscriber.unsubscribe(channel);
+  }
 }
 
 function onFailed(job: Job<RunJob> | undefined, err: Error) {
@@ -89,14 +193,14 @@ function onFailed(job: Job<RunJob> | undefined, err: Error) {
   void finish(job.data, {
     outcome: "error",
     message,
-    compile: null,
-    run: null,
+    exitCode: null,
+    signal: null,
     durationMs: 0,
     usage: null,
   });
 }
 
-// Concurrency is per pool, so a VM serving several pools must have Piston sized for the sum.
+// Concurrency is per pool, so a machine serving several pools runs up to the sum at once.
 const workers = env.LAB_POOLS.map((pool) => {
   const worker = new Worker<RunJob>(labRunsQueue(pool), processRun, {
     connection,
@@ -106,15 +210,17 @@ const workers = env.LAB_POOLS.map((pool) => {
   return worker;
 });
 
-logger.info(
-  { pools: env.LAB_POOLS, concurrency: env.LAB_CONCURRENCY, piston: env.PISTON_URL },
-  "lab worker ready",
-);
+logger.info({ pools: env.LAB_POOLS, concurrency: env.LAB_CONCURRENCY }, "lab worker ready");
 
 async function shutdown(signal: string) {
   logger.info(`${signal} received, finishing in-flight runs`);
   await Promise.all(workers.map((worker) => worker.close()));
-  await Promise.allSettled([finishedQueue.close(), publisher.quit(), connection.quit()]);
+  await Promise.allSettled([
+    finishedQueue.close(),
+    publisher.quit(),
+    subscriber.quit(),
+    connection.quit(),
+  ]);
   process.exit(0);
 }
 

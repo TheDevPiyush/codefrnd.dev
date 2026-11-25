@@ -1,0 +1,106 @@
+# Deploys the API and the lab to the server (docker-compose.prod.yml) on every push to main that
+# touches them. The frontend deploys through Vercel's own Git integration. All configuration lives
+# in the repo's "production" environment; the server only needs Docker and the deploy user.
+#
+# Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS
+#            (`ssh-keyscan <host>`), DATABASE_URL (transaction pooler, 6543), DIRECT_URL (session
+#            pooler, 5432, for migrations)
+# Variables: API_DOMAIN, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CORS_ORIGINS; optional
+#            LAB_CONCURRENCY, LAB_POOLS, LAB_CPUS, LAB_MEM_LIMIT (defaults in docker-compose.prod.yml)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["frontend/**", "docs/**", "**.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun --filter '@codefrnd/backend' --filter '@codefrnd/lab' --filter '@codefrnd/shared' typecheck
+      - run: bun --filter '@codefrnd/backend' --filter '@codefrnd/lab' --filter '@codefrnd/shared' lint
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile --filter @codefrnd/backend
+
+      # Before the new code starts, so it never runs against an older schema.
+      - name: Apply migrations
+        run: bun run db:deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy
+          printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n' \
+            "$HOST" "$USER" > ~/.ssh/config
+
+      - name: Copy the code
+        run: |
+          rsync -az --delete --exclude .git --exclude node_modules --exclude .env \
+            ./ server:codefrnd/
+
+      # The one file docker-compose.prod.yml reads. Single quotes keep values literal; an empty
+      # optional value falls back to the compose default.
+      - name: Write the server's .env
+        env:
+          API_DOMAIN: ${{ vars.API_DOMAIN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          LAB_CONCURRENCY: ${{ vars.LAB_CONCURRENCY }}
+          LAB_POOLS: ${{ vars.LAB_POOLS }}
+          LAB_CPUS: ${{ vars.LAB_CPUS }}
+          LAB_MEM_LIMIT: ${{ vars.LAB_MEM_LIMIT }}
+        run: |
+          for name in API_DOMAIN DATABASE_URL SUPABASE_URL SUPABASE_PUBLISHABLE_KEY CORS_ORIGINS \
+            LAB_CONCURRENCY LAB_POOLS LAB_CPUS LAB_MEM_LIMIT; do
+            printf "%s='%s'\n" "$name" "${!name}"
+          done | ssh server 'umask 077 && cat > codefrnd/.env'
+
+      # Images build on the server (native ARM or x86); containers whose image and settings didn't
+      # change stay up.
+      - name: Build and restart
+        run: |
+          ssh server 'cd codefrnd \
+            && docker compose -f docker-compose.prod.yml up -d --build --remove-orphans \
+            && docker image prune -f'
+
+      - name: Health check
+        run: |
+          for attempt in $(seq 1 30); do
+            health=$(curl -fsS "https://${{ vars.API_DOMAIN }}/api/health" || true)
+            echo "$health"
+            echo "$health" | grep -q '"lab":"up"' && exit 0
+            sleep 5
+          done
+          echo "API or lab not healthy after deploy" >&2
+          exit 1

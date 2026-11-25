@@ -2,7 +2,7 @@
 
 Bun monorepo: `frontend` (Next.js 16), `backend` (Express 5 API, Prisma → Supabase Postgres),
 `lab` (code-execution workers), `shared` (types, zod schemas, language registry).
-Frontend conventions: `frontend/CLAUDE.md`.
+Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans/`.
 
 ## Code style
 
@@ -17,11 +17,41 @@ Frontend conventions: `frontend/CLAUDE.md`.
 - Browser → Express directly with a Supabase Bearer token. Public pages are static; the product
   lives under `/app` and requires sign-in.
 - Backend is a modular monolith: `modules/<domain>/{*.routes.ts,*.service.ts}`. Modules don't
-  query each other's tables.
+  query each other's tables. The one shared read: `modules/practice` (problems) and
+  `modules/learn` (courses, lessons) read content that `modules/content` publishes; content owns
+  every write (and drops practice's cache key). The other way round, a problem's analytics come
+  from `modules/practice` (its submissions and progress), served to staff under `/api/content`.
 - Roles `USER | MOD | ADMIN` on `Profile`; permissions are defined once in
   `shared/src/permissions.ts` and enforced with `requirePermission()`. Admin/mod writes go to
   `AuditLog`.
+- Content (problems, courses, lessons) is written through one API, `/api/content`
+  (`modules/content`), by staff sessions and by API keys (`modules/integrations`, `cfk_…`, stored
+  as a sha256 hash). `authenticateActor` resolves either into `req.actor`; keys are refused on
+  every other route. State-dependent rules live in `content.policy.ts`. Every content write goes
+  through its type's one save path, which records a `ContentRevision` (the undo) and an `AuditLog`
+  row in the same transaction (`content.history.ts`). New content is always a DRAFT; a problem
+  publishes once `validation = PASSED`, a lesson once its exercise is published. A lesson's
+  exercise is a problem of kind EXERCISE: solving it completes the lesson. Lessons are reordered
+  all at once (`PUT /content/courses/:id/lessons/order`), one revision per lesson that moved.
+  `bun run seed:content <admin>` (backend) adds sample problems and a course.
 - Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
-- Lab: the API enqueues runs, `lab/` workers execute them on a local Piston and publish results
-  over Redis; the API streams them to the browser via SSE.
+- Lab: one way to run code. The API enqueues runs; the `lab` container (worker + isolate +
+  toolchains, `lab/Dockerfile`) compiles and runs each in an isolate box (`lab/src/sandbox.ts`,
+  commands per language in `lab/src/languages.ts`) and publishes events over Redis; the API streams
+  them to the browser via SSE. Runs are interactive (live output, stdin from the IDE terminal).
+  New features (lessons, drills, contests) reuse this pipeline rather than adding another.
+  Grading is part of it: a run with `RunJob.grading` (tests built by the API from the database)
+  compiles once, runs the program per test, compares output (`lab/src/judge.ts`) and emits a
+  `test` event each; hidden tests' input and output never reach events. `RunJob.purpose` decides
+  what the results consumer does with a finished run (a lab run, a problem's validation in
+  `modules/content/content.validation.ts`, or a learner's submission in `modules/practice`).
+  Learners' graded runs are charged and rate limited like any run.
+  The API's results consumer is where a run becomes "finished": it saves the run, then emits the
+  event. Streaks (`modules/activity`) are counted there from `ActivityDay`, in the user's time zone.
+  Every kind of practice is listed in `ACTIVITY_KINDS` (`shared/src/activity.ts`, weakest first);
+  a new one (puzzles, drills, lessons) adds its count to `ActivityDay` and to `getActivity`, and
+  the streak and heatmap pick it up.
+  The leaderboard is the same ledger: every first solve or lesson adds its points
+  (`shared/src/leaderboard.ts`) to `ActivityDay.points`, and the boards are sums over a period,
+  rebuilt from Postgres into Redis at most once a minute (`modules/activity/leaderboard.service.ts`).

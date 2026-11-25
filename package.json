@@ -28,8 +28,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "bun --filter '@codefrnd/backend' db:migrate",
+    "db:deploy": "bun --filter '@codefrnd/backend' db:deploy",
     "db:studio": "bun --filter '@codefrnd/backend' db:studio",
-    "piston:install": "bun --filter @codefrnd/lab piston:install",
     "admin:set-role": "bun --filter @codefrnd/backend admin:set-role",
     "dev:lab": "bun --filter @codefrnd/lab dev"
   },

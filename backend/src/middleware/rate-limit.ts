@@ -26,10 +26,15 @@ export async function consumeRateLimit(
   }
 }
 
-/** Fixed-window limit per signed-in user (or IP for anonymous requests). Fails open without Redis. */
+/**
+ * Fixed-window limit per signed-in user, API key, or IP for anonymous requests.
+ * Fails open without Redis.
+ */
 export function rateLimit(name: string, limit: number, windowSeconds: number): RequestHandler {
   return async (req, res, next) => {
-    const who = req.auth?.userId ?? req.ip ?? "unknown";
+    const who =
+      req.auth?.userId ??
+      (req.actor?.kind === "integration" ? `key:${req.actor.id}` : (req.ip ?? "unknown"));
     const hit = await consumeRateLimit(`${name}:${who}`, windowSeconds);
     if (!hit) {
       next();

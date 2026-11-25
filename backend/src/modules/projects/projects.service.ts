@@ -13,7 +13,7 @@ import {
   type UpdateProjectSchema,
 } from "@codefrnd/shared";
 import type { z } from "zod";
-import type { Prisma, Workspace } from "../../generated/prisma/client";
+import { Prisma, type Workspace } from "../../generated/prisma/client";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 
@@ -254,4 +254,71 @@ export async function deleteNode(userId: string, projectId: string, path: string
     if (count === 0) throw new AppError(ErrorCode.NotFound, `"${path}" not found`);
     await touch(tx, projectId);
   });
+}
+
+interface PracticeWorkspace {
+  ownerId: string;
+  problemId: string;
+  name: string;
+  language: LanguageId;
+  entryPath: string;
+  files: { path: string; content: string }[];
+}
+
+/**
+ * A learner's code for a problem in one language, made from the starter files the first time
+ * they change it. It is saved like any project file afterwards.
+ */
+export async function ensurePracticeWorkspace(workspace: PracticeWorkspace): Promise<string> {
+  const { ownerId, problemId, language } = workspace;
+  const key = { ownerId_problemId_language: { ownerId, problemId, language } };
+  const existing = await prisma.workspace.findUnique({ where: key, select: { id: true } });
+  if (existing) return existing.id;
+  try {
+    const created = await prisma.workspace.create({
+      data: {
+        ownerId,
+        problemId,
+        language,
+        kind: "PRACTICE",
+        name: workspace.name,
+        entryPath: workspace.entryPath,
+        nodes: {
+          create: workspace.files.map((file) => ({
+            path: file.path,
+            type: "FILE" as const,
+            size: Buffer.byteLength(file.content),
+            content: { create: { data: file.content } },
+          })),
+        },
+      },
+      select: { id: true },
+    });
+    return created.id;
+  } catch (err) {
+    // Two tabs started the same draft at once.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return (await prisma.workspace.findUniqueOrThrow({ where: key, select: { id: true } })).id;
+    }
+    throw err;
+  }
+}
+
+export async function listPracticeWorkspaces(ownerId: string, problemId: string) {
+  const workspaces = await prisma.workspace.findMany({
+    where: { ownerId, problemId, kind: "PRACTICE" },
+    select: {
+      id: true,
+      language: true,
+      nodes: { where: { type: "FILE" }, select: { path: true, content: true } },
+    },
+  });
+  return workspaces.map((workspace) => ({
+    language: workspace.language as LanguageId,
+    workspaceId: workspace.id,
+    files: workspace.nodes.map((node) => ({
+      path: node.path,
+      content: node.content?.data ?? "",
+    })),
+  }));
 }

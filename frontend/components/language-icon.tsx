@@ -2,17 +2,16 @@ import type { LanguageId } from "@codefrnd/shared";
 import {
   siC,
   siCplusplus,
-  siGo,
   siJavascript,
   siOpenjdk,
   siPython,
-  siRust,
+  siSqlite,
   siTypescript,
   type SimpleIcon,
 } from "simple-icons";
 import { cn } from "@/lib/utils";
 
-/** Brand marks from Simple Icons (CC0). Java uses the OpenJDK mark. */
+/** Brand marks from Simple Icons (CC0). Java uses the OpenJDK mark, SQL the SQLite mark (the engine it runs on). */
 const ICONS: Record<LanguageId, SimpleIcon> = {
   python: siPython,
   javascript: siJavascript,
@@ -20,8 +19,7 @@ const ICONS: Record<LanguageId, SimpleIcon> = {
   c: siC,
   cpp: siCplusplus,
   java: siOpenjdk,
-  go: siGo,
-  rust: siRust,
+  sql: siSqlite,
 };
 
 /**

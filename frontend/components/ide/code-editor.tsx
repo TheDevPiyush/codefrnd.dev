@@ -4,16 +4,7 @@ import { monacoLanguageForPath } from "@codefrnd/shared";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import { useEffect, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
-
-// Monaco only accepts hex colors, so theme tokens are resolved through a canvas.
-function tokenToHex(token: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  ctx.fillStyle = value;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-}
+import { tokenToHex } from "@/lib/theme-color";
 
 const currentThemeName = () =>
   document.documentElement.classList.contains("dark") ? "codefrnd-dark" : "codefrnd-light";
@@ -48,7 +39,8 @@ export function CodeEditor({
   path: string;
   value: string;
   onChange: (value: string) => void;
-  onRun: () => void;
+  /** Ctrl/Cmd+Enter. */
+  onRun?: () => void;
 }) {
   const [monaco, setMonaco] = useState<Monaco | null>(null);
   const [themeName, setThemeName] = useState(() =>
@@ -78,12 +70,14 @@ export function CodeEditor({
       beforeMount={defineTheme}
       loading={<Spinner className="size-6 text-muted-foreground" />}
       onMount={(editor, instance) => {
-        editor.addCommand(instance.KeyMod.CtrlCmd | instance.KeyCode.Enter, () => runRef.current());
+        editor.addCommand(instance.KeyMod.CtrlCmd | instance.KeyCode.Enter, () =>
+          runRef.current?.(),
+        );
         setMonaco(instance);
       }}
       options={{
         fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-        fontSize: 14,
+        fontSize: 15,
         lineHeight: 22,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,

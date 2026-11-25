@@ -7,7 +7,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-[0.9375rem] font-bold text-primary-foreground hover:bg-primary/80",
+        default:
+          "rounded-xl bg-primary text-[0.9375rem] font-bold text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-transparent dark:hover:bg-input/30",
         secondary:
@@ -30,6 +31,11 @@ const buttonVariants = cva(
         "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      { variant: "default", size: "default", className: "h-10 px-4" },
+      { variant: "default", size: "sm", className: "h-9 px-3.5" },
+      { variant: "default", size: "lg", className: "h-11 px-5" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

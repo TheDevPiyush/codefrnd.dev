@@ -2,7 +2,9 @@ import type { Prisma } from "../generated/prisma/client";
 import { prisma } from "./prisma";
 
 interface AuditEntry {
-  actorId: string;
+  /** The staff member, or `integrationId` for a change made with an API key. */
+  actorId?: string;
+  integrationId?: string;
   action: string;
   targetType: string;
   targetId?: string;

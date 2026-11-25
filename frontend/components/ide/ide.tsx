@@ -1,14 +1,15 @@
 "use client";
 
 import { FilePathSchema, isSameOrDescendant, type ProjectDetail } from "@codefrnd/shared";
-import { ArrowLeftIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowLeftIcon, PlayIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { FileTree, type TreeAction } from "@/components/ide/file-tree";
-import { OutputPanel, type RunStatus } from "@/components/ide/output-panel";
+import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
+import { useLabRun } from "@/components/ide/use-lab-run";
 import { LanguageIcon } from "@/components/language-icon";
 import {
   AlertDialog,
@@ -34,7 +35,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
-import { runCode } from "@/lib/lab";
+import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const SAVE_DELAY_MS = 800;
@@ -77,6 +78,7 @@ export function Ide({ projectId }: { projectId: string }) {
 }
 
 function Workspace({ project }: { project: ProjectDetail }) {
+  const queryClient = useQueryClient();
   const [files, setFiles] = useState(
     () =>
       new Map<string, FileState>(
@@ -98,15 +100,14 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const [stdin, setStdin] = useState("");
-  const [runStatus, setRunStatus] = useState<RunStatus>({ state: "idle" });
+  const terminal = useRef<TerminalHandle>(null);
+  const lab = useLabRun(terminal);
   const [pathDialog, setPathDialog] = useState<TreeAction | null>(null);
   const [toDelete, setToDelete] = useState<{ path: string; type: "FILE" | "FOLDER" } | null>(null);
 
   const dirtyPaths = new Set([...files].filter(([, f]) => f.content !== f.saved).map(([p]) => p));
   const unsaved = dirtyPaths.size > 0 || savesInFlight > 0;
   const filePaths = [...files.keys()];
-  const isRunning = runStatus.state === "queued" || runStatus.state === "running";
 
   useEffect(() => {
     if (!unsaved) return;
@@ -127,6 +128,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
         return file ? new Map(prev).set(path, { ...file, saved: content }) : prev;
       });
       setSaveFailed(false);
+      void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
     } catch (err) {
       setSaveFailed(true);
       toast.error("Couldn't save your changes", {
@@ -172,34 +174,17 @@ function Workspace({ project }: { project: ProjectDetail }) {
     if (activePath === path) setActivePath(next[Math.max(0, index - 1)] ?? null);
   }
 
-  async function run() {
-    if (isRunning) return;
+  function run() {
     if (!files.has(entryPath)) {
-      setRunStatus({
-        state: "failed",
-        message: `Entry file "${entryPath}" doesn't exist. Pick one with "Run this file".`,
-      });
+      lab.fail(`Entry file "${entryPath}" doesn't exist. Pick one with "Run this file".`);
       return;
     }
-    setRunStatus({ state: "queued" });
-    try {
-      const result = await runCode(
-        {
-          language: project.language,
-          entryPath,
-          files: [...files].map(([path, file]) => ({ path, content: file.content })),
-          stdin,
-          projectId: project.id,
-        },
-        (state) => setRunStatus({ state }),
-      );
-      setRunStatus({ state: "finished", result });
-    } catch (err) {
-      setRunStatus({
-        state: "failed",
-        message: err instanceof ApiError ? err.message : "Couldn't reach the code runner.",
-      });
-    }
+    void lab.run({
+      language: project.language,
+      entryPath,
+      files: [...files].map(([path, file]) => ({ path, content: file.content })),
+      projectId: project.id,
+    });
   }
 
   async function createNode(path: string, type: "FILE" | "FOLDER") {
@@ -265,7 +250,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const activeFile = activePath ? files.get(activePath) : undefined;
 
   return (
-    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6">
+    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6 md:h-svh">
       <div className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
         <Button
           variant="ghost"
@@ -290,15 +275,22 @@ function Workspace({ project }: { project: ProjectDetail }) {
           <span className="hidden font-mono text-xs text-muted-foreground md:inline">
             {entryPath}
           </span>
-          <Button onClick={() => void run()} disabled={isRunning}>
-            {isRunning ? <Spinner /> : <PlayIcon weight="fill" />}
-            Run
-          </Button>
+          {lab.isRunning ? (
+            <Button variant="outline" onClick={lab.stop}>
+              <SquareIcon weight="fill" />
+              Stop
+            </Button>
+          ) : (
+            <Button onClick={run}>
+              <PlayIcon weight="fill" />
+              Run
+            </Button>
+          )}
         </div>
       </div>
 
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-        <ResizablePanel defaultSize="20%" minSize="12%" maxSize="40%">
+        <ResizablePanel defaultSize="17%" minSize="10%" maxSize="40%">
           <FileTree
             filePaths={filePaths}
             folderPaths={folders}
@@ -352,7 +344,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
                       path={activePath}
                       value={activeFile.content}
                       onChange={(value) => edit(activePath, value)}
-                      onRun={() => void run()}
+                      onRun={run}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -364,7 +356,13 @@ function Workspace({ project }: { project: ProjectDetail }) {
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="35%" minSize="15%">
-              <OutputPanel status={runStatus} stdin={stdin} onStdinChange={setStdin} />
+              <TerminalPanel
+                ref={terminal}
+                status={lab.status}
+                onInput={lab.sendInput}
+                onInterrupt={lab.stop}
+                onRun={run}
+              />
             </ResizablePanel>
           </ResizablePanelGroup>
         </ResizablePanel>

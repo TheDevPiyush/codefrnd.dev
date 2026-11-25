@@ -61,6 +61,19 @@ export const UsernameSchema = z
 
 export const DisplayNameSchema = z.string().trim().min(1).max(60);
 
+/** An IANA time zone the runtime knows, e.g. "Asia/Kolkata". */
+export const TimeZoneSchema = z
+  .string()
+  .max(64)
+  .refine((timeZone) => {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone });
+      return true;
+    } catch {
+      return false;
+    }
+  }, "Unknown time zone");
+
 export const CreateProfileSchema = z.object({
   username: UsernameSchema,
   displayName: DisplayNameSchema.optional(),
@@ -70,6 +83,8 @@ export type CreateProfileInput = z.input<typeof CreateProfileSchema>;
 export const UpdateProfileSchema = z.object({
   username: UsernameSchema.optional(),
   displayName: DisplayNameSchema.nullable().optional(),
+  timeZone: TimeZoneSchema.optional(),
+  showOnLeaderboard: z.boolean().optional(),
 });
 export type UpdateProfileInput = z.input<typeof UpdateProfileSchema>;
 

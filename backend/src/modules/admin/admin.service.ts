@@ -138,7 +138,10 @@ export async function listAuditLog(cursor: string | undefined): Promise<Page<Aud
     take: PAGE_SIZE + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    include: { actor: { select: { id: true, username: true } } },
+    include: {
+      actor: { select: { id: true, username: true } },
+      integration: { select: { id: true, name: true } },
+    },
   });
   const items = rows.slice(0, PAGE_SIZE).map((row) => ({
     id: row.id,
@@ -148,6 +151,7 @@ export async function listAuditLog(cursor: string | undefined): Promise<Page<Aud
     metadata: row.metadata,
     createdAt: row.createdAt.toISOString(),
     actor: row.actor,
+    integration: row.integration,
   }));
   return { items, nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null };
 }

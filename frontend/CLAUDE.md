@@ -37,5 +37,6 @@
 - **App data:** inside `/app`, server data goes through TanStack Query (`QueryProvider` in the app
   shell) on top of `apiFetch`. Gate admin UI with `<RequirePermission>` / `can(role, …)`; the API
   enforces the same permissions.
-- **IDE:** `components/ide/` (Monaco editor themed from our tokens, file tree, output panel).
-  Runs go through `runCode()` in `lib/lab.ts` (POST + SSE stream).
+- **IDE:** `components/ide/` (Monaco editor and xterm terminal themed from our tokens via
+  `lib/theme-color.ts`, file tree). Runs go through `runCode()` in `lib/lab.ts` (POST + SSE stream
+  of live output); typed lines go to `sendStdin()`, Ctrl+C/Stop to `stopRun()`.

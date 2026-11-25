@@ -11,22 +11,38 @@ datasource db {
 /// (auth.users); a trigger in the init migration deletes the profile when the auth user is deleted.
 model Profile {
   /// Same UUID as auth.users.id.
-  id               String   @id @db.Uuid
+  id                String   @id @db.Uuid
   /// Always stored lowercase, so uniqueness is case-insensitive. Validated by UsernameSchema.
-  username         String   @unique
-  displayName      String?
-  avatarUrl        String?
-  role             Role     @default(USER)
+  username          String   @unique
+  displayName       String?
+  avatarUrl         String?
+  role              Role     @default(USER)
   /// Per-user lab limits override (admin-assigned; plans will set it later). Null = default profile.
-  runtimeProfileId String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  runtimeProfileId  String?
+  /// IANA name reported by the browser (e.g. "Asia/Kolkata"). Decides where the user's days begin.
+  timeZone          String   @default("UTC")
+  /// Off: left out of the leaderboard everyone sees.
+  showOnLeaderboard Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
-  settings       UserSettings?
-  workspaces     Workspace[]
-  auditLogs      AuditLog[]
-  labRuns        LabRun[]
+  runtimeProfile   RuntimeProfile?   @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  settings         UserSettings?
+  workspaces       Workspace[]
+  auditLogs        AuditLog[]
+  labRuns          LabRun[]
+  activityDays     ActivityDay[]
+  integrations     Integration[]
+  problemsCreated  Problem[]         @relation("ProblemCreatedBy")
+  problemsReviewed Problem[]         @relation("ProblemReviewedBy")
+  revisions        ContentRevision[]
+  submissions      Submission[]
+  problemProgress  ProblemProgress[]
+  coursesCreated   Course[]          @relation("CourseCreatedBy")
+  coursesReviewed  Course[]          @relation("CourseReviewedBy")
+  lessonsCreated   Lesson[]          @relation("LessonCreatedBy")
+  lessonsReviewed  Lesson[]          @relation("LessonReviewedBy")
+  lessonProgress   LessonProgress[]
 }
 
 enum Role {
@@ -35,18 +51,20 @@ enum Role {
   ADMIN
 }
 
-/// Who did what in the admin panel. Append-only.
+/// Who did what in the admin panel or through an API key. Append-only.
 model AuditLog {
-  id         String   @id @default(cuid())
-  actorId    String?  @db.Uuid
+  id            String   @id @default(cuid())
+  actorId       String?  @db.Uuid
+  integrationId String?
   /// e.g. "user.role.update"
-  action     String
-  targetType String
-  targetId   String?
-  metadata   Json?
-  createdAt  DateTime @default(now())
+  action        String
+  targetType    String
+  targetId      String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
 
-  actor Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor       Profile?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([targetType, targetId])
@@ -63,6 +81,8 @@ model UserSettings {
 
 enum WorkspaceKind {
   PROJECT
+  /// A learner's code for one problem in one language.
+  PRACTICE
 }
 
 enum Visibility {
@@ -75,8 +95,8 @@ enum NodeType {
   FOLDER
 }
 
-/// A tree of files + a runtime config. Projects are workspaces of kind PROJECT;
-/// later modes (practice, labs) reuse the same model with a different kind.
+/// A tree of files + a runtime config. Projects are workspaces of kind PROJECT; a learner's code
+/// for a problem is a PRACTICE workspace, one per problem and language.
 model Workspace {
   id               String        @id @default(cuid())
   ownerId          String        @db.Uuid
@@ -84,9 +104,11 @@ model Workspace {
   name             String
   /// Language id from the shared registry (e.g. "python").
   language         String
-  /// Workspace-relative path of the file Piston runs first.
+  /// Workspace-relative path of the file the lab runs.
   entryPath        String
   visibility       Visibility    @default(PRIVATE)
+  /// PRACTICE only.
+  problemId        String?
   /// Lab-level limits. Merged with the owner's profile, most generous value per field wins.
   runtimeProfileId String?
   createdAt        DateTime      @default(now())
@@ -94,9 +116,11 @@ model Workspace {
 
   owner          Profile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  problem        Problem?        @relation(fields: [problemId], references: [id], onDelete: Cascade)
   nodes          FileNode[]
   labRuns        LabRun[]
 
+  @@unique([ownerId, problemId, language])
   @@index([ownerId, kind, updatedAt])
 }
 
@@ -129,8 +153,10 @@ enum RunOutcome {
   COMPILE_ERROR
   RUNTIME_ERROR
   TIMEOUT
+  SESSION_TIMEOUT
   MEMORY_LIMIT
   OUTPUT_LIMIT
+  STOPPED
   ERROR
 }
 
@@ -153,6 +179,26 @@ model LabRun {
   @@index([userId, finishedAt])
 }
 
+/// One row per day the user practised, in their own time zone. Streaks and the activity heatmap read this.
+model ActivityDay {
+  userId  String   @db.Uuid
+  day     DateTime @db.Date
+  /// Runs that actually executed that day.
+  runs    Int      @default(0)
+  /// Puzzles and drills solved for the first time that day.
+  puzzles Int      @default(0)
+  drills  Int      @default(0)
+  /// Lessons completed for the first time that day.
+  lessons Int      @default(0)
+  /// Leaderboard points earned that day (`shared/src/leaderboard.ts`).
+  points  Int      @default(0)
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
+}
+
 enum RunPool {
   standard
   heavy
@@ -163,7 +209,10 @@ model RuntimeProfile {
   id                  String   @id @default(cuid())
   key                 String   @unique
   name                String
+  /// CPU time of the program.
   runTimeoutMs        Int
+  /// Wall-clock time of the program, including waiting for input.
+  sessionTimeoutMs    Int      @default(60000)
   compileTimeoutMs    Int
   memoryMb            Int
   runsPerMinute       Int
@@ -178,4 +227,308 @@ model RuntimeProfile {
 
   users      Profile[]
   workspaces Workspace[]
+}
+
+/// An API key for automation (n8n, Claude, scripts) that authors content through /api/content.
+model Integration {
+  id          String    @id @default(cuid())
+  name        String
+  /// The start of the key, e.g. "cfk_3f9a1c2b", to recognise it in the UI and logs.
+  keyPrefix   String
+  /// sha256 of the full key. The key itself is shown once, at creation.
+  keyHash     String    @unique
+  /// Granted permissions, a subset of the shared INTEGRATION_SCOPES.
+  scopes      String[]
+  createdById String?   @db.Uuid
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  createdBy Profile?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  auditLogs AuditLog[]
+  problems  Problem[]
+  courses   Course[]
+  lessons   Lesson[]
+  revisions ContentRevision[]
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentSource {
+  MANUAL
+  INTEGRATION
+}
+
+enum ProblemKind {
+  PUZZLE
+  DRILL
+  /// The graded task at the end of a lesson. Never listed in practice.
+  EXERCISE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+/// How a program's output is compared with the expected output.
+enum OutputCompare {
+  /// Line by line, ignoring trailing spaces and trailing blank lines.
+  EXACT
+  /// Whitespace-separated tokens.
+  TOKENS
+  /// SQL result rows, in order.
+  ROWS_ORDERED
+  /// SQL result rows, in any order.
+  ROWS_UNORDERED
+}
+
+/// Whether the reference solutions pass every test. Publishing needs PASSED.
+enum ValidationStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+/// A puzzle, drill or lesson exercise. Learners only ever see it PUBLISHED and not deleted.
+model Problem {
+  id               String           @id @default(cuid())
+  slug             String           @unique
+  kind             ProblemKind
+  title            String
+  /// Markdown, rendered without raw HTML.
+  statement        String
+  difficulty       Difficulty
+  tags             String[]
+  hints            String[]
+  compare          OutputCompare    @default(EXACT)
+  /// CPU time per test. Null = the lab default.
+  timeLimitMs      Int?
+  memoryMb         Int?
+  /// SQL problems: schema and seed data, run before each test.
+  setupSql         String?
+  /// Goes up when anything that decides a verdict changes. Submissions record it.
+  version          Int              @default(1)
+  validation       ValidationStatus @default(PENDING)
+  validationReport Json?
+  status           ContentStatus    @default(DRAFT)
+  source           ContentSource
+  createdById      String?          @db.Uuid
+  integrationId    String?
+  reviewedById     String?          @db.Uuid
+  reviewedAt       DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  createdBy   Profile?          @relation("ProblemCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?          @relation("ProblemReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration?      @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  languages   ProblemLanguage[]
+  tests       ProblemTest[]
+  workspaces  Workspace[]
+  submissions Submission[]
+  progress    ProblemProgress[]
+  /// Set when this is a lesson's exercise.
+  lesson      Lesson?
+
+  @@index([status, kind, updatedAt])
+}
+
+model ProblemLanguage {
+  problemId     String
+  language      String
+  entryPath     String
+  /// [{ path, content }] given to the learner.
+  starterFiles  Json
+  /// [{ path, content }] of the reference solution. Never leaves the content API.
+  solutionFiles Json
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([problemId, language])
+}
+
+model ProblemTest {
+  id          String  @id @default(cuid())
+  problemId   String
+  position    Int
+  input       String
+  /// Null until validation fills it from the reference solution.
+  expected    String?
+  /// Samples are shown with the statement; the rest stay hidden.
+  isSample    Boolean @default(false)
+  explanation String?
+
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([problemId, position])
+}
+
+/// A snapshot of a piece of content after every change, so any edit, status change or delete
+/// can be looked back on and undone.
+model ContentRevision {
+  id            String   @id @default(cuid())
+  /// e.g. "problem"
+  entityType    String
+  entityId      String
+  /// e.g. "create", "update", "status", "delete", "restore", "revert"
+  action        String
+  /// The content's input form at that point, plus its status.
+  snapshot      Json
+  actorId       String?  @db.Uuid
+  integrationId String?
+  createdAt     DateTime @default(now())
+
+  actor       Profile?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+}
+
+enum Verdict {
+  ACCEPTED
+  WRONG_ANSWER
+  TIME_LIMIT
+  MEMORY_LIMIT
+  RUNTIME_ERROR
+  COMPILE_ERROR
+  OUTPUT_LIMIT
+  ERROR
+}
+
+/// A learner's code submitted against every test of a problem. Saved when submitted; the
+/// verdict arrives when the lab has run it. The id is the lab run's id.
+model Submission {
+  id             String   @id @db.Uuid
+  userId         String   @db.Uuid
+  problemId      String
+  /// The problem's version it was graded against.
+  problemVersion Int
+  language       String
+  /// [{ path, content }]
+  files          Json
+  /// Null while it is being judged.
+  verdict        Verdict?
+  passed         Int      @default(0)
+  total          Int
+  timeMs         Int?
+  memoryBytes    BigInt?
+  /// The grading result as the learner sees it (hidden tests stay hidden).
+  result         Json?
+  createdAt      DateTime @default(now())
+
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId, createdAt])
+  @@index([problemId, createdAt])
+}
+
+enum ProgressStatus {
+  ATTEMPTED
+  SOLVED
+}
+
+/// Where a learner stands on a problem. Once solved, it stays solved.
+model ProblemProgress {
+  userId          String         @db.Uuid
+  problemId       String
+  status          ProgressStatus
+  attempts        Int            @default(0)
+  solvedAt        DateTime?
+  /// Which attempt solved it; `attempts` keeps counting submissions made after.
+  solvedOnAttempt Int?
+  updatedAt       DateTime       @updatedAt
+
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@id([userId, problemId])
+  @@index([problemId, status])
+}
+
+/// A course: lessons in order, grouped into sections. Learners see it only PUBLISHED and not deleted.
+model Course {
+  id            String        @id @default(cuid())
+  slug          String        @unique
+  title         String
+  /// One or two sentences for the catalog.
+  summary       String
+  /// Markdown, shown on the course page.
+  description   String
+  /// The language its lessons and exercises use.
+  language      String
+  level         Difficulty
+  status        ContentStatus @default(DRAFT)
+  source        ContentSource
+  createdById   String?       @db.Uuid
+  integrationId String?
+  reviewedById  String?       @db.Uuid
+  reviewedAt    DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  createdBy   Profile?     @relation("CourseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?     @relation("CourseReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  lessons     Lesson[]
+
+  @@index([status, createdAt])
+}
+
+/// A lesson within a course. Learners see it only when it and its course are PUBLISHED.
+model Lesson {
+  id               String        @id @default(cuid())
+  courseId         String
+  slug             String
+  /// Order within the course.
+  position         Int
+  /// The section (chapter) it belongs to; consecutive lessons with the same section are grouped.
+  section          String
+  title            String
+  /// Markdown.
+  body             String
+  estimatedMinutes Int
+  /// What the editor beside the lesson starts with, when the lesson has no exercise.
+  code             String?
+  /// A problem of kind EXERCISE. Solving it completes the lesson.
+  exerciseId       String?       @unique
+  status           ContentStatus @default(DRAFT)
+  source           ContentSource
+  createdById      String?       @db.Uuid
+  integrationId    String?
+  reviewedById     String?       @db.Uuid
+  reviewedAt       DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  exercise    Problem?         @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  createdBy   Profile?         @relation("LessonCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy  Profile?         @relation("LessonReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  integration Integration?     @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  progress    LessonProgress[]
+
+  @@unique([courseId, slug])
+  @@index([courseId, position])
+}
+
+model LessonProgress {
+  userId      String   @db.Uuid
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
 }

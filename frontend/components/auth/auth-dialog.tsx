@@ -1,15 +1,11 @@
 "use client";
 
-import {
-  UsernameSchema,
-  suggestUsername,
-  type PublicUser,
-  type UsernameAvailability,
-} from "@codefrnd/shared";
+import { suggestUsername, type PublicUser } from "@codefrnd/shared";
 import { ArrowLeftIcon, GithubLogoIcon } from "@phosphor-icons/react";
 import type { User } from "@supabase/supabase-js";
 import { useEffect, useState, type FormEvent } from "react";
 import type { AuthStatus } from "@/components/auth/auth-provider";
+import { UsernameField, useUsernameCheck } from "@/components/auth/username-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -276,11 +272,6 @@ function metadataString(user: User, key: string): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-type Availability =
-  | { state: "idle" }
-  | { state: "checking"; username: string }
-  | { state: "done"; result: UsernameAvailability };
-
 function ProfileStep({
   user,
   onCreated,
@@ -294,43 +285,20 @@ function ProfileStep({
   const [displayName, setDisplayName] = useState(
     () => metadataString(user, "full_name") ?? metadataString(user, "name") ?? "",
   );
-  const [availability, setAvailability] = useState<Availability>({ state: "idle" });
+  const check = useUsernameCheck(username);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const parsed = UsernameSchema.safeParse(username);
-  const normalized = parsed.success ? parsed.data : null;
-  const localError = username && !parsed.success ? parsed.error.issues[0]?.message : null;
-
-  // Debounced server-side availability check for valid names.
-  useEffect(() => {
-    if (!normalized) return;
-    const timer = setTimeout(() => {
-      setAvailability({ state: "checking", username: normalized });
-      apiFetch<UsernameAvailability>(`/usernames/${encodeURIComponent(normalized)}`)
-        .then((result) => setAvailability({ state: "done", result }))
-        .catch(() => setAvailability({ state: "idle" }));
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [normalized]);
-
-  const result =
-    availability.state === "done" && availability.result.username === normalized
-      ? availability.result
-      : null;
-  const checking = availability.state === "checking" && availability.username === normalized;
-  const usernameError = error ?? localError ?? (result && !result.available ? result.reason : null);
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!normalized) return;
+    if (!check.normalized) return;
     setSubmitting(true);
     setError(null);
     try {
       const profile = await apiFetch<PublicUser>("/me/profile", {
         method: "POST",
         body: JSON.stringify({
-          username: normalized,
+          username: check.normalized,
           ...(displayName.trim() && { displayName: displayName.trim() }),
         }),
       });
@@ -351,35 +319,16 @@ function ProfileStep({
       </DialogHeader>
 
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
-        <Field data-invalid={usernameError ? true : undefined}>
-          <FieldLabel htmlFor="auth-username">Username</FieldLabel>
-          <Input
-            id="auth-username"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-            required
-            value={username}
-            onChange={(e) => {
-              setUsername(e.target.value);
-              setError(null);
-            }}
-            aria-invalid={usernameError ? true : undefined}
-          />
-          {usernameError ? (
-            <FieldError>{usernameError}</FieldError>
-          ) : (
-            <FieldDescription className="flex items-center gap-2">
-              {checking && <Spinner />}
-              {checking
-                ? "Checking…"
-                : result?.available
-                  ? `@${result.username} is available`
-                  : "Letters, numbers, - and _"}
-            </FieldDescription>
-          )}
-        </Field>
+        <UsernameField
+          id="auth-username"
+          autoFocus
+          check={check}
+          error={error}
+          onChange={(value) => {
+            setUsername(value);
+            setError(null);
+          }}
+        />
 
         <Field>
           <FieldLabel htmlFor="auth-display-name">
@@ -394,11 +343,7 @@ function ProfileStep({
           />
         </Field>
 
-        <Button
-          type="submit"
-          size="lg"
-          disabled={submitting || !normalized || result?.available === false}
-        >
+        <Button type="submit" size="lg" disabled={submitting || !check.normalized || check.taken}>
           {submitting && <Spinner />}
           Continue
         </Button>

@@ -1,9 +1,9 @@
 "use client";
 
-import { AppWindowIcon, SignOutIcon } from "@phosphor-icons/react";
+import { AppWindowIcon, CaretUpDownIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/auth/user-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,40 +14,70 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 
-export function UserMenu() {
+/**
+ * The account menu. In the site header it opens from an avatar; at the bottom of the app sidebar
+ * it is a full-width row with the name and handle.
+ */
+export function UserMenu({ placement = "header" }: { placement?: "header" | "sidebar" }) {
   const { profile, user, signOut } = useAuth();
   if (!profile) return null;
 
   const name = profile.displayName ?? profile.username;
-  const initials = name.slice(0, 2).toUpperCase();
+  const inSidebar = placement === "sidebar";
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account" />
-        }
-      >
-        <Avatar className="size-8">
-          {profile.avatarUrl && <AvatarImage src={profile.avatarUrl} alt="" />}
-          <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      {inSidebar ? (
+        <DropdownMenuTrigger
+          render={
+            <SidebarMenuButton
+              size="lg"
+              className="h-12 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-1!"
+            />
+          }
+        >
+          <UserAvatar profile={profile} />
+          <span className="grid min-w-0 flex-1 leading-tight">
+            <span className="truncate font-semibold">{name}</span>
+            <span className="truncate text-xs text-muted-foreground">@{profile.username}</span>
+          </span>
+          <CaretUpDownIcon className="ml-auto text-muted-foreground" />
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger
+          render={
+            <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account" />
+          }
+        >
+          <UserAvatar profile={profile} />
+        </DropdownMenuTrigger>
+      )}
+      <DropdownMenuContent side={inSidebar ? "right" : "bottom"} align="end" className="w-60">
         <DropdownMenuGroup>
+          {/* The sidebar trigger already shows the name. */}
           <DropdownMenuLabel className="flex flex-col gap-0.5">
-            <span className="truncate text-sm font-semibold text-foreground">{name}</span>
-            <span className="truncate">@{profile.username}</span>
+            {!inSidebar && <span className="truncate text-sm text-foreground">{name}</span>}
+            <span className="truncate text-sm font-semibold text-foreground">
+              @{profile.username}
+            </span>
             {user?.email && <span className="truncate">{user.email}</span>}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/app" />}>
-          <AppWindowIcon />
-          Open CodeFrnd
+        {!inSidebar && (
+          <DropdownMenuItem render={<Link href="/app" />}>
+            <AppWindowIcon />
+            Open CodeFrnd
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem render={<Link href="/app/profile" />}>
+          <UserCircleIcon />
+          Profile
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void signOut()}>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={() => void signOut()}>
           <SignOutIcon />
           Sign out
         </DropdownMenuItem>

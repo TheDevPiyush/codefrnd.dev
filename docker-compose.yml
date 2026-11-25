@@ -1,7 +1,7 @@
 name: codefrnd
 
 # Local infrastructure. The database is Supabase (see backend/.env).
-# Host ports are bound to 127.0.0.1: neither Redis nor Piston has auth and must never be exposed.
+# Redis has no auth: its host port is bound to 127.0.0.1 and must never be exposed.
 services:
   redis:
     image: redis:7.4-alpine
@@ -17,37 +17,36 @@ services:
       timeout: 3s
       retries: 10
 
-  piston:
-    image: ghcr.io/engineer-man/piston:latest
+  # Lab worker: takes runs off the queue and executes them in isolate sandboxes (lab/Dockerfile).
+  # The repo is mounted so code changes reload, like `bun --watch` elsewhere; production runs the
+  # image as built.
+  lab:
+    build:
+      context: .
+      dockerfile: lab/Dockerfile
+    image: codefrnd-lab
     restart: unless-stopped
-    # isolate (Piston's sandbox) needs cgroup access.
+    # isolate creates a cgroup and namespaces for every box.
     privileged: true
-    # Hard ceiling for every run. Per-user/per-lab limits are sent with each request and must not
-    # exceed these (Piston rejects anything higher): keep in sync with LAB_LIMIT_CEILING in
-    # shared/src/lab.ts.
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: lab/.env
+        required: false
     environment:
-      PISTON_OUTPUT_MAX_SIZE: 65536
-      PISTON_RUN_TIMEOUT: 15000
-      PISTON_RUN_CPU_TIME: 15000
-      PISTON_COMPILE_TIMEOUT: 30000
-      PISTON_COMPILE_CPU_TIME: 30000
-      PISTON_RUN_MEMORY_LIMIT: 1073741824
-      PISTON_COMPILE_MEMORY_LIMIT: 1073741824
-      PISTON_MAX_PROCESS_COUNT: 32
-      PISTON_MAX_FILE_SIZE: 4000000
-      PISTON_MAX_CONCURRENT_JOBS: 16
-    # Last line of defence for the machine: if user code ever escapes the per-run caps, Piston is
-    # the one that gets killed and restarted, not the VM. Size these to the VM.
-    mem_limit: ${PISTON_MEM_LIMIT:-4g}
-    cpus: ${PISTON_CPUS:-2}
-    pids_limit: 1024
-    ports:
-      - "127.0.0.1:${PISTON_PORT:-2000}:2000"
+      NODE_ENV: development
+      REDIS_URL: redis://redis:6379
+    command: ["bun", "--watch", "lab/src/worker.ts"]
     volumes:
-      - piston-packages:/piston/packages
+      - .:/app:ro
     tmpfs:
-      - /tmp:exec
+      - /var/local/lib/isolate:exec,size=1g
+    # Last line of defence for the machine: every run is already capped by its runtime profile
+    # (LAB_LIMIT_CEILING at most). Size these to the VM.
+    mem_limit: ${LAB_MEM_LIMIT:-4g}
+    cpus: ${LAB_CPUS:-2}
+    pids_limit: 1024
 
 volumes:
   redis-data:
-  piston-packages:
