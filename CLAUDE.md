@@ -2,7 +2,7 @@
 
 Bun monorepo: `frontend` (Next.js 16), `backend` (Express 5 API, Prisma → Supabase Postgres),
 `lab` (code-execution workers), `shared` (types, zod schemas, language registry).
-Frontend conventions: `frontend/CLAUDE.md`.
+Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans/`.
 
 ## Code style
 

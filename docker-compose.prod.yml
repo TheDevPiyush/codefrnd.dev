@@ -1,0 +1,83 @@
+name: codefrnd
+
+# One server running the API, Redis and the lab, deployed by .github/workflows/deploy.yml, which
+# also writes the .env next to this file from GitHub secrets and variables. The frontend is on
+# Vercel and the database on Supabase. Only Caddy publishes ports; Redis has no auth and is
+# reachable inside this network only.
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: codefrnd-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?}
+      SUPABASE_URL: ${SUPABASE_URL:?}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:?}
+      REDIS_URL: redis://redis:6379
+      TRUST_PROXY: 1
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  lab:
+    build:
+      context: .
+      dockerfile: lab/Dockerfile
+    image: codefrnd-lab
+    restart: unless-stopped
+    # isolate creates a cgroup and namespaces for every box.
+    privileged: true
+    # On deploy, runs in progress get this long to finish before the worker is killed.
+    stop_grace_period: 90s
+    environment:
+      NODE_ENV: production
+      REDIS_URL: redis://redis:6379
+      LAB_CONCURRENCY: ${LAB_CONCURRENCY:-4}
+      # One machine serves every pool; list "heavy" only on machines sized for it once there are more.
+      LAB_POOLS: ${LAB_POOLS:-standard,heavy}
+    depends_on:
+      redis:
+        condition: service_healthy
+    tmpfs:
+      - /var/local/lib/isolate:exec,size=2g
+    # Sized for a 2-core, 12 GB VM, leaving room for the API, Redis, Caddy and image builds.
+    mem_limit: ${LAB_MEM_LIMIT:-6g}
+    cpus: ${LAB_CPUS:-1.5}
+    pids_limit: 2048
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:

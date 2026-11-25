@@ -156,9 +156,33 @@ Sign-in is **email code / magic link** and **GitHub**, in a modal; new users the
 
 ## Going live on codefrnd.dev
 
+**Server (API + Redis + lab), `docker-compose.prod.yml`.** One Linux VM, x86 or ARM (e.g. an
+Oracle Ampere A1). Use Ubuntu 24.04: the lab needs cgroup v2 and 4K memory pages, and Oracle
+Linux on ARM ships 64K pages.
+
+The server holds no configuration of its own: `.github/workflows/deploy.yml` writes its `.env` from
+the repo's `production` environment on every deploy.
+
+1. Install Docker and add the deploy user to the `docker` group. Open ports 80 and 443 (on Oracle:
+   the VCN security list _and_ the VM's iptables), and point a DNS `A` record such as
+   `api.codefrnd.dev` at the VM.
+2. Make an SSH key pair for the deploy user (public key in its `~/.ssh/authorized_keys`).
+3. In GitHub → Settings → Environments, create `production` with the secrets and variables listed
+   at the top of the workflow. `DEPLOY_KNOWN_HOSTS` is `ssh-keyscan <vm-ip>`, so a deploy can only
+   ever reach this VM. `DIRECT_URL` must be the session pooler: GitHub's runners have no IPv6.
+4. Push to `main`, or run the Deploy workflow by hand.
+
+Each deploy (every push to `main` that touches the server) runs typecheck and lint, applies
+migrations, copies the code to `~/codefrnd` over SSH, writes `.env` and runs
+`docker compose -f docker-compose.prod.yml up -d --build` there. Images build natively on the VM,
+Caddy gets the HTTPS certificate, and the deploy passes once `/api/health` shows the lab worker
+online. To change a setting, edit it in GitHub and re-run the workflow.
+
+**Frontend on Vercel, auth on Supabase:**
+
 - Frontend env: `NEXT_PUBLIC_SITE_URL=https://codefrnd.dev` (also the default), `NEXT_PUBLIC_API_URL`
   = the deployed API origin.
-- Backend env: add `https://codefrnd.dev` to `CORS_ORIGINS`.
+- Backend: the `CORS_ORIGINS` variable in the `production` environment includes `https://codefrnd.dev`.
 - Supabase → Authentication → URL Configuration: Site URL `https://codefrnd.dev`, Redirect URLs
   `https://codefrnd.dev/**` (keep the localhost entry for development).
 - Register the site in Google Search Console and Bing Webmaster Tools and submit

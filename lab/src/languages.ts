@@ -23,8 +23,18 @@ export const TOOLCHAINS: Record<LanguageId, Toolchain> = {
   python: { run: (job) => ["python3", "-u", job.entryPath] },
   javascript: { run: (job) => ["bun", "run", job.entryPath] },
   typescript: { run: (job) => ["bun", "run", job.entryPath] },
+  // char is unsigned on ARM; -fsigned-char keeps x86 behaviour, so `(c = getchar()) != EOF` ends.
   c: {
-    compile: (job) => ["gcc", "-O2", "-std=c17", "-o", "program", ...sources(job, ["c"]), "-lm"],
+    compile: (job) => [
+      "gcc",
+      "-O2",
+      "-std=c17",
+      "-fsigned-char",
+      "-o",
+      "program",
+      ...sources(job, ["c"]),
+      "-lm",
+    ],
     run: () => ["./program"],
   },
   cpp: {
@@ -32,6 +42,7 @@ export const TOOLCHAINS: Record<LanguageId, Toolchain> = {
       "g++",
       "-O2",
       "-std=c++20",
+      "-fsigned-char",
       "-o",
       "program",
       ...sources(job, ["cpp", "cc", "cxx"]),
