@@ -167,6 +167,24 @@
   html {
     @apply scroll-pt-20 font-sans motion-safe:scroll-smooth;
   }
+  /* Thin scrollbars everywhere; browsers without scrollbar-width (older Safari) get WebKit's. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
+  }
+  @supports not (scrollbar-width: thin) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background: color-mix(in oklch, var(--muted-foreground) 45%, transparent);
+    }
+  }
   /* Tailwind 4 gives buttons the default cursor. Menu and select items set theirs in components/ui. */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
