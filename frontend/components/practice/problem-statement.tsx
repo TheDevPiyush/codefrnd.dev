@@ -38,12 +38,12 @@ export function ProblemStatement({ problem }: { problem: ProblemView }) {
         {problem.samples.map((sample, i) => (
           <div
             key={i}
-            className="space-y-3 rounded-2xl border bg-muted/50 p-4 [&_pre]:bg-background"
+            className="space-y-3 rounded-2xl border bg-muted/50 p-4 [&_[data-slot=output]]:bg-background"
           >
             <p className="text-sm font-medium">Example {i + 1}</p>
             <div className="grid items-start gap-3 sm:grid-cols-2">
               <OutputBlock label="Input" text={sample.input} />
-              <OutputBlock label="Output" text={sample.expected} />
+              <OutputBlock label="Output" text={sample.expected} compare={problem.compare} />
             </div>
             {sample.explanation && (
               <p className="text-sm text-muted-foreground">{sample.explanation}</p>

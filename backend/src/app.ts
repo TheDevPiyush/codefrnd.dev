@@ -7,7 +7,7 @@ import { logger } from "./lib/logger";
 import { optionalAuth } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/error";
 import { rateLimit } from "./middleware/rate-limit";
-import { activityRouter } from "./modules/activity/activity.routes";
+import { activityRouter, leaderboardRouter } from "./modules/activity/activity.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { contentRouter } from "./modules/content/content.routes";
 import { healthRouter } from "./modules/health/health.routes";
@@ -38,6 +38,7 @@ export function createApp() {
   api.use("/usernames", usernamesRouter);
   api.use("/projects", projectsRouter);
   api.use("/activity", activityRouter);
+  api.use("/leaderboard", leaderboardRouter);
   api.use("/lab", labRouter);
   api.use("/problems", practiceRouter);
   api.use("/courses", learnRouter);

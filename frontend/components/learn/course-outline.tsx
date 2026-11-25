@@ -52,7 +52,7 @@ export function CourseOutline({ slug }: { slug: string }) {
 function OutlineBody({ course }: { course: Outline }) {
   const started = course.completedCount > 0;
   const lessons = course.sections.flatMap((s) => s.lessons);
-  const next = lessons.find((l) => l.slug === course.nextLesson);
+  const next = course.nextLesson;
   const numbers = new Map(lessons.map((lesson, i) => [lesson.slug, i + 1]));
 
   return (
@@ -111,7 +111,7 @@ function OutlineBody({ course }: { course: Outline }) {
               </div>
               <ol className="divide-y overflow-hidden rounded-2xl border">
                 {section.lessons.map((lesson) => {
-                  const isNext = lesson.slug === course.nextLesson;
+                  const isNext = lesson.slug === next?.slug;
                   return (
                     <li key={lesson.slug}>
                       <Link

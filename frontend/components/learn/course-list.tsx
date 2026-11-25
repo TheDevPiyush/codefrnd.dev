@@ -105,7 +105,9 @@ function CourseCard({ course, index }: { course: CourseSummary; index: number })
           className="relative z-10 w-full"
           nativeButton={false}
           render={
-            <Link href={course.nextLesson ? lessonHref(course.slug, course.nextLesson) : href} />
+            <Link
+              href={course.nextLesson ? lessonHref(course.slug, course.nextLesson.slug) : href}
+            />
           }
         >
           {done ? "Review the course" : started ? "Continue" : "Start the course"}

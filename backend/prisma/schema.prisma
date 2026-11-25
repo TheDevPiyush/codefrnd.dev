@@ -11,18 +11,20 @@ datasource db {
 /// (auth.users); a trigger in the init migration deletes the profile when the auth user is deleted.
 model Profile {
   /// Same UUID as auth.users.id.
-  id               String   @id @db.Uuid
+  id                String   @id @db.Uuid
   /// Always stored lowercase, so uniqueness is case-insensitive. Validated by UsernameSchema.
-  username         String   @unique
-  displayName      String?
-  avatarUrl        String?
-  role             Role     @default(USER)
+  username          String   @unique
+  displayName       String?
+  avatarUrl         String?
+  role              Role     @default(USER)
   /// Per-user lab limits override (admin-assigned; plans will set it later). Null = default profile.
-  runtimeProfileId String?
+  runtimeProfileId  String?
   /// IANA name reported by the browser (e.g. "Asia/Kolkata"). Decides where the user's days begin.
-  timeZone         String   @default("UTC")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  timeZone          String   @default("UTC")
+  /// Off: left out of the leaderboard everyone sees.
+  showOnLeaderboard Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   runtimeProfile   RuntimeProfile?   @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
   settings         UserSettings?
@@ -188,10 +190,13 @@ model ActivityDay {
   drills  Int      @default(0)
   /// Lessons completed for the first time that day.
   lessons Int      @default(0)
+  /// Leaderboard points earned that day (`shared/src/leaderboard.ts`).
+  points  Int      @default(0)
 
   user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+  @@index([day])
 }
 
 enum RunPool {

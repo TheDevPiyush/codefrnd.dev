@@ -12,6 +12,7 @@ import { cached, invalidate } from "../../lib/cache";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import type { AuthContext } from "../../lib/supabase";
+import { dropLeaderboards } from "../activity/leaderboard.service";
 
 export type SessionProfile = PublicUser & { role: Role; timeZone: string };
 
@@ -93,12 +94,16 @@ export async function updateProfile(
         ...(input.username !== undefined && { username: input.username }),
         ...(input.displayName !== undefined && { displayName: input.displayName }),
         ...(input.timeZone !== undefined && { timeZone: input.timeZone }),
+        ...(input.showOnLeaderboard !== undefined && {
+          showOnLeaderboard: input.showOnLeaderboard,
+        }),
       },
       select: sessionProfileSelect,
     })
     .catch(rethrowUsernameTaken);
 
   await invalidate(profileCacheKey(userId));
+  if (input.showOnLeaderboard !== undefined) await dropLeaderboards();
   const { role, timeZone, ...publicProfile } = profile;
   return publicProfile;
 }

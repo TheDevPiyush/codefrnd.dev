@@ -8,6 +8,25 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 /** How output is compared: line by line, by tokens, or as SQL result rows. */
 export const OUTPUT_COMPARES = ["exact", "tokens", "rows_ordered", "rows_unordered"] as const;
 export type OutputCompare = (typeof OUTPUT_COMPARES)[number];
+/**
+ * Rows printed by `sqlite3 -json`: one JSON array per statement that returned rows, one after
+ * another. Null when the text isn't that.
+ */
+export function parseSqlRows(text: string): Record<string, unknown>[] | null {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  try {
+    const sets: unknown = JSON.parse(`[${trimmed.replace(/\]\s*\[/g, "],[")}]`);
+    if (!Array.isArray(sets)) return null;
+    const rows: unknown[] = sets.flat();
+    return rows.every((row) => typeof row === "object" && row !== null && !Array.isArray(row))
+      ? (rows as Record<string, unknown>[])
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** CPU time per test when a problem doesn't set its own. */
 export const DEFAULT_TEST_TIME_LIMIT_MS = 2000;
 
@@ -44,6 +63,7 @@ export interface ProblemView {
     starterFiles: { path: string; content: string }[];
   }[];
   samples: SampleTest[];
+  compare: OutputCompare;
   /** Samples included. */
   testCount: number;
   timeLimitMs: number;

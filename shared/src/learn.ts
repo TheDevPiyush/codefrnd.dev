@@ -12,7 +12,9 @@ export interface CourseSummary {
   completedCount: number;
   estimatedMinutes: number;
   /** The first lesson not completed yet, or null when the course is done. */
-  nextLesson: string | null;
+  nextLesson: { slug: string; title: string } | null;
+  /** When the learner last completed one of its lessons. */
+  lastStudiedAt: string | null;
 }
 
 export interface LessonOutlineItem {

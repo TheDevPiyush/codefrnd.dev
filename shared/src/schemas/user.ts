@@ -84,6 +84,7 @@ export const UpdateProfileSchema = z.object({
   username: UsernameSchema.optional(),
   displayName: DisplayNameSchema.nullable().optional(),
   timeZone: TimeZoneSchema.optional(),
+  showOnLeaderboard: z.boolean().optional(),
 });
 export type UpdateProfileInput = z.input<typeof UpdateProfileSchema>;
 

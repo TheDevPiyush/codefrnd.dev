@@ -2,6 +2,7 @@ import {
   DEFAULT_TEST_TIME_LIMIT_MS,
   DIFFICULTIES,
   ErrorCode,
+  solvePoints,
   type LanguageId,
   type Page,
   type PracticeProblemsQuerySchema,
@@ -68,6 +69,7 @@ function loadView(slug: string): Promise<SharedView | null> {
           expected: test.expected ?? "",
           ...(test.explanation && { explanation: test.explanation }),
         })),
+      compare: lower(row.compare),
       testCount: row.tests.length,
       timeLimitMs: row.timeLimitMs ?? DEFAULT_TEST_TIME_LIMIT_MS,
     };
@@ -261,7 +263,7 @@ export async function recordSubmissionResult(
       memoryBytes: grading?.memoryBytes ?? null,
       result: grading ? { ...grading } : Prisma.DbNull,
     },
-    select: { problem: { select: { kind: true } } },
+    select: { problem: { select: { kind: true, difficulty: true } } },
   });
   // The lab failed, not the learner: it isn't an attempt.
   if (verdict === "error") return;
@@ -271,7 +273,7 @@ export async function recordSubmissionResult(
   const accepted = verdict === "accepted";
   const solvedNow = accepted && before?.status !== "SOLVED";
   const solvedAt = new Date(finishedAt);
-  await tx.problemProgress.upsert({
+  const { attempts } = await tx.problemProgress.upsert({
     where: key,
     create: {
       userId,
@@ -281,12 +283,14 @@ export async function recordSubmissionResult(
       solvedAt: accepted ? solvedAt : null,
     },
     update: { attempts: { increment: 1 }, ...(solvedNow && { status: "SOLVED", solvedAt }) },
+    select: { attempts: true },
   });
   if (!solvedNow) return;
   if (problem.kind === "EXERCISE") {
     await completeExerciseLesson(tx, userId, purpose.problemId, timeZone, solvedAt);
   } else {
-    await recordFirstCompletion(tx, userId, timeZone, lower(problem.kind), solvedAt);
+    const points = solvePoints(lower(problem.difficulty), attempts);
+    await recordFirstCompletion(tx, userId, timeZone, lower(problem.kind), solvedAt, points);
   }
 }
 

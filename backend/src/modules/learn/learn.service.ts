@@ -1,5 +1,6 @@
 import {
   ErrorCode,
+  LESSON_POINTS,
   type CourseOutline,
   type CourseSummary,
   type LanguageId,
@@ -33,15 +34,18 @@ const courseInclude = {
 } satisfies Prisma.CourseInclude;
 type CourseRow = Prisma.CourseGetPayload<{ include: typeof courseInclude }>;
 
+/** When the learner completed each of these lessons they have completed. */
 async function completedLessons(userId: string, lessonIds: string[]) {
   const rows = await prisma.lessonProgress.findMany({
     where: { userId, lessonId: { in: lessonIds } },
-    select: { lessonId: true },
+    select: { lessonId: true, completedAt: true },
   });
-  return new Set(rows.map((row) => row.lessonId));
+  return new Map(rows.map((row) => [row.lessonId, row.completedAt]));
 }
 
-function summarize(course: CourseRow, completed: Set<string>): CourseSummary {
+function summarize(course: CourseRow, completed: Map<string, Date>): CourseSummary {
+  const next = course.lessons.find((l) => !completed.has(l.id));
+  const studied = course.lessons.flatMap((l) => completed.get(l.id)?.getTime() ?? []);
   return {
     slug: course.slug,
     title: course.title,
@@ -51,7 +55,8 @@ function summarize(course: CourseRow, completed: Set<string>): CourseSummary {
     lessonCount: course.lessons.length,
     completedCount: course.lessons.filter((l) => completed.has(l.id)).length,
     estimatedMinutes: course.lessons.reduce((sum, l) => sum + l.estimatedMinutes, 0),
-    nextLesson: course.lessons.find((l) => !completed.has(l.id))?.slug ?? null,
+    nextLesson: next ? { slug: next.slug, title: next.title } : null,
+    lastStudiedAt: studied.length ? new Date(Math.max(...studied)).toISOString() : null,
   };
 }
 
@@ -149,7 +154,9 @@ async function markCompleted(
     data: { userId, lessonId, completedAt: at },
     skipDuplicates: true,
   });
-  if (count === 1) await recordFirstCompletion(tx, userId, timeZone, "lesson", at);
+  if (count === 1) {
+    await recordFirstCompletion(tx, userId, timeZone, "lesson", at, LESSON_POINTS);
+  }
 }
 
 /** A lesson without an exercise is completed by the learner saying so. */

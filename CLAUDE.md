@@ -50,3 +50,6 @@ Frontend conventions: `frontend/CLAUDE.md`.
   Every kind of practice is listed in `ACTIVITY_KINDS` (`shared/src/activity.ts`, weakest first);
   a new one (puzzles, drills, lessons) adds its count to `ActivityDay` and to `getActivity`, and
   the streak and heatmap pick it up.
+  The leaderboard is the same ledger: every first solve or lesson adds its points
+  (`shared/src/leaderboard.ts`) to `ActivityDay.points`, and the boards are sums over a period,
+  rebuilt from Postgres into Redis at most once a minute (`modules/activity/leaderboard.service.ts`).

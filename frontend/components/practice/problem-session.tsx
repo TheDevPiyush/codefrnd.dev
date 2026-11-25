@@ -298,6 +298,7 @@ export function ProblemOutput({
           <TestPanel
             key={session.gradingRun}
             samples={problem.samples}
+            compare={problem.compare}
             grading={session.grading}
             timeLimitMs={problem.timeLimitMs}
             solvedLabel={solvedLabel}

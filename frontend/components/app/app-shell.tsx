@@ -9,6 +9,7 @@ import {
   HouseIcon,
   KeyIcon,
   PuzzlePieceIcon,
+  TrophyIcon,
   UsersIcon,
   type Icon,
 } from "@phosphor-icons/react";
@@ -50,6 +51,7 @@ const MAIN_NAV: NavItem[] = [
   { href: "/app/learn", label: "Learn", icon: BookOpenTextIcon },
   { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
   { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
+  { href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon },
 ];
 
 const ADMIN_NAV: NavItem[] = [

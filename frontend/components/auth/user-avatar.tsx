@@ -3,7 +3,13 @@
 import type { PublicUser } from "@codefrnd/shared";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export function UserAvatar({ profile, className }: { profile: PublicUser; className?: string }) {
+export function UserAvatar({
+  profile,
+  className,
+}: {
+  profile: Omit<PublicUser, "id">;
+  className?: string;
+}) {
   const name = profile.displayName ?? profile.username;
   return (
     <Avatar className={className}>

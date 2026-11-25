@@ -3,6 +3,7 @@
 import type {
   GradingMode,
   GradingResult,
+  OutputCompare,
   SampleTest,
   TestOutcome,
   Verdict,
@@ -38,12 +39,14 @@ export type GradingState =
  */
 export function TestPanel({
   samples,
+  compare,
   grading,
   timeLimitMs,
   solvedLabel,
   solvedAction,
 }: {
   samples: SampleTest[];
+  compare: OutputCompare;
   grading: GradingState;
   timeLimitMs: number;
   /** e.g. "Puzzle solved", shown when a submission is accepted. */
@@ -58,6 +61,7 @@ export function TestPanel({
     return (
       <SubmissionResult
         grading={grading}
+        compare={compare}
         timeLimitMs={timeLimitMs}
         solvedLabel={solvedLabel}
         solvedAction={solvedAction}
@@ -68,6 +72,7 @@ export function TestPanel({
   return (
     <ExampleCases
       samples={samples}
+      compare={compare}
       grading={grading}
       onBack={submission ? () => setShowCases(false) : undefined}
     />
@@ -76,10 +81,12 @@ export function TestPanel({
 
 function ExampleCases({
   samples,
+  compare,
   grading,
   onBack,
 }: {
   samples: SampleTest[];
+  compare: OutputCompare;
   grading: GradingState;
   onBack?: () => void;
 }) {
@@ -165,6 +172,7 @@ function ExampleCases({
               label="Expected"
               text={sample.expected}
               compareTo={outcome?.actual}
+              compare={compare}
               tone="expected"
             />
             {outcome?.actual !== undefined && (
@@ -172,6 +180,7 @@ function ExampleCases({
                 label="Your output"
                 text={outcome.actual}
                 compareTo={sample.expected}
+                compare={compare}
                 tone="actual"
               />
             )}
@@ -184,12 +193,14 @@ function ExampleCases({
 
 function SubmissionResult({
   grading,
+  compare,
   timeLimitMs,
   solvedLabel,
   solvedAction,
   onShowCases,
 }: {
   grading: Exclude<GradingState, { phase: "idle" }>;
+  compare: OutputCompare;
   timeLimitMs: number;
   solvedLabel: string;
   solvedAction?: ReactNode;
@@ -239,7 +250,12 @@ function SubmissionResult({
         <SolvedCallout label={solvedLabel} action={solvedAction} />
       )}
       {result?.failed && (
-        <FailureDetail verdict={result.verdict} failed={result.failed} timeLimitMs={timeLimitMs} />
+        <FailureDetail
+          verdict={result.verdict}
+          failed={result.failed}
+          compare={compare}
+          timeLimitMs={timeLimitMs}
+        />
       )}
     </div>
   );
@@ -294,10 +310,12 @@ const HIDDEN_HELP: Partial<Record<Verdict, string>> = {
 function FailureDetail({
   verdict,
   failed,
+  compare,
   timeLimitMs,
 }: {
   verdict: Verdict;
   failed: NonNullable<GradingResult["failed"]>;
+  compare: OutputCompare;
   timeLimitMs: number;
 }) {
   if (verdict === "compile_error") return <CompileError message={failed.message ?? ""} />;
@@ -329,12 +347,14 @@ function FailureDetail({
               label="Expected"
               text={failed.expected}
               compareTo={failed.actual}
+              compare={compare}
               tone="expected"
             />
             <OutputBlock
               label="Your output"
               text={failed.actual ?? ""}
               compareTo={failed.expected}
+              compare={compare}
               tone="actual"
             />
           </div>

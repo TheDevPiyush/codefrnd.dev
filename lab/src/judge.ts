@@ -1,4 +1,4 @@
-import type { OutputCompare } from "@codefrnd/shared";
+import { parseSqlRows, type OutputCompare } from "@codefrnd/shared";
 
 const lines = (text: string) =>
   text
@@ -10,23 +10,9 @@ const lines = (text: string) =>
 
 const tokens = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
 
-/**
- * Rows from `sqlite3 -json`: one array per statement that returned rows, printed one after
- * another. Rows compare by their values in column order, so column aliases don't matter.
- */
-function rows(text: string): string[] | null {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  try {
-    const sets = JSON.parse(`[${trimmed.replace(/\]\s*\[/g, "],[")}]`) as Record<
-      string,
-      unknown
-    >[][];
-    return sets.flat().map((row) => JSON.stringify(Object.values(row)));
-  } catch {
-    return null;
-  }
-}
+/** Rows compare by their values in column order, so column aliases don't matter. */
+const rows = (text: string) =>
+  parseSqlRows(text)?.map((row) => JSON.stringify(Object.values(row))) ?? null;
 
 /** Whether a program's output is a correct answer, under the problem's comparison mode. */
 export function outputsMatch(actual: string, expected: string, compare: OutputCompare): boolean {

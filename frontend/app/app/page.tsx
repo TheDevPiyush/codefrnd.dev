@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ActivityHeatmap } from "@/components/activity/activity-heatmap";
 import { StreakCard } from "@/components/activity/streak-card";
 import { useAuth } from "@/components/auth/auth-provider";
+import { ContinueLearning } from "@/components/learn/continue-learning";
 import { RecentProjects } from "@/components/projects/recent-projects";
 import { Skeleton } from "@/components/ui/skeleton";
 import { activityQuery } from "@/lib/queries";
@@ -24,6 +25,8 @@ export default function AppHomePage() {
         </h1>
         <p className="text-muted-foreground">Pick up where you left off.</p>
       </header>
+
+      <ContinueLearning />
 
       <section aria-labelledby="home-projects" className="space-y-4">
         <h2 id="home-projects" className="font-heading text-xl font-semibold">

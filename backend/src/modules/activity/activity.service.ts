@@ -23,20 +23,21 @@ const dateToDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const FIRST_COMPLETION_COLUMNS = { puzzle: "puzzles", drill: "drills", lesson: "lessons" } as const;
 
-/** The first time a learner solves a puzzle or a drill, or completes a lesson. */
+/** The first time a learner solves a puzzle or a drill, or completes a lesson, with its points. */
 export async function recordFirstCompletion(
   db: Prisma.TransactionClient,
   userId: string,
   timeZone: string,
   kind: keyof typeof FIRST_COMPLETION_COLUMNS,
   at: Date,
+  points: number,
 ) {
   const day = dayToDate(localDay(at, timeZone));
   const column = FIRST_COMPLETION_COLUMNS[kind];
   await db.activityDay.upsert({
     where: { userId_day: { userId, day } },
-    create: { userId, day, [column]: 1 },
-    update: { [column]: { increment: 1 } },
+    create: { userId, day, [column]: 1, points },
+    update: { [column]: { increment: 1 }, points: { increment: points } },
   });
 }
 

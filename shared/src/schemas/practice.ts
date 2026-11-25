@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LAB_LIMITS } from "../lab";
 import { LANGUAGE_IDS } from "../languages";
+import { LEADERBOARD_PERIODS } from "../leaderboard";
 import { DIFFICULTIES } from "../practice";
 import { FilePathSchema } from "./common";
 
@@ -23,3 +24,7 @@ export const SubmitCodeSchema = z.object({
 });
 
 export const StartDraftSchema = z.object({ language: z.enum(LANGUAGE_IDS) });
+
+export const LeaderboardQuerySchema = z.object({
+  period: z.enum(LEADERBOARD_PERIODS).default("week"),
+});

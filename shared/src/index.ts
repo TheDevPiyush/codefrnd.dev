@@ -2,6 +2,7 @@ export * from "./activity";
 export * from "./lab";
 export * from "./learn";
 export * from "./languages";
+export * from "./leaderboard";
 export * from "./paths";
 export * from "./permissions";
 export * from "./practice";
