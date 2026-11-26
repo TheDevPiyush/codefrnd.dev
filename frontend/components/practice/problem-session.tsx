@@ -312,6 +312,7 @@ export function ProblemOutput({
           title={tabs}
           status={lab.status}
           onInput={lab.sendInput}
+          onEndInput={lab.endInput}
           onInterrupt={lab.stop}
           onRun={session.run}
         />

@@ -20,7 +20,7 @@ export const site = {
     "C++ online compiler",
     "no installation coding",
   ],
-  supportEmail: "support@thedevpiyush.com",
+  supportEmail: "support@codefrnd.dev",
   locale: "en_US",
 } as const;
 

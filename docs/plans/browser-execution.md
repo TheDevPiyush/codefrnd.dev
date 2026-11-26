@@ -1,6 +1,6 @@
 # Browser execution: ungraded runs in the browser, Submit on the lab
 
-> Status: planned, not started (2026-11-25). Decisions behind it: Web is for Projects only (HTML/CSS/JS and React, npm packages allowed); graded results only ever come from the server lab.
+> Status: step 1 done (2026-11-26): Python runs in the browser, Ctrl+D on both runners, the streak endpoint. Steps 2–4 not started. Decisions behind it: Web is for Projects only (HTML/CSS/JS and React, npm packages allowed); graded results only ever come from the server lab.
 
 ## Context
 

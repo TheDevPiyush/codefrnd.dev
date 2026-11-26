@@ -360,6 +360,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
                 ref={terminal}
                 status={lab.status}
                 onInput={lab.sendInput}
+                onEndInput={lab.endInput}
                 onInterrupt={lab.stop}
                 onRun={run}
               />

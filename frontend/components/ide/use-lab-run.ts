@@ -3,23 +3,21 @@
 import type { RunRequest } from "@codefrnd/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { toast } from "sonner";
 import { outcomeNotice, type TerminalHandle, type TerminalStatus } from "@/components/ide/terminal";
 import { ApiError } from "@/lib/api";
-import { runCode, sendStdin, stopRun } from "@/lib/lab";
 import { activityQuery } from "@/lib/queries";
+import { startRun } from "@/lib/runners/pick";
+import type { RunHandle } from "@/lib/runners/types";
 
 /**
- * An interactive run in a terminal panel: starts it, streams its output, sends typed lines and
- * stops it. Leaving the page closes the stream, which lets the runner stop the program.
+ * An interactive run in a terminal panel: starts it (in the browser or on the lab), streams its
+ * output, sends typed lines and stops it. Leaving the page ends the run.
  */
 export function useLabRun(terminal: RefObject<TerminalHandle | null>) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<TerminalStatus>({ state: "idle" });
-  const runId = useRef<string | null>(null);
+  const handle = useRef<RunHandle | null>(null);
   const runAbort = useRef<AbortController | null>(null);
-  // Lines typed in the terminal are sent one after another so they reach the program in order.
-  const stdinQueue = useRef(Promise.resolve());
   const isRunning =
     status.state === "queued" || status.state === "compiling" || status.state === "running";
 
@@ -33,20 +31,25 @@ export function useLabRun(terminal: RefObject<TerminalHandle | null>) {
   async function run(request: RunRequest) {
     if (isRunning) return;
     terminal.current?.reset();
-    terminal.current?.notice(`Running ${request.entryPath}`, "muted");
     setStatus({ state: "queued" });
     const controller = new AbortController();
     runAbort.current = controller;
+    const current = startRun(
+      request,
+      {
+        onStatus: (state) => setStatus({ state }),
+        onOutput: (stream, data) => terminal.current?.write(data, stream),
+        onNotice: (text, tone) => terminal.current?.notice(text, tone),
+      },
+      controller.signal,
+    );
+    handle.current = current;
+    terminal.current?.notice(
+      `Running ${request.entryPath} ${current.location === "browser" ? "in your browser" : "on the server"}`,
+      "muted",
+    );
     try {
-      const result = await runCode(
-        request,
-        {
-          onStart: (id) => (runId.current = id),
-          onStatus: (state) => setStatus({ state }),
-          onOutput: (stream, data) => terminal.current?.write(data, stream),
-        },
-        controller.signal,
-      );
+      const result = await current.result;
       setStatus({ state: "finished", result });
       void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
       const { text, tone } = outcomeNotice(result);
@@ -55,29 +58,17 @@ export function useLabRun(terminal: RefObject<TerminalHandle | null>) {
       if (controller.signal.aborted) return;
       fail(err instanceof ApiError ? err.message : "Couldn't reach the code runner.");
     } finally {
-      runId.current = null;
+      handle.current = null;
     }
   }
 
-  function sendInput(line: string) {
-    const id = runId.current;
-    if (!id) return;
-    stdinQueue.current = stdinQueue.current.then(() =>
-      sendStdin(id, line).catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 409) return;
-        terminal.current?.notice(
-          err instanceof ApiError ? err.message : "Couldn't send your input",
-          "error",
-        );
-      }),
-    );
-  }
-
-  function stop() {
-    const id = runId.current;
-    if (!id) return;
-    stopRun(id).catch(() => toast.error("Couldn't stop the program"));
-  }
-
-  return { status, isRunning, run, fail, sendInput, stop };
+  return {
+    status,
+    isRunning,
+    run,
+    fail,
+    sendInput: (line: string) => handle.current?.sendInput(line),
+    endInput: () => handle.current?.endInput(),
+    stop: () => handle.current?.stop(),
+  };
 }

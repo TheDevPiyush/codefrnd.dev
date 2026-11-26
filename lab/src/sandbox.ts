@@ -33,6 +33,7 @@ export interface RunIo {
 export interface Execution {
   result: Promise<RunResult>;
   write(data: string): void;
+  endInput(): void;
   stop(): void;
 }
 
@@ -127,8 +128,9 @@ export function execute(job: RunJob, io: RunIo): Execution {
   let current: ChildProcess | null = null;
   let live = false;
   let stopped = false;
-  // Input typed while compiling waits for the program.
+  // Input typed while compiling waits for the program, and so does Ctrl+D.
   const pendingStdin: string[] = job.stdin ? [job.stdin] : [];
+  let inputEnded = false;
 
   /** `stdin` null keeps the program's input open for what is typed in the terminal. */
   function runStage(
@@ -166,6 +168,7 @@ export function execute(job: RunJob, io: RunIo): Execution {
     if (stdin === null) {
       live = true;
       for (const data of pendingStdin.splice(0)) child.stdin.write(data);
+      if (inputEnded) child.stdin.end();
     } else child.stdin.end(stdin);
 
     let outputBytes = 0;
@@ -404,8 +407,14 @@ export function execute(job: RunJob, io: RunIo): Execution {
   return {
     result: compileAndRun(),
     write(data) {
+      if (inputEnded) return;
       if (live && current) current.stdin?.write(data);
       else pendingStdin.push(data);
+    },
+    endInput() {
+      if (inputEnded) return;
+      inputEnded = true;
+      if (live && current) current.stdin?.end();
     },
     stop() {
       stopped = true;

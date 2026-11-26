@@ -249,6 +249,7 @@ function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
           ref={terminal}
           status={lab.status}
           onInput={lab.sendInput}
+          onEndInput={lab.endInput}
           onInterrupt={lab.stop}
           onRun={run}
         />

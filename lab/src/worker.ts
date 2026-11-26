@@ -142,6 +142,7 @@ async function processRun({ data: job }: Job<RunJob>) {
   const channel = labRunControlChannel(job.runId);
   controlHandlers.set(channel, (control) => {
     if (control.type === "stdin") execution.write(control.data);
+    else if (control.type === "eof") execution.endInput();
     else execution.stop();
   });
   await subscriber.subscribe(channel);

@@ -112,6 +112,7 @@ export function TerminalPanel({
   ref,
   status,
   onInput,
+  onEndInput,
   onInterrupt,
   onRun,
   title,
@@ -122,6 +123,8 @@ export function TerminalPanel({
   title?: ReactNode;
   /** A line the user typed, including its trailing newline. */
   onInput: (line: string) => void;
+  /** Ctrl+D on an empty line: the program's input ends. */
+  onEndInput: () => void;
   onInterrupt: () => void;
   onRun: () => void;
 }) {
@@ -132,9 +135,9 @@ export function TerminalPanel({
   const atLineStartRef = useRef(true);
   const lineRef = useRef("");
   const acceptingInput = status.state === "running";
-  const handlersRef = useRef({ onInput, onInterrupt, onRun, acceptingInput });
+  const handlersRef = useRef({ onInput, onEndInput, onInterrupt, onRun, acceptingInput });
   useEffect(() => {
-    handlersRef.current = { onInput, onInterrupt, onRun, acceptingInput };
+    handlersRef.current = { onInput, onEndInput, onInterrupt, onRun, acceptingInput };
   });
 
   function output(data: string) {
@@ -206,7 +209,7 @@ export function TerminalPanel({
       // There is no TTY behind the program, so the terminal does line editing itself, like a
       // shell in "cooked" mode: echo what is typed, send the whole line on Enter.
       term.onData((data) => {
-        const { acceptingInput, onInput, onInterrupt } = handlersRef.current;
+        const { acceptingInput, onInput, onEndInput, onInterrupt } = handlersRef.current;
         if (data === "\x03") {
           if (acceptingInput) {
             term.write("^C");
@@ -217,6 +220,13 @@ export function TerminalPanel({
           return;
         }
         if (!acceptingInput || data.startsWith("\x1b")) return;
+        // Ctrl+D, like a real terminal: sends a partly typed line as is, or ends input on an empty one.
+        if (data === "\x04") {
+          if (lineRef.current) onInput(lineRef.current);
+          else onEndInput();
+          lineRef.current = "";
+          return;
+        }
 
         for (const char of data.replace(/\r\n?/g, "\r")) {
           if (char === "\r") {
@@ -296,7 +306,9 @@ export function TerminalPanel({
           <p className="pointer-events-none absolute inset-x-3 top-2 text-sm text-muted-foreground">
             Press <span className="font-medium text-foreground">Run</span> or{" "}
             <kbd className="rounded border px-1.5 py-0.5 font-mono text-xs">Ctrl/⌘ + Enter</kbd>.
-            Output appears here as your program prints it, and you can type input when it asks.
+            Output appears here as your program prints it, and you can type input when it asks (
+            <kbd className="rounded border px-1.5 py-0.5 font-mono text-xs">Ctrl + D</kbd> ends
+            input).
           </p>
         )}
       </div>

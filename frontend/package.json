@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "bun --bun next dev",
-    "build": "bun --bun next build",
+    "dev": "bun scripts/copy-runtimes.ts && bun --bun next dev",
+    "build": "bun scripts/copy-runtimes.ts && bun --bun next build",
     "start": "bun --bun next start",
     "lint": "eslint",
     "typecheck": "bun --bun next typegen && tsc --noEmit"
@@ -42,8 +42,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.3.8",
+    "eslint-config-prettier": "^10.1.8",
+    "pyodide": "0.29.5",
     "tailwindcss": "^4",
-    "typescript": "~5.9.3",
-    "eslint-config-prettier": "^10.1.8"
+    "typescript": "~5.9.3"
   }
 }
