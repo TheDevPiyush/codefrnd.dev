@@ -84,8 +84,10 @@ export default function PrivacyPolicyPage() {
         needed for that purpose:
       </p>
       <ul>
+        <li>Our cloud infrastructure providers, for sign-in, data storage and running code.</li>
         <li>
-          <strong>Supabase</strong> for authentication, database and file storage.
+          Our payment partner, when you buy a pass. It handles your card or bank details, which we
+          never see or store.
         </li>
         <li>
           <strong>GitHub</strong>, if you choose to sign in with GitHub.
