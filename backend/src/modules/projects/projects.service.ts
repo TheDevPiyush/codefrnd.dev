@@ -3,9 +3,11 @@ import {
   isSameOrDescendant,
   LANGUAGES,
   PROJECT_LIMITS,
+  WEB_TEMPLATES,
   type CreateNodeSchema,
   type CreateProjectSchema,
   type LanguageId,
+  type ProjectLanguage,
   type MoveNodeSchema,
   type ProjectDetail,
   type ProjectSummary,
@@ -20,7 +22,7 @@ import { prisma } from "../../lib/prisma";
 const toSummary = (project: Workspace): ProjectSummary => ({
   id: project.id,
   name: project.name,
-  language: project.language as LanguageId,
+  language: project.language as ProjectLanguage,
   createdAt: project.createdAt.toISOString(),
   updatedAt: project.updatedAt.toISOString(),
 });
@@ -83,7 +85,7 @@ export async function listProjects(userId: string): Promise<ProjectSummary[]> {
 
 export async function createProject(
   userId: string,
-  { name, language }: z.output<typeof CreateProjectSchema>,
+  { name, language, template }: z.output<typeof CreateProjectSchema>,
 ): Promise<ProjectSummary> {
   const count = await prisma.workspace.count({ where: { ownerId: userId, kind: "PROJECT" } });
   if (count >= PROJECT_LIMITS.maxProjects) {
@@ -93,20 +95,26 @@ export async function createProject(
     );
   }
 
-  const { entryFile, template } = LANGUAGES[language];
+  const starter =
+    language === "web"
+      ? WEB_TEMPLATES[template ?? "vanilla"]
+      : {
+          entryPath: LANGUAGES[language].entryFile,
+          files: [{ path: LANGUAGES[language].entryFile, content: LANGUAGES[language].template }],
+        };
   const project = await prisma.workspace.create({
     data: {
       ownerId: userId,
       name,
       language,
-      entryPath: entryFile,
+      entryPath: starter.entryPath,
       nodes: {
-        create: {
-          path: entryFile,
-          type: "FILE",
-          size: Buffer.byteLength(template),
-          content: { create: { data: template } },
-        },
+        create: starter.files.map((file) => ({
+          path: file.path,
+          type: "FILE" as const,
+          size: Buffer.byteLength(file.content),
+          content: { create: { data: file.content } },
+        })),
       },
     },
   });

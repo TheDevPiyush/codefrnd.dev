@@ -42,4 +42,6 @@
   (`lib/runners/pick.ts`), which runs in the browser (`lib/runners/browser.ts`, a Web Worker per
   language, e.g. Pyodide) when the language and browser allow it, and otherwise on the lab
   (`lib/runners/server.ts` → `lib/lab.ts`, POST + SSE). Runtime files are copied into
-  `public/runtimes/` by `scripts/copy-runtimes.ts` before `dev`/`build`.
+  `public/runtimes/` by `scripts/copy-runtimes.ts` before `dev`/`build`. Web projects show
+  `components/ide/web-preview.tsx` instead of the terminal: `lib/web-preview.ts` builds them into a
+  sandboxed iframe (no `allow-same-origin`, so the page can't reach the app's session).

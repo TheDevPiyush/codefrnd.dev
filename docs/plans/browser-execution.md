@@ -1,6 +1,8 @@
 # Browser execution: ungraded runs in the browser, Submit on the lab
 
-> Status: step 1 done (2026-11-26): Python runs in the browser, Ctrl+D on both runners, the streak endpoint. Steps 2–4 not started. Decisions behind it: Web is for Projects only (HTML/CSS/JS and React, npm packages allowed); graded results only ever come from the server lab.
+> Status (2026-11-26): steps 1, 2 and 4 done. Python, JS/TS and SQL run in the browser; web projects (HTML/CSS/JS, React, React + TS) preview live. Step 3 (Run examples in the browser) not started.
+>
+> Web projects changed from the design below: instead of a self-hosted Sandpack bundler on a subdomain, `frontend/lib/web-preview.ts` builds the project into one document for an iframe sandboxed without `allow-same-origin` (an opaque origin, so no subdomain is needed), compiling JSX/TS with sucrase and loading npm packages from esm.sh. Decisions behind it: Web is for Projects only (HTML/CSS/JS and React, npm packages allowed); graded results only ever come from the server lab.
 
 ## Context
 

@@ -1,4 +1,4 @@
-import { LAB_LIMITS, type LanguageId, type RunResult } from "@codefrnd/shared";
+import { LAB_LIMITS, type LanguageId, type RunRequest, type RunResult } from "@codefrnd/shared";
 import { apiFetch } from "@/lib/api";
 import type { StartRun } from "@/lib/runners/types";
 import {
@@ -11,15 +11,60 @@ import {
 /** The runtime couldn't load (offline, blocked, too old a browser); the run belongs on the server. */
 export class BrowserRuntimeUnavailable extends Error {}
 
-const WORKERS: Partial<Record<LanguageId, { name: string; create: () => Worker }>> = {
+interface BrowserRuntime {
+  name: string;
+  create: () => Worker;
+  /** Keep the worker for the next run (a runtime that is slow to load). */
+  reuse: boolean;
+  /** Programs that need something only the lab has (Bun APIs, npm packages) run there instead. */
+  supports: (code: string) => boolean;
+}
+
+const sources = (request: RunRequest) => request.files.map((file) => file.content).join("\n");
+
+const NODE_MODULES_IN_BROWSER = new Set(["fs", "readline", "readline/promises", "util", "process"]);
+const javascript: BrowserRuntime = {
+  name: "JavaScript",
+  create: () =>
+    new Worker(new URL("./workers/javascript.worker.ts", import.meta.url), { type: "module" }),
+  reuse: false,
+  supports(code) {
+    if (/\bBun\.|import\.meta/.test(code)) return false;
+    const specifiers = code.matchAll(/(?:require\s*\(|from|import\s*\(?)\s*["']([^"']+)["']/g);
+    return [...specifiers].every(
+      ([, specifier]) =>
+        specifier!.startsWith(".") || NODE_MODULES_IN_BROWSER.has(specifier!.replace(/^node:/, "")),
+    );
+  },
+};
+
+const WORKERS: Partial<Record<LanguageId, BrowserRuntime>> = {
   python: {
     name: "Python",
     create: () =>
       new Worker(new URL("./workers/python.worker.ts", import.meta.url), { type: "module" }),
+    reuse: true,
+    // Modules Pyodide doesn't have, or that need threads, processes or sockets.
+    supports: (code) =>
+      !/^\s*(?:import|from)\s+(?:sqlite3|ssl|lzma|ctypes|multiprocessing|threading|subprocess|socket|tkinter|turtle|curses|asyncio|concurrent)\b/m.test(
+        code,
+      ),
+  },
+  javascript,
+  typescript: javascript,
+  sql: {
+    name: "SQL",
+    create: () =>
+      new Worker(new URL("./workers/sql.worker.ts", import.meta.url), { type: "module" }),
+    reuse: true,
+    // Dot-commands (.mode, .tables) are the sqlite3 shell's own, not SQL.
+    supports: (code) => !/^\s*\./m.test(code),
   },
 };
 
-export const BROWSER_LANGUAGES = Object.keys(WORKERS) as LanguageId[];
+export function canRunInBrowser(request: RunRequest) {
+  return WORKERS[request.language]?.supports(sources(request)) ?? false;
+}
 
 // Protection only, not a score. Waiting for input doesn't count towards the run time.
 const LIMITS = {
@@ -83,7 +128,7 @@ export const startBrowserRun: StartRun = (request, handlers, signal) => {
           if (!input.waiting) busySince = performance.now();
           break;
         case "exit":
-          finish(message.code === 0 ? "ok" : "runtime_error", message.code, true);
+          finish(message.code === 0 ? "ok" : "runtime_error", message.code, runtime.reuse);
           break;
         case "crashed":
           finish("error", null, false, `${runtime.name} stopped unexpectedly: ${message.message}`);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LAB_LIMITS } from "../lab";
-import { LANGUAGE_IDS } from "../languages";
+import { PROJECT_LANGUAGE_IDS } from "../languages";
+import { WEB_TEMPLATE_IDS } from "../web";
 import { FilePathSchema } from "./common";
 
 export const PROJECT_LIMITS = {
@@ -13,7 +14,9 @@ const ProjectNameSchema = z.string().trim().min(1, "Give your project a name").m
 
 export const CreateProjectSchema = z.object({
   name: ProjectNameSchema,
-  language: z.enum(LANGUAGE_IDS),
+  language: z.enum(PROJECT_LANGUAGE_IDS),
+  /** Web projects only; defaults to plain HTML, CSS and JS. */
+  template: z.enum(WEB_TEMPLATE_IDS).optional(),
 });
 
 export const UpdateProjectSchema = z.object({

@@ -1,6 +1,11 @@
 import type { loadPyodide, PyodideAPI } from "pyodide";
 import pyodidePackage from "pyodide/package.json";
-import { inputReader, type RunMessage, type WorkerMessage } from "@/lib/runners/workers/protocol";
+import {
+  inputReader,
+  outputBatcher,
+  type RunMessage,
+  type WorkerMessage,
+} from "@/lib/runners/workers/protocol";
 
 // Copied there by scripts/copy-runtimes.ts.
 const PYODIDE_URL = `/runtimes/pyodide/${pyodidePackage.version}/`;
@@ -53,13 +58,8 @@ def run_project(files, entry_path):
         os.chdir("/")
 `;
 
-// A program printing in a tight loop would otherwise send a message per line; past a few per
-// frame, output is batched.
-const BATCH_WINDOW_MS = 16;
-const MESSAGES_PER_WINDOW = 32;
-const MAX_BATCH_CHARS = 8192;
-
 const post = (message: WorkerMessage) => self.postMessage(message);
+const output = outputBatcher(post);
 
 let runtime: Promise<{ pyodide: PyodideAPI; runProject: (...args: unknown[]) => number }> | null =
   null;
@@ -73,35 +73,10 @@ async function loadRuntime() {
   return { pyodide, runProject: pyodide.globals.get("run_project") };
 }
 
-let pending: { stream: "stdout" | "stderr"; data: string }[] = [];
-let pendingChars = 0;
-let windowStart = 0;
-let messagesInWindow = 0;
-
-function flush() {
-  for (const chunk of pending) post({ type: "output", ...chunk });
-  pending = [];
-  pendingChars = 0;
-}
-
 function outputWriter(stream: "stdout" | "stderr") {
   const decoder = new TextDecoder();
   return (bytes: Uint8Array) => {
-    const data = decoder.decode(bytes, { stream: true });
-    const last = pending.at(-1);
-    if (last?.stream === stream) last.data += data;
-    else pending.push({ stream, data });
-    pendingChars += data.length;
-
-    const now = performance.now();
-    if (now - windowStart >= BATCH_WINDOW_MS) {
-      windowStart = now;
-      messagesInWindow = 0;
-    }
-    if (messagesInWindow < MESSAGES_PER_WINDOW || pendingChars >= MAX_BATCH_CHARS) {
-      flush();
-      messagesInWindow++;
-    }
+    output.write(stream, decoder.decode(bytes, { stream: true }));
     return bytes.length;
   };
 }
@@ -123,18 +98,18 @@ self.onmessage = async ({ data: message }: MessageEvent<RunMessage>) => {
   python.pyodide.setStderr({ write: outputWriter("stderr") });
   python.pyodide.setStdin({
     read: inputReader(message.input, () => {
-      flush();
+      output.flush();
       post({ type: "input-wanted" });
-    }),
+    }).read,
   });
 
   post({ type: "started" });
   try {
     const code = python.runProject(message.files, message.entryPath);
-    flush();
+    output.flush();
     post({ type: "exit", code });
   } catch (err) {
-    flush();
+    output.flush();
     post({ type: "crashed", message: err instanceof Error ? err.message : String(err) });
   }
 };

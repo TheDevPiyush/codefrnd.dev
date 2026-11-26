@@ -1,15 +1,22 @@
 "use client";
 
 import { FilePathSchema, isSameOrDescendant, type ProjectDetail } from "@codefrnd/shared";
-import { ArrowLeftIcon, PlayIcon, SquareIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  ArrowLeftIcon,
+  PlayIcon,
+  SquareIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { FileTree, type TreeAction } from "@/components/ide/file-tree";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
 import { useLabRun } from "@/components/ide/use-lab-run";
+import { WebPreview, type WebPreviewHandle } from "@/components/ide/web-preview";
 import { LanguageIcon } from "@/components/language-icon";
 import {
   AlertDialog,
@@ -102,6 +109,12 @@ function Workspace({ project }: { project: ProjectDetail }) {
 
   const terminal = useRef<TerminalHandle>(null);
   const lab = useLabRun(terminal);
+  const preview = useRef<WebPreviewHandle>(null);
+  const isWeb = project.language === "web";
+  const previewFiles = useMemo(
+    () => [...files].map(([path, file]) => ({ path, content: file.content })),
+    [files],
+  );
   const [pathDialog, setPathDialog] = useState<TreeAction | null>(null);
   const [toDelete, setToDelete] = useState<{ path: string; type: "FILE" | "FOLDER" } | null>(null);
 
@@ -175,6 +188,10 @@ function Workspace({ project }: { project: ProjectDetail }) {
   }
 
   function run() {
+    if (project.language === "web") {
+      preview.current?.reload();
+      return;
+    }
     if (!files.has(entryPath)) {
       lab.fail(`Entry file "${entryPath}" doesn't exist. Pick one with "Run this file".`);
       return;
@@ -248,6 +265,54 @@ function Workspace({ project }: { project: ProjectDetail }) {
   }
 
   const activeFile = activePath ? files.get(activePath) : undefined;
+  const editorPane: ReactNode = (
+    <div className="flex h-full flex-col">
+      <div className="flex h-10 shrink-0 [scrollbar-width:none] items-end gap-1 overflow-x-auto border-b px-2">
+        {tabs.map((path) => (
+          <div
+            key={path}
+            className={cn(
+              "group flex h-8 shrink-0 items-center gap-1 rounded-t-lg border border-b-0 pr-1 pl-3 text-[13px]",
+              path === activePath
+                ? "bg-background text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <button
+              type="button"
+              className="cursor-pointer font-mono"
+              onClick={() => setActivePath(path)}
+            >
+              {path.split("/").at(-1)}
+              {dirtyPaths.has(path) && <span className="ml-1.5 text-muted-foreground">•</span>}
+            </button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Close ${path}`}
+              onClick={() => closeTab(path)}
+            >
+              <XIcon />
+            </Button>
+          </div>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1">
+        {activePath && activeFile ? (
+          <CodeEditor
+            path={activePath}
+            value={activeFile.content}
+            onChange={(value) => edit(activePath, value)}
+            onRun={run}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            Open a file from the tree to start editing.
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6 md:h-svh">
@@ -275,7 +340,12 @@ function Workspace({ project }: { project: ProjectDetail }) {
           <span className="hidden font-mono text-xs text-muted-foreground md:inline">
             {entryPath}
           </span>
-          {lab.isRunning ? (
+          {isWeb ? (
+            <Button variant="outline" onClick={run}>
+              <ArrowClockwiseIcon />
+              Reload
+            </Button>
+          ) : lab.isRunning ? (
             <Button variant="outline" onClick={lab.stop}>
               <SquareIcon weight="fill" />
               Stop
@@ -303,69 +373,34 @@ function Workspace({ project }: { project: ProjectDetail }) {
         </ResizablePanel>
         <ResizableHandle />
         <ResizablePanel>
-          <ResizablePanelGroup orientation="vertical">
-            <ResizablePanel defaultSize="65%" minSize="20%">
-              <div className="flex h-full flex-col">
-                <div className="flex h-10 shrink-0 [scrollbar-width:none] items-end gap-1 overflow-x-auto border-b px-2">
-                  {tabs.map((path) => (
-                    <div
-                      key={path}
-                      className={cn(
-                        "group flex h-8 shrink-0 items-center gap-1 rounded-t-lg border border-b-0 pr-1 pl-3 text-[13px]",
-                        path === activePath
-                          ? "bg-background text-foreground"
-                          : "border-transparent text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <button
-                        type="button"
-                        className="cursor-pointer font-mono"
-                        onClick={() => setActivePath(path)}
-                      >
-                        {path.split("/").at(-1)}
-                        {dirtyPaths.has(path) && (
-                          <span className="ml-1.5 text-muted-foreground">•</span>
-                        )}
-                      </button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Close ${path}`}
-                        onClick={() => closeTab(path)}
-                      >
-                        <XIcon />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-                <div className="min-h-0 flex-1">
-                  {activePath && activeFile ? (
-                    <CodeEditor
-                      path={activePath}
-                      value={activeFile.content}
-                      onChange={(value) => edit(activePath, value)}
-                      onRun={run}
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                      Open a file from the tree to start editing.
-                    </div>
-                  )}
-                </div>
-              </div>
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel defaultSize="35%" minSize="15%">
-              <TerminalPanel
-                ref={terminal}
-                status={lab.status}
-                onInput={lab.sendInput}
-                onEndInput={lab.endInput}
-                onInterrupt={lab.stop}
-                onRun={run}
-              />
-            </ResizablePanel>
-          </ResizablePanelGroup>
+          {isWeb ? (
+            <ResizablePanelGroup orientation="horizontal">
+              <ResizablePanel defaultSize="55%" minSize="25%">
+                {editorPane}
+              </ResizablePanel>
+              <ResizableHandle />
+              <ResizablePanel defaultSize="45%" minSize="20%">
+                <WebPreview ref={preview} files={previewFiles} />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          ) : (
+            <ResizablePanelGroup orientation="vertical">
+              <ResizablePanel defaultSize="65%" minSize="20%">
+                {editorPane}
+              </ResizablePanel>
+              <ResizableHandle />
+              <ResizablePanel defaultSize="35%" minSize="15%">
+                <TerminalPanel
+                  ref={terminal}
+                  status={lab.status}
+                  onInput={lab.sendInput}
+                  onEndInput={lab.endInput}
+                  onInterrupt={lab.stop}
+                  onRun={run}
+                />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          )}
         </ResizablePanel>
       </ResizablePanelGroup>
 

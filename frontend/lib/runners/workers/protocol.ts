@@ -26,6 +26,7 @@ export type WorkerMessage =
 // then the input bytes.
 const HEADER_BYTES = 4;
 const END_OF_INPUT = -1;
+const ASYNC_POLL_MS = 10;
 
 export const createInputBuffer = () =>
   new SharedArrayBuffer(HEADER_BYTES + LAB_LIMITS.maxStdinBytes);
@@ -85,26 +86,91 @@ export function inputWriter(buffer: SharedArrayBuffer) {
 }
 
 /**
- * The worker's side: a blocking `read` into `target` that returns the bytes copied, 0 at end of
- * input. With a shared buffer it asks the page for input and sleeps until it arrives.
+ * The worker's side. `read` copies into `target` and returns the bytes copied, 0 at end of input;
+ * with a shared buffer it asks the page for input and sleeps until it arrives. `readAsync` is the
+ * same without blocking the worker, for event-style input (readline, process.stdin).
  */
 export function inputReader(input: string | SharedArrayBuffer, onWanted: () => void) {
   let pending = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(0);
   let ended = typeof input === "string";
   const header = typeof input === "string" ? null : new Int32Array(input, 0, 1);
 
-  return (target: Uint8Array) => {
-    if (pending.length === 0 && !ended && header) {
-      onWanted();
-      Atomics.wait(header, 0, 0);
-      const length = Atomics.load(header, 0);
-      if (length === END_OF_INPUT) ended = true;
-      else pending = new Uint8Array(header.buffer, HEADER_BYTES, length).slice();
-      Atomics.store(header, 0, 0);
-    }
+  function take() {
+    const length = Atomics.load(header!, 0);
+    if (length === END_OF_INPUT) ended = true;
+    else pending = new Uint8Array(header!.buffer, HEADER_BYTES, length).slice();
+    Atomics.store(header!, 0, 0);
+  }
+
+  function copy(target: Uint8Array) {
     const count = Math.min(target.length, pending.length);
     target.set(pending.subarray(0, count));
     pending = pending.subarray(count);
     return count;
+  }
+
+  return {
+    read(target: Uint8Array) {
+      if (pending.length === 0 && !ended && header) {
+        onWanted();
+        Atomics.wait(header, 0, 0);
+        take();
+      }
+      return copy(target);
+    },
+    /** All bytes available next, or null at end of input. */
+    async readAsync(): Promise<Uint8Array | null> {
+      if (pending.length === 0 && !ended && header) {
+        onWanted();
+        while (Atomics.load(header, 0) === 0) {
+          await new Promise((resolve) => setTimeout(resolve, ASYNC_POLL_MS));
+        }
+        take();
+      }
+      if (pending.length === 0) return null;
+      const chunk = pending;
+      pending = new Uint8Array(0);
+      return chunk;
+    },
+  };
+}
+
+// Output is posted as it is printed, but a program printing in a tight loop would send a message
+// per line; past a few messages per frame, it is batched.
+const BATCH_WINDOW_MS = 16;
+const MESSAGES_PER_WINDOW = 32;
+const MAX_BATCH_CHARS = 8192;
+
+export function outputBatcher(post: (message: WorkerMessage) => void) {
+  let pending: { stream: "stdout" | "stderr"; data: string }[] = [];
+  let pendingChars = 0;
+  let windowStart = 0;
+  let messagesInWindow = 0;
+
+  function flush() {
+    for (const chunk of pending) post({ type: "output", ...chunk });
+    pending = [];
+    pendingChars = 0;
+  }
+
+  return {
+    flush,
+    write(stream: "stdout" | "stderr", data: string) {
+      if (!data) return;
+      const last = pending.at(-1);
+      if (last?.stream === stream) last.data += data;
+      else pending.push({ stream, data });
+      pendingChars += data.length;
+
+      const now = performance.now();
+      if (now - windowStart >= BATCH_WINDOW_MS) {
+        windowStart = now;
+        messagesInWindow = 0;
+      }
+      if (messagesInWindow < MESSAGES_PER_WINDOW || pendingChars >= MAX_BATCH_CHARS) {
+        flush();
+        messagesInWindow++;
+      }
+    },
   };
 }

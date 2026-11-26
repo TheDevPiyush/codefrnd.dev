@@ -43,7 +43,8 @@ export function ProjectCard({
           {project.name}
         </Link>
         <p className="text-sm text-muted-foreground">
-          {LANGUAGES[project.language].label} · edited {timeAgo(project.updatedAt)}
+          {project.language === "web" ? "Web" : LANGUAGES[project.language].label} · edited{" "}
+          {timeAgo(project.updatedAt)}
         </p>
       </div>
     </div>

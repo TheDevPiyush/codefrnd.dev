@@ -1,8 +1,4 @@
-import {
-  BROWSER_LANGUAGES,
-  BrowserRuntimeUnavailable,
-  startBrowserRun,
-} from "@/lib/runners/browser";
+import { BrowserRuntimeUnavailable, canRunInBrowser, startBrowserRun } from "@/lib/runners/browser";
 import { startServerRun } from "@/lib/runners/server";
 import type { StartRun } from "@/lib/runners/types";
 
@@ -17,7 +13,7 @@ let browserUnavailable = false;
 export const startRun: StartRun = (request, handlers, signal) => {
   const inBrowser =
     !browserUnavailable &&
-    BROWSER_LANGUAGES.includes(request.language) &&
+    canRunInBrowser(request) &&
     typeof WebAssembly === "object" &&
     globalThis.crossOriginIsolated === true;
   if (!inBrowser) return startServerRun(request, handlers, signal);

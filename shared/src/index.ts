@@ -13,3 +13,4 @@ export * from "./schemas/practice";
 export * from "./schemas/user";
 export * from "./schemas/workspace";
 export * from "./types/api";
+export * from "./web";
