@@ -234,11 +234,13 @@ export type RunEvent =
 type WithoutSeq<E> = E extends RunEvent ? Omit<E, "seq"> : never;
 export type RunEventInput = WithoutSeq<RunEvent>;
 
-export type RunControl = { type: "stdin"; data: string } | { type: "stop" };
+/** "eof" closes the program's input (Ctrl+D), so code reading until end of input can finish. */
+export type RunControl = { type: "stdin"; data: string } | { type: "eof" } | { type: "stop" };
 
-export const RunStdinSchema = z.object({
-  data: z.string().min(1).max(LAB_LIMITS.maxStdinChunkBytes),
-});
+export const RunStdinSchema = z.union([
+  z.object({ data: z.string().min(1).max(LAB_LIMITS.maxStdinChunkBytes) }),
+  z.object({ eof: z.literal(true) }),
+]);
 
 /** Queue payload from lab workers back to the API, which persists it. */
 export interface RunFinishedJob {

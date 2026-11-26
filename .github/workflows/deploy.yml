@@ -62,10 +62,12 @@ jobs:
           printf 'Host server\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n' \
             "$HOST" "$USER" > ~/.ssh/config
 
+      # Exactly the committed tree, replacing the previous one (the .env is rewritten next).
       - name: Copy the code
         run: |
-          rsync -az --delete --exclude .git --exclude node_modules --exclude .env \
-            ./ server:codefrnd/
+          git archive --format=tar.gz HEAD | ssh server 'mkdir -p codefrnd && cd codefrnd \
+            && find . -mindepth 1 -maxdepth 1 ! -name .env -exec rm -rf {} + \
+            && tar -xzf -'
 
       # The one file docker-compose.prod.yml reads. Single quotes keep values literal; an empty
       # optional value falls back to the compose default.

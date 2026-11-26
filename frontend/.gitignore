@@ -10,6 +10,9 @@
 !.yarn/releases
 !.yarn/versions
 
+# browser runtimes, copied from node_modules by scripts/copy-runtimes.ts
+/public/runtimes/
+
 # testing
 /coverage
 

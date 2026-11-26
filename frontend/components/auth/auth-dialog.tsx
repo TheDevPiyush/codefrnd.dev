@@ -220,7 +220,7 @@ function CodeStep({
         </DialogDescription>
       </DialogHeader>
 
-      <Field data-invalid={error ? true : undefined} className="items-center">
+      <Field data-invalid={error ? true : undefined} className="items-center text-center">
         <FieldLabel htmlFor="auth-otp" className="sr-only">
           Sign-in code
         </FieldLabel>
@@ -234,15 +234,20 @@ function CodeStep({
           autoFocus
           inputMode="numeric"
           autoComplete="one-time-code"
+          containerClassName="justify-center"
         >
-          <InputOTPGroup>
+          <InputOTPGroup className="gap-1.5 sm:gap-2">
             {Array.from({ length: OTP_LENGTH }, (_, i) => (
-              <InputOTPSlot key={i} index={i} />
+              <InputOTPSlot
+                key={i}
+                index={i}
+                className="size-10 rounded-xl border bg-background font-mono text-lg shadow-xs first:rounded-xl last:rounded-xl sm:size-11"
+              />
             ))}
           </InputOTPGroup>
         </InputOTP>
         {verifying && (
-          <FieldDescription className="flex items-center gap-2">
+          <FieldDescription className="flex items-center justify-center gap-2">
             <Spinner /> Verifying…
           </FieldDescription>
         )}

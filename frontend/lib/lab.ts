@@ -92,10 +92,11 @@ async function followEvents(
   }
 }
 
-export function sendStdin(runId: string, data: string) {
+/** A typed line, or `{ eof: true }` to close the program's input (Ctrl+D). */
+export function sendStdin(runId: string, input: { data: string } | { eof: true }) {
   return apiFetch<void>(`/lab/runs/${runId}/stdin`, {
     method: "POST",
-    body: JSON.stringify({ data }),
+    body: JSON.stringify(input),
   });
 }
 

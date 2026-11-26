@@ -14,6 +14,10 @@ export const LANGUAGE_IDS = [
 ] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 
+/** A project's language: a lab language, or "web" (see web.ts), which only runs in the browser. */
+export const PROJECT_LANGUAGE_IDS = [...LANGUAGE_IDS, "web"] as const;
+export type ProjectLanguage = (typeof PROJECT_LANGUAGE_IDS)[number];
+
 export interface LanguageDef {
   id: LanguageId;
   label: string;
@@ -107,6 +111,8 @@ export function monacoLanguageForPath(path: string): string {
 }
 
 const EXTRA_MONACO_LANGUAGES: Record<string, string> = {
+  jsx: "javascript",
+  tsx: "typescript",
   json: "json",
   md: "markdown",
   txt: "plaintext",

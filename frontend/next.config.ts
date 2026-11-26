@@ -6,6 +6,23 @@ const nextConfig: NextConfig = {
   // otherwise makes Next.js treat frontend/ as the root and miss hoisted packages.
   turbopack: { root: path.join(__dirname, "..") },
   transpilePackages: ["@codefrnd/shared"],
+  headers: async () => [
+    {
+      // Cross-origin isolation, so browser runs can block on a SharedArrayBuffer for live input.
+      // Site-wide, because client-side navigation keeps the first page's isolation. Safari ignores
+      // `credentialless` and stays un-isolated; its interactive runs go to the server.
+      source: "/:path*",
+      headers: [
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+      ],
+    },
+    {
+      // Versioned paths (scripts/copy-runtimes.ts), so they never change.
+      source: "/runtimes/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    },
+  ],
 };
 
 export default nextConfig;

@@ -36,7 +36,13 @@ Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans
   `bun run seed:content <admin>` (backend) adds sample problems and a course.
 - Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
-- Lab: one way to run code. The API enqueues runs; the `lab` container (worker + isolate +
+- Ungraded runs of Python, JS/TS and SQL happen in the browser instead (`frontend/lib/runners/`,
+  plan in `docs/plans/browser-execution.md`), falling back to the lab for what only it has (Bun
+  APIs, npm packages, some Python modules); they report to `POST /api/activity/runs` for the
+  streak. Graded results only ever come from the lab. Web projects (`"web"`, a project language but
+  not a lab language; templates in `shared/src/web.ts`) never reach the lab: they preview in a
+  sandboxed iframe (`frontend/lib/web-preview.ts`).
+- Lab: one way to run code on the server. The API enqueues runs; the `lab` container (worker + isolate +
   toolchains, `lab/Dockerfile`) compiles and runs each in an isolate box (`lab/src/sandbox.ts`,
   commands per language in `lab/src/languages.ts`) and publishes events over Redis; the API streams
   them to the browser via SSE. Runs are interactive (live output, stdin from the IDE terminal).

@@ -1,6 +1,12 @@
 "use client";
 
-import { LANGUAGE_LIST, type LanguageId, type ProjectSummary } from "@codefrnd/shared";
+import {
+  LANGUAGE_LIST,
+  WEB_TEMPLATE_LIST,
+  type ProjectLanguage,
+  type ProjectSummary,
+  type WebTemplateId,
+} from "@codefrnd/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactElement } from "react";
@@ -22,18 +28,43 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
+interface Starter {
+  id: string;
+  label: string;
+  language: ProjectLanguage;
+  template?: WebTemplateId;
+}
+
+const SECTIONS: { title: string; hint: string; starters: Starter[] }[] = [
+  {
+    title: "Languages",
+    hint: "Runs with a terminal",
+    starters: LANGUAGE_LIST.map((lang) => ({ id: lang.id, label: lang.label, language: lang.id })),
+  },
+  {
+    title: "Web",
+    hint: "Live preview as you type",
+    starters: WEB_TEMPLATE_LIST.map((template) => ({
+      id: template.id,
+      label: template.label,
+      language: "web",
+      template: template.id,
+    })),
+  },
+];
+
 export function NewProjectDialog({ trigger }: { trigger: ReactElement }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [language, setLanguage] = useState<LanguageId>("python");
+  const [starter, setStarter] = useState(SECTIONS[0]!.starters[0]!);
 
   const create = useMutation({
     mutationFn: () =>
       apiFetch<ProjectSummary>("/projects", {
         method: "POST",
-        body: JSON.stringify({ name, language }),
+        body: JSON.stringify({ name, language: starter.language, template: starter.template }),
       }),
     onSuccess: (project) => {
       void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
@@ -55,11 +86,11 @@ export function NewProjectDialog({ trigger }: { trigger: ReactElement }) {
       }}
     >
       <DialogTrigger render={trigger} />
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>New project</DialogTitle>
           <DialogDescription>
-            Pick a language. We&apos;ll set up a starter file for you.
+            Pick what you want to build with. We&apos;ll set up starter files for you.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
@@ -82,26 +113,54 @@ export function NewProjectDialog({ trigger }: { trigger: ReactElement }) {
             )}
           </Field>
 
-          <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Language">
-            {LANGUAGE_LIST.map((lang) => (
-              <button
-                key={lang.id}
-                type="button"
-                role="radio"
-                aria-checked={language === lang.id}
-                onClick={() => setLanguage(lang.id)}
+          {SECTIONS.map((section, index) => (
+            <section
+              key={section.title}
+              role="radiogroup"
+              aria-label={section.title}
+              className="flex flex-col gap-2.5"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-sm font-medium">{section.title}</h3>
+                <p className="text-xs text-muted-foreground">{section.hint}</p>
+              </div>
+              <div
                 className={cn(
-                  "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border p-3 text-xs font-medium transition-colors",
-                  language === lang.id
-                    ? "border-highlight bg-highlight/10 text-highlight"
-                    : "text-muted-foreground hover:border-ring hover:text-foreground",
+                  "grid gap-2.5",
+                  index === 0 ? "grid-cols-2 sm:grid-cols-4" : "sm:grid-cols-3",
                 )}
               >
-                <LanguageIcon language={lang.id} className="size-6" />
-                {lang.label}
-              </button>
-            ))}
-          </div>
+                {section.starters.map((option) => {
+                  const selected = starter.id === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setStarter(option)}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-3 rounded-xl border p-2 pr-3 text-left text-sm font-medium transition-colors",
+                        selected
+                          ? "border-highlight bg-highlight/5"
+                          : "hover:border-ring hover:bg-muted/40",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "grid size-9 shrink-0 place-items-center rounded-lg transition-colors",
+                          selected ? "bg-background shadow-xs" : "bg-muted",
+                        )}
+                      >
+                        <LanguageIcon language={option.language} template={option.template} brand />
+                      </span>
+                      <span className="leading-tight">{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
 
           <DialogFooter>
             <Button type="submit" disabled={create.isPending || !name.trim()}>

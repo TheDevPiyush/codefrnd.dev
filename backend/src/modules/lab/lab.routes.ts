@@ -64,8 +64,12 @@ labRouter.get("/runs/:id", async (req, res) => {
 
 labRouter.post("/runs/:id/stdin", rateLimit("lab-stdin", 600, 60), async (req, res) => {
   const runId = z.uuid().parse(req.params.id);
-  const { data } = RunStdinSchema.parse(req.body);
-  await sendRunControl(profileOf(req).id, runId, { type: "stdin", data });
+  const input = RunStdinSchema.parse(req.body);
+  await sendRunControl(
+    profileOf(req).id,
+    runId,
+    "data" in input ? { type: "stdin", data: input.data } : { type: "eof" },
+  );
   res.status(204).end();
 });
 

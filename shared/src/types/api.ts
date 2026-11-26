@@ -1,5 +1,5 @@
 import type { ActivityKind } from "../activity";
-import type { LanguageId } from "../languages";
+import type { LanguageId, ProjectLanguage } from "../languages";
 import type { IntegrationScope, Role } from "../permissions";
 import type { Difficulty, ProblemKind, ProblemStatus, Verdict } from "../practice";
 import type {
@@ -254,7 +254,7 @@ export interface UsernameAvailability {
 export interface ProjectSummary {
   id: string;
   name: string;
-  language: LanguageId;
+  language: ProjectLanguage;
   createdAt: string;
   updatedAt: string;
 }

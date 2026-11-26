@@ -38,5 +38,21 @@
   shell) on top of `apiFetch`. Gate admin UI with `<RequirePermission>` / `can(role, …)`; the API
   enforces the same permissions.
 - **IDE:** `components/ide/` (Monaco editor and xterm terminal themed from our tokens via
-  `lib/theme-color.ts`, file tree). Runs go through `runCode()` in `lib/lab.ts` (POST + SSE stream
-  of live output); typed lines go to `sendStdin()`, Ctrl+C/Stop to `stopRun()`.
+  `lib/theme-color.ts`, file tree). Runs go through `useLabRun()` → `startRun()`
+  (`lib/runners/pick.ts`), which runs in the browser (`lib/runners/browser.ts`, a Web Worker per
+  language, e.g. Pyodide) when the language and browser allow it, and otherwise on the lab
+  (`lib/runners/server.ts` → `lib/lab.ts`, POST + SSE). Runtime files are copied into
+  `public/runtimes/` by `scripts/copy-runtimes.ts` before `dev`/`build`. Web projects show
+  `components/ide/web-preview.tsx` instead of the terminal: `lib/web-preview.ts` builds them into a
+  sandboxed iframe (no `allow-same-origin`, so the page can't reach the app's session). The same
+  preview opens full window at `/preview/<id>` (outside the app shell), loading the saved files and
+  then following the open IDE's live edits over a `BroadcastChannel`.
+- **Editor intelligence:** `lib/editor/monaco.ts`. Monaco is self-hosted (`public/runtimes/monaco`),
+  its workers started by `MonacoEnvironment.getWorker`. Every project file is a Monaco model
+  (`CodeEditor`'s `files`), all JS/TS share one TypeScript service (Bundler resolution), types for
+  imported packages come from jsDelivr via `@typescript/ata`, and our completion provider asks the
+  TS worker (extended with `customWorkerPath`) for auto-imports. Python completions, hovers and
+  signatures come from Jedi in Pyodide (`lib/editor/python.ts`).
+- **Coding sessions** (IDE, problem, lesson) call `useSessionSidebar()` (`components/app/app-shell.tsx`):
+  the app sidebar tucks itself away once the session loads and comes back on main pages, unless the
+  learner toggled it themselves.
