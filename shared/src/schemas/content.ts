@@ -2,6 +2,7 @@ import { z } from "zod";
 import { LAB_LIMIT_CEILING, LAB_LIMITS } from "../lab";
 import { LANGUAGE_IDS } from "../languages";
 import { INTEGRATION_SCOPES } from "../permissions";
+import { TIERS } from "../plans";
 import { DIFFICULTIES, OUTPUT_COMPARES, PROBLEM_KINDS } from "../practice";
 import { FilePathSchema } from "./common";
 
@@ -88,6 +89,12 @@ export const ProblemInputSchema = z.object({
     .max(20_000)
     .describe("Markdown (GitHub flavoured). Raw HTML is not rendered."),
   difficulty: z.enum(DIFFICULTIES),
+  access: z
+    .enum(TIERS)
+    .optional()
+    .describe(
+      "Who can open it: free, gold or diamond (each includes the ones before). Puzzles and drills only; an exercise follows its lesson. Leave out to keep the current one (free when new).",
+    ),
   tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   hints: z
     .array(z.string().trim().min(1).max(1000))
@@ -164,6 +171,21 @@ export const CourseInputSchema = z.object({
     .describe("Markdown, shown on the course page: what learners will be able to do after it."),
   language: z.enum(LANGUAGE_IDS).describe("The language the lessons and exercises use."),
   level: z.enum(DIFFICULTIES).describe("easy: beginner, medium: intermediate, hard: advanced."),
+  access: z
+    .enum(TIERS)
+    .optional()
+    .describe(
+      "Who can open its lessons: free, gold or diamond (each includes the ones before). Leave out to keep the current one (free when new).",
+    ),
+  freeLessons: z
+    .number()
+    .int()
+    .min(0)
+    .max(1000)
+    .optional()
+    .describe(
+      "How many of its first lessons everyone can open, as a preview. Leave out to keep the current number (0 when new).",
+    ),
 });
 export type CourseInput = z.output<typeof CourseInputSchema>;
 export const CoursePatchSchema = CourseInputSchema.partial().extend({

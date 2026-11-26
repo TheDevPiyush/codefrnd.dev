@@ -53,6 +53,11 @@
   imported packages come from jsDelivr via `@typescript/ata`, and our completion provider asks the
   TS worker (extended with `customWorkerPath`) for auto-imports. Python completions, hovers and
   signatures come from Jedi in Pyodide (`lib/editor/python.ts`).
+- **Plans:** tier chips (`TierBadge`), the 402 paywall (`PlanRequired`/`requiredTier`), `/pricing`
+  (checkout) and `/app/purchases` (history, self-serve refunds) live in `components/billing/`,
+  helpers in `lib/billing.ts`. `/pricing` is served without COOP/COEP (Razorpay breaks under
+  them), so every link to it is a plain `<a href={PRICING_HREF}>` and leaving it after a purchase
+  is a full page load.
 - **Coding sessions** (IDE, problem, lesson) call `useSessionSidebar()` (`components/app/app-shell.tsx`):
   the app sidebar tucks itself away once the session loads and comes back on main pages, unless the
   learner toggled it themselves.

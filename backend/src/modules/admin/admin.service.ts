@@ -12,6 +12,7 @@ import { recordAudit } from "../../lib/audit";
 import { invalidate } from "../../lib/cache";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
+import { getEntitlements } from "../billing/billing.service";
 import { runLimitsCacheKey } from "../lab/lab.service";
 import { profileCacheKey, type SessionProfile } from "../me/me.service";
 
@@ -58,11 +59,15 @@ export async function listUsers(
     ORDER BY p."createdAt" DESC, p.id DESC
     LIMIT ${PAGE_SIZE + 1}`;
 
-  const items = rows.slice(0, PAGE_SIZE).map((row) => ({
+  const page = rows.slice(0, PAGE_SIZE);
+  const entitlements = await getEntitlements(page.map((row) => row.id));
+  const items = page.map((row) => ({
     ...row,
     email: includeEmail ? row.email : null,
     createdAt: row.createdAt.toISOString(),
     lastSignInAt: row.lastSignInAt?.toISOString() ?? null,
+    tier: entitlements.get(row.id)?.tier ?? "free",
+    tierUntil: entitlements.get(row.id)?.until ?? null,
   }));
   const last = rows.length > PAGE_SIZE ? rows[PAGE_SIZE - 1] : undefined;
   return {

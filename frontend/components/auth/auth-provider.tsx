@@ -32,6 +32,8 @@ interface AuthContextValue {
   user: User | null;
   profile: PublicUser | null;
   role: Role;
+  /** Free until the learner buys a tier (and when signed out). */
+  plan: MeResponse["plan"];
   openSignIn: (options?: OpenSignInOptions) => void;
   signOut: () => Promise<void>;
   /** Swaps in the profile the API returned after an edit. */
@@ -39,6 +41,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const FREE_PLAN: MeResponse["plan"] = { tier: "free", until: null };
 
 export function useAuth(): AuthContextValue {
   const value = useContext(AuthContext);
@@ -175,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile: currentMe?.profile ?? null,
       role: currentMe?.role ?? "USER",
+      plan: currentMe?.plan ?? FREE_PLAN,
       openSignIn,
       signOut,
       setProfile,

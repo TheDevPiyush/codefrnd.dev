@@ -4,6 +4,7 @@ import { PROBLEM_KINDS, type ContentProblemSummary } from "@codefrnd/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { AuthorLabel, StatusBadge, ValidationBadge } from "@/components/admin/content-badges";
 import {
   ALL,
@@ -77,6 +78,7 @@ export function ProblemsTable() {
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="truncate font-mono">{problem.slug}</span>
                       <span className={TONE_TEXT[difficulty.tone]}>{difficulty.label}</span>
+                      <TierBadge tier={problem.access} />
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">

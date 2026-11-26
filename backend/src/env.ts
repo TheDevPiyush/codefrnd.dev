@@ -6,6 +6,13 @@ try {
   // No .env file: rely on the real environment.
 }
 
+// An empty value (e.g. `RAZORPAY_KEY_ID=` copied from .env.example) counts as not set.
+const optional = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => value || undefined);
+
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -24,6 +31,10 @@ const EnvSchema = z.object({
         .filter(Boolean),
     ),
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
+  // Optional: without them the app runs and checkout says payments aren't set up.
+  RAZORPAY_KEY_ID: optional,
+  RAZORPAY_KEY_SECRET: optional,
+  RAZORPAY_WEBHOOK_SECRET: optional,
 });
 
 const parsed = EnvSchema.safeParse(process.env);

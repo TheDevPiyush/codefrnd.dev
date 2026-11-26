@@ -13,6 +13,7 @@ import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import type { AuthContext } from "../../lib/supabase";
 import { dropLeaderboards } from "../activity/leaderboard.service";
+import { getEntitlement } from "../billing/billing.service";
 
 export type SessionProfile = PublicUser & { role: Role; timeZone: string };
 
@@ -38,10 +39,25 @@ export function loadProfile(userId: string): Promise<SessionProfile | null> {
 export async function getMe(auth: AuthContext): Promise<MeResponse> {
   const profile = await loadProfile(auth.userId);
   if (!profile) {
-    return { id: auth.userId, email: auth.email, role: "USER", timeZone: "UTC", profile: null };
+    return {
+      id: auth.userId,
+      email: auth.email,
+      role: "USER",
+      timeZone: "UTC",
+      profile: null,
+      plan: { tier: "free", until: null },
+    };
   }
   const { role, timeZone, ...publicProfile } = profile;
-  return { id: auth.userId, email: auth.email, role, timeZone, profile: publicProfile };
+  const { tier, until } = await getEntitlement(auth.userId);
+  return {
+    id: auth.userId,
+    email: auth.email,
+    role,
+    timeZone,
+    profile: publicProfile,
+    plan: { tier, until },
+  };
 }
 
 function metadataString(metadata: Record<string, unknown>, key: string): string | null {

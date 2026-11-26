@@ -4,6 +4,7 @@ import {
   DIFFICULTIES,
   LANGUAGE_IDS,
   LANGUAGES,
+  TIERS,
   type ContentCourse,
   type CourseInput,
 } from "@codefrnd/shared";
@@ -25,6 +26,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
+import { TIER_NAMES } from "@/lib/billing";
 import { contentCourseQuery, contentErrorMessage } from "@/lib/content";
 
 type FormState = CourseInput & { slug: string };
@@ -36,6 +38,8 @@ const toForm = (course: ContentCourse | null): FormState => ({
   description: course?.input.description ?? "",
   language: course?.input.language ?? "python",
   level: course?.input.level ?? "easy",
+  access: course?.input.access ?? "free",
+  freeLessons: course?.input.freeLessons ?? 0,
 });
 
 /** Creates a course (`course` null) or edits its own details; lessons are edited one by one. */
@@ -130,6 +134,28 @@ export function CourseForm({
                   onChange={(level) => set({ level })}
                   items={DIFFICULTIES.map((d) => ({ value: d, label: LEVELS[d] }))}
                 />
+              </Field>
+              <Field>
+                <FieldLabel>Access</FieldLabel>
+                <Choice
+                  value={form.access ?? "free"}
+                  onChange={(access) => set({ access })}
+                  items={TIERS.map((tier) => ({ value: tier, label: TIER_NAMES[tier] }))}
+                />
+                <FieldDescription>The plan its lessons need.</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="course-free-lessons">Free lessons</FieldLabel>
+                <Input
+                  id="course-free-lessons"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  disabled={form.access === "free"}
+                  value={form.freeLessons ?? 0}
+                  onChange={(e) => set({ freeLessons: Math.max(0, Number(e.target.value) || 0) })}
+                />
+                <FieldDescription>The first lessons anyone can open.</FieldDescription>
               </Field>
             </div>
             <Field className="sm:col-span-2">

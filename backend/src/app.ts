@@ -9,6 +9,11 @@ import { errorHandler, notFoundHandler } from "./middleware/error";
 import { rateLimit } from "./middleware/rate-limit";
 import { activityRouter, leaderboardRouter } from "./modules/activity/activity.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
+import {
+  billingAdminRouter,
+  billingRouter,
+  billingWebhookRouter,
+} from "./modules/billing/billing.routes";
 import { contentRouter } from "./modules/content/content.routes";
 import { healthRouter } from "./modules/health/health.routes";
 import { integrationsRouter } from "./modules/integrations/integrations.routes";
@@ -27,7 +32,10 @@ export function createApp() {
 
   app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === "/api/health" } }));
   app.use(helmet());
-  app.use(cors({ origin: env.CORS_ORIGINS }));
+  // "*" allows any origin; the cors package would otherwise compare it as a literal origin.
+  app.use(cors({ origin: env.CORS_ORIGINS.includes("*") ? "*" : env.CORS_ORIGINS }));
+  // Before the JSON parser: Razorpay signs the raw body.
+  app.use("/api/billing/webhook", billingWebhookRouter);
   app.use(express.json({ limit: "1mb" }));
 
   const api = express.Router();
@@ -43,7 +51,9 @@ export function createApp() {
   api.use("/problems", practiceRouter);
   api.use("/courses", learnRouter);
   api.use("/content", contentRouter);
+  api.use("/billing", billingRouter);
   api.use("/admin/integrations", integrationsRouter);
+  api.use("/admin/billing", billingAdminRouter);
   api.use("/admin", adminRouter);
   app.use("/api", api);
 

@@ -9,6 +9,7 @@
     "start": "bun dist/index.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "bun test",
     "postinstall": "bunx --bun prisma generate",
     "db:generate": "bunx --bun prisma generate",
     "db:migrate": "bunx --bun prisma migrate dev",

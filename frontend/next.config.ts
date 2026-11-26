@@ -6,12 +6,17 @@ const nextConfig: NextConfig = {
   // otherwise makes Next.js treat frontend/ as the root and miss hoisted packages.
   turbopack: { root: path.join(__dirname, "..") },
   transpilePackages: ["@codefrnd/shared"],
+  // `next dev` refuses its scripts to any hostname but localhost, so a page opened through a
+  // tunnel never hydrates. List tunnel hostnames in DEV_ORIGINS, e.g. "*.example.dev".
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(",").map((origin) => origin.trim()),
   headers: async () => [
     {
       // Cross-origin isolation, so browser runs can block on a SharedArrayBuffer for live input.
       // Site-wide, because client-side navigation keeps the first page's isolation. Safari ignores
       // `credentialless` and stays un-isolated; its interactive runs go to the server.
-      source: "/:path*",
+      // Except /pricing: Razorpay Checkout's iframe and payment windows break under isolation, so
+      // links there are full page loads (lib/billing.ts).
+      source: "/((?!pricing(?:/|$)).*)",
       headers: [
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },

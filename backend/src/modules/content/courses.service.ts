@@ -59,6 +59,8 @@ function courseInputOf(row: CourseRow): CourseInput {
     description: row.description,
     language: row.language as LanguageId,
     level: lower(row.level),
+    access: lower(row.access),
+    freeLessons: row.freeLessons,
   };
 }
 
@@ -72,6 +74,7 @@ function toCourseSummary(
     title: row.title,
     language: row.language as LanguageId,
     level: lower(row.level),
+    access: lower(row.access),
     status: lower(row.status),
     source: lower(row.source),
     author: authorOf(row),
@@ -109,7 +112,11 @@ async function findCourse(where: Prisma.CourseWhereUniqueInput): Promise<CourseR
   return row;
 }
 
-const courseData = (input: CourseInput) => ({ ...input, level: upper(input.level) });
+const courseData = ({ access, ...input }: CourseInput) => ({
+  ...input,
+  level: upper(input.level),
+  ...(access && { access: upper(access) }),
+});
 
 /** The one write path for a course's own content (its lessons are saved one by one). */
 async function saveCourse(
@@ -119,6 +126,12 @@ async function saveCourse(
   input: CourseInput,
   action: "create" | "update" | "revert",
 ): Promise<CourseRow> {
+  // Left out, access stays as it is, so an integration rewriting the text never unlocks a course.
+  input = {
+    ...input,
+    access: input.access ?? (existing ? lower(existing.access) : "free"),
+    freeLessons: input.freeLessons ?? existing?.freeLessons ?? 0,
+  };
   if (existing) {
     assertCanEdit(actor, existing);
     if (existing.slug === slug && same(courseInputOf(existing), input)) return existing;

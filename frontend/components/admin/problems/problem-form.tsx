@@ -6,10 +6,12 @@ import {
   LANGUAGES,
   OUTPUT_COMPARES,
   PROBLEM_KINDS,
+  TIERS,
   type ContentProblem,
   type LanguageId,
   type OutputCompare,
   type ProblemInput,
+  type Tier,
 } from "@codefrnd/shared";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,6 +44,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { contentErrorMessage, contentProblemQuery } from "@/lib/content";
+import { TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 type Language = ProblemInput["languages"][number];
@@ -52,6 +55,7 @@ interface FormState {
   title: string;
   kind: ProblemInput["kind"];
   difficulty: ProblemInput["difficulty"];
+  access: Tier;
   statement: string;
   tags: string;
   hints: string[];
@@ -87,6 +91,7 @@ function toForm(problem: ContentProblem | null): FormState {
     title: input?.title ?? "",
     kind: input?.kind ?? "puzzle",
     difficulty: input?.difficulty ?? "easy",
+    access: input?.access ?? "free",
     statement: input?.statement ?? "",
     tags: input?.tags?.join(", ") ?? "",
     hints: input?.hints ?? [],
@@ -110,6 +115,7 @@ function toInput(form: FormState): ProblemInput {
     kind: form.kind,
     title: form.title,
     difficulty: form.difficulty,
+    access: form.access,
     statement: form.statement,
     tags: form.tags
       .split(",")
@@ -236,6 +242,17 @@ export function ProblemForm({
                 items={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d].label }))}
               />
             </Field>
+            {form.kind !== "exercise" && (
+              <Field>
+                <FieldLabel>Access</FieldLabel>
+                <Choice
+                  value={form.access}
+                  onChange={(access) => set({ access })}
+                  items={TIERS.map((tier) => ({ value: tier, label: TIER_NAMES[tier] }))}
+                />
+                <FieldDescription>The plan a learner needs to open it.</FieldDescription>
+              </Field>
+            )}
           </div>
         </Section>
 

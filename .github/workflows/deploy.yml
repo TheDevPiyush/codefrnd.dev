@@ -4,7 +4,8 @@
 #
 # Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS
 #            (`ssh-keyscan <host>`), DATABASE_URL (transaction pooler, 6543), DIRECT_URL (session
-#            pooler, 5432, for migrations)
+#            pooler, 5432, for migrations); optional RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET,
+#            RAZORPAY_WEBHOOK_SECRET (without them checkout says payments aren't set up)
 # Variables: API_DOMAIN, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CORS_ORIGINS; optional
 #            LAB_CONCURRENCY, LAB_POOLS, LAB_CPUS, LAB_MEM_LIMIT (defaults in docker-compose.prod.yml)
 name: Deploy
@@ -82,9 +83,13 @@ jobs:
           LAB_POOLS: ${{ vars.LAB_POOLS }}
           LAB_CPUS: ${{ vars.LAB_CPUS }}
           LAB_MEM_LIMIT: ${{ vars.LAB_MEM_LIMIT }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
         run: |
           for name in API_DOMAIN DATABASE_URL SUPABASE_URL SUPABASE_PUBLISHABLE_KEY CORS_ORIGINS \
-            LAB_CONCURRENCY LAB_POOLS LAB_CPUS LAB_MEM_LIMIT; do
+            LAB_CONCURRENCY LAB_POOLS LAB_CPUS LAB_MEM_LIMIT \
+            RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET; do
             printf "%s='%s'\n" "$name" "${!name}"
           done | ssh server 'umask 077 && cat > codefrnd/.env'
 

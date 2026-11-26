@@ -1,15 +1,34 @@
 "use client";
 
-import { can, ROLES, type AdminUser, type Page, type Role } from "@codefrnd/shared";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import {
+  can,
+  PAID_TIERS,
+  ROLES,
+  type AdminUser,
+  type Page,
+  type PaidTier,
+  type Role,
+} from "@codefrnd/shared";
+import { CalendarPlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { runtimeProfilesQuery } from "@/components/admin/runtime-profiles-table";
+import { Choice } from "@/components/admin/form-parts";
 import { useAuth } from "@/components/auth/auth-provider";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,6 +47,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { apiFetch, ApiError } from "@/lib/api";
+import { formatDate, TIER_NAMES } from "@/lib/billing";
 
 const ROLE_FILTERS = [
   { value: "ALL", label: "All roles" },
@@ -40,6 +60,8 @@ export function UsersTable() {
   const { role: myRole, profile: me } = useAuth();
   const canManageRoles = can(myRole, "users:manageRoles");
   const canManageLimits = can(myRole, "lab:manageLimits");
+  const canManagePlans = can(myRole, "plans:manage");
+  const [adjusting, setAdjusting] = useState<AdminUser | null>(null);
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -78,9 +100,8 @@ export function UsersTable() {
   });
 
   const profiles = useQuery({ ...runtimeProfilesQuery, enabled: canManageLimits });
-  const defaultProfileName = profiles.data?.find((p) => p.isDefault)?.name ?? "Default";
   const profileItems = [
-    { value: DEFAULT_PROFILE, label: `${defaultProfileName} (default)` },
+    { value: DEFAULT_PROFILE, label: "From their plan" },
     ...(profiles.data ?? [])
       .filter((p) => !p.isDefault)
       .map((p) => ({ value: p.id, label: p.name })),
@@ -141,6 +162,7 @@ export function UsersTable() {
               <TableHead>User</TableHead>
               {canManageRoles && <TableHead>Email</TableHead>}
               <TableHead>Role</TableHead>
+              <TableHead>Plan</TableHead>
               {canManageLimits && <TableHead>Runtime</TableHead>}
               <TableHead className="hidden md:table-cell">Joined</TableHead>
               <TableHead className="hidden lg:table-cell">Last sign-in</TableHead>
@@ -150,21 +172,21 @@ export function UsersTable() {
             {users.isPending &&
               Array.from({ length: 5 }, (_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={6}>
+                  <TableCell colSpan={7}>
                     <Skeleton className="h-8 w-full" />
                   </TableCell>
                 </TableRow>
               ))}
             {users.isError && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                   Couldn&apos;t load users.
                 </TableCell>
               </TableRow>
             )}
             {users.isSuccess && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                   No users found.
                 </TableCell>
               </TableRow>
@@ -214,6 +236,28 @@ export function UsersTable() {
                     </Badge>
                   )}
                 </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <div className="min-w-0">
+                      <TierBadge tier={user.tier} showFree />
+                      {user.tierUntil && (
+                        <div className="text-xs whitespace-nowrap text-muted-foreground">
+                          until {formatDate(user.tierUntil)}
+                        </div>
+                      )}
+                    </div>
+                    {canManagePlans && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Give or remove plan days for @${user.username}`}
+                        onClick={() => setAdjusting(user)}
+                      >
+                        <CalendarPlusIcon />
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
                 {canManageLimits && (
                   <TableCell>
                     <Select
@@ -251,6 +295,8 @@ export function UsersTable() {
         </Table>
       </div>
 
+      <AdjustTimeDialog user={adjusting} onClose={() => setAdjusting(null)} />
+
       {users.hasNextPage && (
         <Button
           variant="outline"
@@ -261,5 +307,94 @@ export function UsersTable() {
         </Button>
       )}
     </div>
+  );
+}
+
+/** Gives a learner days of a tier (a gift or a make-good), or takes them back. Audited. */
+function AdjustTimeDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [tier, setTier] = useState<PaidTier>("gold");
+  const [days, setDays] = useState("30");
+  const [reason, setReason] = useState("");
+  const adjust = useMutation({
+    mutationFn: () =>
+      apiFetch<void>(`/admin/billing/users/${user?.id}/time`, {
+        method: "POST",
+        body: JSON.stringify({ tier, days: Number(days), reason: reason.trim() }),
+      }),
+    onSuccess: () => {
+      toast.success(
+        Number(days) > 0
+          ? `Gave ${days} days of ${TIER_NAMES[tier]}`
+          : `Removed ${-Number(days)} days of ${TIER_NAMES[tier]}`,
+      );
+      setReason("");
+      onClose();
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Couldn't change the plan"),
+  });
+
+  return (
+    <Dialog open={user !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          className="space-y-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            adjust.mutate();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Plan days for @{user?.username}</DialogTitle>
+            <DialogDescription>
+              Gives days without a payment, stacked like a pass: time on a lower tier waits while a
+              higher one runs. A negative number takes days back.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel>Tier</FieldLabel>
+              <Choice
+                value={tier}
+                onChange={setTier}
+                items={PAID_TIERS.map((value) => ({ value, label: TIER_NAMES[value] }))}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="adjust-days">Days</FieldLabel>
+              <Input
+                id="adjust-days"
+                type="number"
+                min={-3650}
+                max={3650}
+                required
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+              />
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel htmlFor="adjust-reason">Reason</FieldLabel>
+              <Input
+                id="adjust-reason"
+                required
+                minLength={3}
+                maxLength={200}
+                placeholder="Contest prize, payment made by bank transfer…"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <FieldDescription>Kept in the audit log.</FieldDescription>
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={adjust.isPending || Number(days) === 0}>
+              {Number(days) < 0 ? "Remove days" : "Give days"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

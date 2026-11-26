@@ -43,6 +43,8 @@ model Profile {
   lessonsCreated   Lesson[]          @relation("LessonCreatedBy")
   lessonsReviewed  Lesson[]          @relation("LessonReviewedBy")
   lessonProgress   LessonProgress[]
+  payments         Payment[]
+  membershipTimes  MembershipTime[]
 }
 
 enum Role {
@@ -227,6 +229,7 @@ model RuntimeProfile {
 
   users      Profile[]
   workspaces Workspace[]
+  plans      Plan[]
 }
 
 /// An API key for automation (n8n, Claude, scripts) that authors content through /api/content.
@@ -305,6 +308,8 @@ model Problem {
   /// Markdown, rendered without raw HTML.
   statement        String
   difficulty       Difficulty
+  /// Who can open it: puzzles and drills only; an exercise follows its lesson.
+  access           Tier             @default(FREE)
   tags             String[]
   hints            String[]
   compare          OutputCompare    @default(EXACT)
@@ -466,6 +471,10 @@ model Course {
   /// The language its lessons and exercises use.
   language      String
   level         Difficulty
+  /// Who can open its lessons, beyond the first `freeLessons`.
+  access        Tier          @default(FREE)
+  /// How many of its first lessons everyone can open.
+  freeLessons   Int           @default(0)
   status        ContentStatus @default(DRAFT)
   source        ContentSource
   createdById   String?       @db.Uuid
@@ -531,4 +540,110 @@ model LessonProgress {
   lesson Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@id([userId, lessonId])
+}
+
+/// A ladder: each tier includes everything the ones below it unlock. FREE is everyone's default.
+enum Tier {
+  FREE
+  GOLD
+  DIAMOND
+}
+
+/// What a tier includes. One row per tier, Free included; what it costs lives on its passes.
+model Plan {
+  tier             Tier     @id
+  name             String
+  tagline          String
+  /// Bullets shown on the pricing page.
+  perks            String[]
+  /// The lab limits it gives. Null = the default runtime profile.
+  runtimeProfileId String?
+  updatedAt        DateTime @updatedAt
+
+  runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  passPrices     PassPrice[]
+}
+
+/// A length of time sold once (no renewal), e.g. "3 months", with a price for each paid tier.
+/// Never deleted once bought, only retired.
+model Pass {
+  id        String   @id @default(cuid())
+  /// e.g. "3 months"
+  label     String
+  days      Int
+  active    Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prices   PassPrice[]
+  payments Payment[]
+
+  @@index([position])
+}
+
+/// What a pass costs on one tier.
+model PassPrice {
+  passId       String
+  tier         Tier
+  pricePaise   Int
+  /// Shown struck through next to the price. Null = no discount shown.
+  comparePaise Int?
+
+  pass Pass @relation(fields: [passId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [tier], references: [tier])
+
+  @@id([passId, tier])
+}
+
+enum PaymentStatus {
+  /// Order made, not paid yet.
+  CREATED
+  PAID
+  FAILED
+  /// Never paid within a day.
+  EXPIRED
+  /// Refund asked for; the learner keeps the time until Razorpay confirms it.
+  REFUND_PENDING
+  REFUNDED
+}
+
+/// One purchase of a pass through Razorpay. Tier, days, label and amount are copied from the pass
+/// when the order is made, so later price changes never touch it.
+model Payment {
+  id                String        @id
+  /// Null once the account is deleted; the record stays for the books.
+  userId            String?       @db.Uuid
+  passId            String
+  tier              Tier
+  label             String
+  days              Int
+  amountPaise       Int
+  status            PaymentStatus @default(CREATED)
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  razorpayRefundId  String?       @unique
+  paidAt            DateTime?
+  refundRequestedAt DateTime?
+  refundedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  user Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pass Pass     @relation(fields: [passId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// How long a learner has each paid tier. Their tier is the highest one still running; time on a
+/// lower tier waits (is pushed later) while a higher one runs.
+model MembershipTime {
+  userId String   @db.Uuid
+  tier   Tier
+  until  DateTime
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, tier])
 }

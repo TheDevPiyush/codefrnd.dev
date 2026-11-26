@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthButton } from "@/components/auth/auth-button";
 import { Logo } from "@/components/logo";
+import { PRICING_HREF } from "@/lib/billing";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV = [
@@ -27,6 +28,13 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {/* A full page load: see PRICING_HREF. */}
+          <a
+            href={PRICING_HREF}
+            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Pricing
+          </a>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />

@@ -3,6 +3,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { PlanRequired, requiredTier } from "@/components/billing/plan-required";
 import { LessonWorkspace } from "@/components/courses/lesson-workspace";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,17 @@ export function LessonPage({ course, lesson }: { course: string; lesson: string 
 
   // Keyed by lesson, so moving to the next one starts its editor and progress afresh.
   if (query.data) return <LessonWorkspace key={`${course}/${lesson}`} lesson={query.data} />;
+
+  const tier = requiredTier(query.error);
+  if (tier) {
+    return (
+      <PlanRequired
+        tier={tier}
+        what="lesson"
+        back={{ href: `/app/courses/${course}`, label: "Back to the course" }}
+      />
+    );
+  }
 
   if (query.isError) {
     const missing = query.error instanceof ApiError && query.error.status === 404;

@@ -4,6 +4,7 @@ import { LANGUAGES, type CourseSummary, type Difficulty } from "@codefrnd/shared
 import { ArrowRightIcon, BookOpenTextIcon, ClockIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { LanguageIcon } from "@/components/language-icon";
 import { ProgressBar } from "@/components/progress-bar";
 import { Badge } from "@/components/ui/badge";
@@ -76,7 +77,11 @@ function CourseCard({ course, index }: { course: CourseSummary; index: number })
         <div className="text-sm text-muted-foreground">
           {LANGUAGES[course.language].label} · {LEVELS[course.level]}
         </div>
-        {done && <Badge className="ml-auto bg-success/10 text-success">Completed</Badge>}
+        {done ? (
+          <Badge className="ml-auto bg-success/10 text-success">Completed</Badge>
+        ) : (
+          <TierBadge tier={course.access} locked={course.locked} className="ml-auto" />
+        )}
       </div>
       <div className="space-y-1.5">
         <h2 className="font-heading text-xl font-semibold">

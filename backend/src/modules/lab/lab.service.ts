@@ -49,6 +49,7 @@ import { prisma } from "../../lib/prisma";
 import { redis } from "../../lib/redis";
 import { consumeRateLimit } from "../../middleware/rate-limit";
 import { countsTowardStreak, recordRun } from "../activity/activity.service";
+import { tierRuntimeProfileId } from "../billing/billing.service";
 import { recordValidation } from "../content/content.validation";
 import { loadProfile, type SessionProfile } from "../me/me.service";
 import { recordSubmissionResult } from "../practice/practice.service";
@@ -90,17 +91,22 @@ const toLimits = (row: RuntimeProfileRow): RunLimits => ({
   priority: row.priority,
 });
 
-/** The user's own limits: their assigned profile, else the default one. */
+/** A runtime profile's limits; null (or a profile that's gone) means the default profile. */
+export async function profileLimits(profileId: string | null): Promise<RunLimits> {
+  const row =
+    (profileId && (await prisma.runtimeProfile.findUnique({ where: { id: profileId } }))) ||
+    (await prisma.runtimeProfile.findFirst({ where: { isDefault: true } }));
+  return row ? toLimits(row) : DEFAULT_RUN_LIMITS;
+}
+
+/** The user's own limits: a profile an admin assigned them, else their tier's, else the default. */
 function resolveUserLimits(userId: string): Promise<RunLimits> {
   return cached(runLimitsCacheKey(userId), LIMITS_CACHE_SECONDS, async () => {
     const user = await prisma.profile.findUnique({
       where: { id: userId },
-      select: { runtimeProfile: true },
+      select: { runtimeProfileId: true },
     });
-    const row =
-      user?.runtimeProfile ??
-      (await prisma.runtimeProfile.findFirst({ where: { isDefault: true } }));
-    return row ? toLimits(row) : DEFAULT_RUN_LIMITS;
+    return profileLimits(user?.runtimeProfileId ?? (await tierRuntimeProfileId(userId)));
   });
 }
 

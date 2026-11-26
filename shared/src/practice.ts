@@ -1,4 +1,5 @@
 import type { LanguageId } from "./languages";
+import type { Tier } from "./plans";
 
 /** Puzzles: short logic and pattern problems. Drills: DSA and SQL. Exercises: the end of a lesson. */
 export const PROBLEM_KINDS = ["puzzle", "drill", "exercise"] as const;
@@ -85,6 +86,9 @@ export interface ProblemListItem {
   difficulty: Difficulty;
   tags: string[];
   status: ProblemStatus | null;
+  access: Tier;
+  /** Needs a higher tier than the learner's. */
+  locked: boolean;
 }
 
 /** Solved out of published, per kind and difficulty. */

@@ -17,6 +17,7 @@ import {
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { PanelTabs } from "@/components/practice/panel-tabs";
 import { DIFFICULTIES, TONE_FILL, TONE_TEXT } from "@/components/practice/verdict";
 import { ProgressBar } from "@/components/progress-bar";
@@ -287,11 +288,14 @@ function ProblemRow({ problem }: { problem: ProblemListItem }) {
         aria-label={status.label}
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{problem.title}</p>
+        <p className={cn("truncate font-medium", problem.locked && "text-muted-foreground")}>
+          {problem.title}
+        </p>
         {problem.tags.length > 0 && (
           <p className="truncate text-xs text-muted-foreground">{problem.tags.join(" · ")}</p>
         )}
       </div>
+      <TierBadge tier={problem.access} locked={problem.locked} />
       <span className={cn("shrink-0 text-sm font-medium", TONE_TEXT[difficulty.tone])}>
         {difficulty.label}
       </span>

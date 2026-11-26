@@ -1,9 +1,16 @@
 "use client";
 
-import { AppWindowIcon, CaretUpDownIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
+import {
+  AppWindowIcon,
+  CaretUpDownIcon,
+  ReceiptIcon,
+  SignOutIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserAvatar } from "@/components/auth/user-avatar";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,7 +28,7 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
  * it is a full-width row with the name and handle.
  */
 export function UserMenu({ placement = "header" }: { placement?: "header" | "sidebar" }) {
-  const { profile, user, signOut } = useAuth();
+  const { profile, user, plan, signOut } = useAuth();
   if (!profile) return null;
 
   const name = profile.displayName ?? profile.username;
@@ -75,6 +82,11 @@ export function UserMenu({ placement = "header" }: { placement?: "header" | "sid
         <DropdownMenuItem render={<Link href="/app/profile" />}>
           <UserCircleIcon />
           Profile
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/app/purchases" />}>
+          <ReceiptIcon />
+          Plan &amp; purchases
+          <TierBadge tier={plan.tier} showFree className="ml-auto" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={() => void signOut()}>

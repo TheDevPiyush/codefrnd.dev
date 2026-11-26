@@ -1,4 +1,6 @@
 import {
+  canAccess,
+  canOpenLesson,
   ErrorCode,
   LESSON_POINTS,
   type CourseAnalytics,
@@ -6,12 +8,14 @@ import {
   type CourseSummary,
   type LanguageId,
   type LessonView,
+  type Tier,
 } from "@codefrnd/shared";
 import type { Prisma } from "../../generated/prisma/client";
 import { lower } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { recordFirstCompletion } from "../activity/activity.service";
+import { getEntitlement, planRequired } from "../billing/billing.service";
 import { getProblem } from "../practice/practice.service";
 
 // Learners read courses and lessons that the content module publishes; they never write them.
@@ -44,7 +48,13 @@ async function completedLessons(userId: string, lessonIds: string[]) {
   return new Map(rows.map((row) => [row.lessonId, row.completedAt]));
 }
 
-function summarize(course: CourseRow, completed: Map<string, Date>): CourseSummary {
+const tierOf = async (userId: string) => (await getEntitlement(userId)).tier;
+const accessOf = (course: { access: CourseRow["access"]; freeLessons: number }) => ({
+  access: lower(course.access),
+  freeLessons: course.freeLessons,
+});
+
+function summarize(course: CourseRow, completed: Map<string, Date>, tier: Tier): CourseSummary {
   const next = course.lessons.find((l) => !completed.has(l.id));
   const studied = course.lessons.flatMap((l) => completed.get(l.id)?.getTime() ?? []);
   return {
@@ -53,6 +63,8 @@ function summarize(course: CourseRow, completed: Map<string, Date>): CourseSumma
     summary: course.summary,
     language: course.language as LanguageId,
     level: lower(course.level),
+    access: lower(course.access),
+    locked: !canAccess(tier, lower(course.access)),
     lessonCount: course.lessons.length,
     completedCount: course.lessons.filter((l) => completed.has(l.id)).length,
     estimatedMinutes: course.lessons.reduce((sum, l) => sum + l.estimatedMinutes, 0),
@@ -71,38 +83,48 @@ async function findCourse(slug: string) {
 }
 
 export async function listCourses(userId: string): Promise<CourseSummary[]> {
-  const courses = await prisma.course.findMany({
-    where: published,
-    include: courseInclude,
-    orderBy: { createdAt: "asc" },
-  });
+  const [courses, tier] = await Promise.all([
+    prisma.course.findMany({
+      where: published,
+      include: courseInclude,
+      orderBy: { createdAt: "asc" },
+    }),
+    tierOf(userId),
+  ]);
   const completed = await completedLessons(
     userId,
     courses.flatMap((c) => c.lessons.map((l) => l.id)),
   );
-  return courses.filter((c) => c.lessons.length > 0).map((c) => summarize(c, completed));
+  return courses.filter((c) => c.lessons.length > 0).map((c) => summarize(c, completed, tier));
 }
 
 export async function getCourse(userId: string, slug: string): Promise<CourseOutline> {
-  const course = await findCourse(slug);
+  const [course, tier] = await Promise.all([findCourse(slug), tierOf(userId)]);
   const completed = await completedLessons(
     userId,
     course.lessons.map((l) => l.id),
   );
+  const access = accessOf(course);
   const sections: CourseOutline["sections"] = [];
-  for (const lesson of course.lessons) {
+  for (const [index, lesson] of course.lessons.entries()) {
     const item = {
       slug: lesson.slug,
       title: lesson.title,
       estimatedMinutes: lesson.estimatedMinutes,
       hasExercise: lesson.exerciseId !== null,
       completed: completed.has(lesson.id),
+      locked: !canOpenLesson(tier, access, index),
+      preview: access.access !== "free" && index < access.freeLessons,
     };
     const last = sections.at(-1);
     if (last?.title === lesson.section) last.lessons.push(item);
     else sections.push({ title: lesson.section, lessons: [item] });
   }
-  return { ...summarize(course, completed), description: course.description, sections };
+  return {
+    ...summarize(course, completed, tier),
+    description: course.description,
+    sections,
+  };
 }
 
 export async function getLesson(
@@ -110,10 +132,11 @@ export async function getLesson(
   courseSlug: string,
   lessonSlug: string,
 ): Promise<LessonView> {
-  const course = await findCourse(courseSlug);
+  const [course, tier] = await Promise.all([findCourse(courseSlug), tierOf(userId)]);
   const index = course.lessons.findIndex((l) => l.slug === lessonSlug);
   const listed = course.lessons[index];
   if (!listed) throw notFound("Lesson");
+  if (!canOpenLesson(tier, accessOf(course), index)) throw planRequired(lower(course.access));
   const lesson = await prisma.lesson.findUniqueOrThrow({
     where: { id: listed.id },
     include: {
@@ -196,9 +219,11 @@ export async function completeLesson(
   courseSlug: string,
   lessonSlug: string,
 ) {
-  const course = await findCourse(courseSlug);
-  const lesson = course.lessons.find((l) => l.slug === lessonSlug);
+  const [course, tier] = await Promise.all([findCourse(courseSlug), tierOf(userId)]);
+  const index = course.lessons.findIndex((l) => l.slug === lessonSlug);
+  const lesson = course.lessons[index];
   if (!lesson) throw notFound("Lesson");
+  if (!canOpenLesson(tier, accessOf(course), index)) throw planRequired(lower(course.access));
   if (lesson.exerciseId) {
     throw new AppError(ErrorCode.Conflict, "Solve the exercise to complete this lesson");
   }
@@ -218,4 +243,25 @@ export async function completeExerciseLesson(
     select: { id: true },
   });
   if (lesson) await markCompleted(tx, userId, lesson.id, timeZone, at);
+}
+
+/** A lesson's exercise opens with its lesson. Practice asks before showing or grading one. */
+export async function assertExerciseOpen(userId: string, problemId: string) {
+  const lesson = await prisma.lesson.findUnique({
+    where: { exerciseId: problemId },
+    select: { id: true, courseId: true },
+  });
+  if (!lesson) return;
+  const [course, tier] = await Promise.all([
+    prisma.course.findFirst({
+      where: { id: lesson.courseId, ...published },
+      include: courseInclude,
+    }),
+    tierOf(userId),
+  ]);
+  if (!course) return;
+  const index = course.lessons.findIndex((l) => l.id === lesson.id);
+  if (index >= 0 && !canOpenLesson(tier, accessOf(course), index)) {
+    throw planRequired(lower(course.access));
+  }
 }
