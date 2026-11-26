@@ -34,7 +34,18 @@ Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans
   exercise is a problem of kind EXERCISE: solving it completes the lesson. Lessons are reordered
   all at once (`PUT /content/courses/:id/lessons/order`), one revision per lesson that moved.
   `bun run seed:content <admin>` (backend) adds sample problems and a course.
-- Redis: BullMQ queues (lab runs), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
+- Plans (`modules/billing`, rules in `shared/src/plans.ts`): tiers are a ladder, FREE < GOLD <
+  DIAMOND; everyone is on FREE unless they hold paid time. Courses, puzzles and drills carry
+  `access` (a course also `freeLessons`, its open preview; an exercise follows its lesson), checked
+  by learn and practice through `getEntitlement` (402 `PLAN_REQUIRED`). Each tier's `Plan` row
+  (admin-edited) sets its perks and lab `RuntimeProfile`; an admin override on the profile wins.
+  Paid time is bought as prepaid `Pass`es (a length, priced per paid tier) through Razorpay (no
+  auto-renew): a higher tier pauses
+  a lower one (`membership.ts`, unit tested). A payment is granted exactly once, whichever
+  reports it first: Checkout's `/billing/verify`, the webhook (raw body, mounted before the JSON
+  parser) or the reconcile job (BullMQ, every 10 min). Learners refund a pass themselves within
+  48 hours (Razorpay Refunds API); the time comes off when `refund.processed` arrives.
+- Redis: BullMQ queues (lab runs, billing reconcile), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
 - Ungraded runs of Python, JS/TS and SQL happen in the browser instead (`frontend/lib/runners/`,
   plan in `docs/plans/browser-execution.md`), falling back to the lab for what only it has (Bun

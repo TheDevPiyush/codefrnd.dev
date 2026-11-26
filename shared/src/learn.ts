@@ -1,4 +1,5 @@
 import type { LanguageId } from "./languages";
+import type { Tier } from "./plans";
 import type { Difficulty, ProblemView } from "./practice";
 
 /** A course in the catalog, with how far the learner has got. */
@@ -8,6 +9,9 @@ export interface CourseSummary {
   summary: string;
   language: LanguageId;
   level: Difficulty;
+  access: Tier;
+  /** The learner's tier doesn't include it (its free lessons still open). */
+  locked: boolean;
   lessonCount: number;
   completedCount: number;
   estimatedMinutes: number;
@@ -23,6 +27,10 @@ export interface LessonOutlineItem {
   estimatedMinutes: number;
   hasExercise: boolean;
   completed: boolean;
+  /** Needs a higher tier than the learner's. */
+  locked: boolean;
+  /** One of a paid course's free lessons. */
+  preview: boolean;
 }
 
 export interface CourseOutline extends CourseSummary {

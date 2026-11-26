@@ -7,10 +7,12 @@ import {
   CheckCircleIcon,
   ClockIcon,
   CodeIcon,
+  LockSimpleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { formatMinutes, LEVELS } from "@/components/courses/course-list";
 import { LanguageIcon } from "@/components/language-icon";
 import { Markdown } from "@/components/markdown";
@@ -18,6 +20,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
+import { PRICING_HREF, TIER_NAMES } from "@/lib/billing";
 import { courseQuery, lessonHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +60,7 @@ function OutlineBody({ course }: { course: Outline }) {
   const lessons = course.sections.flatMap((s) => s.lessons);
   const next = course.nextLesson;
   const numbers = new Map(lessons.map((lesson, i) => [lesson.slug, i + 1]));
+  const nextLocked = lessons.find((lesson) => lesson.slug === next?.slug)?.locked ?? false;
   const percent = course.lessonCount
     ? Math.round((course.completedCount / course.lessonCount) * 100)
     : 0;
@@ -85,6 +89,7 @@ function OutlineBody({ course }: { course: Outline }) {
               <p className="font-medium">{LANGUAGES[course.language].label}</p>
               <p className="text-muted-foreground">{LEVELS[course.level]}</p>
             </div>
+            <TierBadge tier={course.access} locked={course.locked} className="ml-auto" />
           </div>
           <div className="space-y-2">
             <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
@@ -115,14 +120,22 @@ function OutlineBody({ course }: { course: Outline }) {
           </div>
           {next ? (
             <div className="space-y-2">
-              <Button
-                className="w-full"
-                nativeButton={false}
-                render={<Link href={lessonHref(course.slug, next.slug)} />}
-              >
-                {started ? "Continue" : "Start the course"}
-                <ArrowRightIcon />
-              </Button>
+              {nextLocked && course.access !== "free" ? (
+                // A full page load: see PRICING_HREF.
+                <Button className="w-full" nativeButton={false} render={<a href={PRICING_HREF} />}>
+                  <LockSimpleIcon weight="fill" />
+                  Unlock with {TIER_NAMES[course.access]}
+                </Button>
+              ) : (
+                <Button
+                  className="w-full"
+                  nativeButton={false}
+                  render={<Link href={lessonHref(course.slug, next.slug)} />}
+                >
+                  {started ? "Continue" : "Start the course"}
+                  <ArrowRightIcon />
+                </Button>
+              )}
               <p className="truncate text-center text-xs text-muted-foreground">
                 {started ? "Up next" : "Starts with"}:{" "}
                 <span className="text-foreground">{next.title}</span>
@@ -178,7 +191,14 @@ function OutlineBody({ course }: { course: Outline }) {
                           isNext && "bg-highlight/5 hover:bg-highlight/10",
                         )}
                       >
-                        {lesson.completed ? (
+                        {lesson.locked ? (
+                          <span
+                            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                            aria-label="Locked"
+                          >
+                            <LockSimpleIcon weight="fill" className="size-3" />
+                          </span>
+                        ) : lesson.completed ? (
                           <CheckCircleIcon
                             weight="fill"
                             className="size-6 shrink-0 text-success"
@@ -194,8 +214,20 @@ function OutlineBody({ course }: { course: Outline }) {
                             {numbers.get(lesson.slug)}
                           </span>
                         )}
-                        <span className="min-w-0 flex-1 truncate font-medium">{lesson.title}</span>
-                        {isNext && (
+                        <span
+                          className={cn(
+                            "min-w-0 flex-1 truncate font-medium",
+                            lesson.locked && "text-muted-foreground",
+                          )}
+                        >
+                          {lesson.title}
+                        </span>
+                        {lesson.preview && (
+                          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+                            Free preview
+                          </span>
+                        )}
+                        {isNext && !lesson.locked && (
                           <span className="rounded-full bg-highlight/10 px-2 py-0.5 text-xs font-medium text-highlight">
                             Up next
                           </span>

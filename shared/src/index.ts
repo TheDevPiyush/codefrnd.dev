@@ -5,6 +5,7 @@ export * from "./languages";
 export * from "./leaderboard";
 export * from "./paths";
 export * from "./permissions";
+export * from "./plans";
 export * from "./practice";
 export * from "./schemas/admin";
 export * from "./schemas/common";

@@ -3,6 +3,7 @@
 import { LANGUAGES, type ContentCourseSummary } from "@codefrnd/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { TierBadge } from "@/components/billing/tier-badge";
 import { AuthorLabel, StatusBadge } from "@/components/admin/content-badges";
 import {
   ContentListControls,
@@ -72,6 +73,7 @@ export function CoursesTable() {
                           {LANGUAGES[course.language].label} · {LEVELS[course.level]}
                         </p>
                       </div>
+                      <TierBadge tier={course.access} className="ml-auto" />
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-right tabular-nums sm:table-cell">

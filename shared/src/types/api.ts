@@ -1,6 +1,7 @@
 import type { ActivityKind } from "../activity";
 import type { LanguageId, ProjectLanguage } from "../languages";
 import type { IntegrationScope, Role } from "../permissions";
+import type { Tier } from "../plans";
 import type { Difficulty, ProblemKind, ProblemStatus, Verdict } from "../practice";
 import type {
   ContentSource,
@@ -21,6 +22,8 @@ export const ErrorCode = {
   NotFound: "NOT_FOUND",
   Conflict: "CONFLICT",
   RateLimited: "RATE_LIMITED",
+  /** The content belongs to a higher tier. `details.requiredTier` says which. */
+  PlanRequired: "PLAN_REQUIRED",
   PayloadTooLarge: "PAYLOAD_TOO_LARGE",
   UpstreamUnavailable: "UPSTREAM_UNAVAILABLE",
   Internal: "INTERNAL",
@@ -63,6 +66,8 @@ export interface MeResponse {
   /** The user's IANA time zone; "UTC" until the browser reports one. */
   timeZone: string;
   profile: PublicUser | null;
+  /** The learner's tier now; free until they buy one. */
+  plan: { tier: Tier; until: string | null };
 }
 
 /** Days with any practice (see ACTIVITY_KINDS), counted in the user's time zone. */
@@ -94,6 +99,9 @@ export interface AdminUser extends PublicUser {
   createdAt: string;
   lastSignInAt: string | null;
   runtimeProfileId: string | null;
+  tier: Tier;
+  /** When the current tier ends. Null on free. */
+  tierUntil: string | null;
 }
 
 export interface AuditLogEntry {
@@ -116,6 +124,7 @@ export interface ContentProblemSummary extends ContentLifecycle {
   kind: ProblemKind;
   title: string;
   difficulty: Difficulty;
+  access: Tier;
   validation: ValidationStatus;
   version: number;
 }
@@ -181,6 +190,7 @@ export interface ContentCourseSummary extends ContentLifecycle {
   title: string;
   language: LanguageId;
   level: Difficulty;
+  access: Tier;
   lessonCount: number;
 }
 

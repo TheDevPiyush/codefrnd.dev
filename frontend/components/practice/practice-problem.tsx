@@ -3,6 +3,7 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { PlanRequired, requiredTier } from "@/components/billing/plan-required";
 import { ProblemWorkspace } from "@/components/practice/problem-workspace";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,17 @@ export function PracticeProblem({ slug }: { slug: string }) {
 
   if (problem.data) {
     return <ProblemWorkspace key={slug} problem={problem.data} backHref="/app/practice" />;
+  }
+
+  const tier = requiredTier(problem.error);
+  if (tier) {
+    return (
+      <PlanRequired
+        tier={tier}
+        what="problem"
+        back={{ href: "/app/practice", label: "Back to practice" }}
+      />
+    );
   }
 
   if (problem.isError) {

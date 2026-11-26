@@ -1,4 +1,5 @@
 import {
+  canAccess,
   DEFAULT_TEST_TIME_LIMIT_MS,
   DIFFICULTIES,
   ErrorCode,
@@ -13,6 +14,7 @@ import {
   type RunFinishedJob,
   type SubmissionSummary,
   type SubmitCodeSchema,
+  type Tier,
 } from "@codefrnd/shared";
 import type { z } from "zod";
 import { Prisma } from "../../generated/prisma/client";
@@ -21,8 +23,9 @@ import { lower, upper } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { recordFirstCompletion } from "../activity/activity.service";
+import { getEntitlement, planRequired } from "../billing/billing.service";
 import { startGradedRun } from "../lab/lab.service";
-import { completeExerciseLesson } from "../learn/learn.service";
+import { assertExerciseOpen, completeExerciseLesson } from "../learn/learn.service";
 import { ensurePracticeWorkspace, listPracticeWorkspaces } from "../projects/projects.service";
 
 // Learners read problems that the content module publishes; they never write them.
@@ -36,7 +39,7 @@ type Files = { path: string; content: string }[];
 
 const published = { status: "PUBLISHED", deletedAt: null } satisfies Prisma.ProblemWhereInput;
 
-type SharedView = Omit<ProblemView, "solved" | "drafts"> & { id: string };
+type SharedView = Omit<ProblemView, "solved" | "drafts"> & { id: string; access: Tier };
 
 /** What every learner sees of a problem: cached, since it is the same for all of them. */
 function loadView(slug: string): Promise<SharedView | null> {
@@ -51,6 +54,7 @@ function loadView(slug: string): Promise<SharedView | null> {
     if (!row) return null;
     return {
       id: row.id,
+      access: lower(row.access),
       slug: row.slug,
       kind: lower(row.kind),
       title: row.title,
@@ -77,10 +81,23 @@ function loadView(slug: string): Promise<SharedView | null> {
   });
 }
 
-async function findView(slug: string) {
+/** Finds a problem the learner's tier opens; an exercise opens with its lesson. */
+async function findView(userId: string, slug: string) {
   const view = await loadView(slug);
   if (!view) throw notFound("Problem");
+  await assertCanOpen(userId, { id: view.id, kind: view.kind, access: view.access });
   return view;
+}
+
+async function assertCanOpen(
+  userId: string,
+  problem: { id: string; kind: ProblemView["kind"]; access: Tier },
+) {
+  if (problem.kind === "exercise") {
+    await assertExerciseOpen(userId, problem.id);
+  } else if (!canAccess((await getEntitlement(userId)).tier, problem.access)) {
+    throw planRequired(problem.access);
+  }
 }
 
 export async function listProblems(
@@ -88,6 +105,7 @@ export async function listProblems(
   { kind, difficulty, status, q, cursor }: z.output<typeof PracticeProblemsQuerySchema>,
 ): Promise<Page<ProblemListItem>> {
   const solvedByUser = { userId, status: "SOLVED" } as const;
+  const { tier } = await getEntitlement(userId);
   const rows = await prisma.problem.findMany({
     where: {
       ...published,
@@ -106,6 +124,7 @@ export async function listProblems(
       title: true,
       difficulty: true,
       tags: true,
+      access: true,
       progress: { where: { userId }, select: { status: true } },
     },
     orderBy: [{ difficulty: "asc" }, { createdAt: "asc" }, { id: "asc" }],
@@ -121,6 +140,8 @@ export async function listProblems(
       difficulty: lower(row.difficulty),
       tags: row.tags,
       status: row.progress[0] ? lower(row.progress[0].status) : null,
+      access: lower(row.access),
+      locked: !canAccess(tier, lower(row.access)),
     })),
     nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
   };
@@ -156,7 +177,7 @@ export async function getProgress(userId: string): Promise<PracticeProgress> {
 }
 
 export async function getProblem(userId: string, slug: string): Promise<ProblemView> {
-  const { id, ...view } = await findView(slug);
+  const { id, access: _access, ...view } = await findView(userId, slug);
   const [progress, drafts] = await Promise.all([
     prisma.problemProgress.findUnique({
       where: { userId_problemId: { userId, problemId: id } },
@@ -169,7 +190,7 @@ export async function getProblem(userId: string, slug: string): Promise<ProblemV
 
 /** The workspace that keeps the learner's code for this problem in `language`. */
 export async function startDraft(userId: string, slug: string, language: LanguageId) {
-  const view = await findView(slug);
+  const view = await findView(userId, slug);
   const lang = view.languages.find((l) => l.language === language);
   if (!lang)
     throw new AppError(ErrorCode.BadRequest, "This problem isn't offered in that language");
@@ -195,6 +216,11 @@ export async function submit(
     include: { languages: true, tests: { orderBy: { position: "asc" } } },
   });
   if (!problem) throw notFound("Problem");
+  await assertCanOpen(userId, {
+    id: problem.id,
+    kind: lower(problem.kind),
+    access: lower(problem.access),
+  });
   // Tests that changed since publishing may not have their expected output yet.
   if (problem.validation !== "PASSED") {
     throw new AppError(ErrorCode.Conflict, "This problem is being updated. Try again in a minute.");
@@ -356,9 +382,11 @@ export async function problemAnalytics(problemId: string): Promise<ProblemAnalyt
 }
 
 export async function listSubmissions(userId: string, slug: string): Promise<SubmissionSummary[]> {
-  const { id } = await findView(slug);
+  // The learner's own history stays readable, whatever their tier is now.
+  const view = await loadView(slug);
+  if (!view) throw notFound("Problem");
   const rows = await prisma.submission.findMany({
-    where: { userId, problemId: id, verdict: { not: null } },
+    where: { userId, problemId: view.id, verdict: { not: null } },
     orderBy: { createdAt: "desc" },
     take: 50,
   });

@@ -54,6 +54,7 @@ function normalize(input: ProblemInput): ProblemInput {
     title: input.title,
     statement: input.statement,
     difficulty: input.difficulty,
+    access: input.access ?? "free",
     tags: input.tags ?? [],
     hints: input.hints ?? [],
     compare: input.compare ?? "exact",
@@ -83,6 +84,7 @@ function inputOf(row: ProblemRow): ProblemInput {
     title: row.title,
     statement: row.statement,
     difficulty: lower(row.difficulty),
+    access: lower(row.access),
     tags: row.tags,
     hints: row.hints,
     compare: lower(row.compare),
@@ -125,6 +127,7 @@ function toSummary(
     kind: lower(row.kind),
     title: row.title,
     difficulty: lower(row.difficulty),
+    access: lower(row.access),
     status: lower(row.status),
     validation: lower(row.validation),
     source: lower(row.source),
@@ -169,6 +172,7 @@ function contentData(input: ProblemInput) {
     title: input.title,
     statement: input.statement,
     difficulty: upper(input.difficulty),
+    access: upper(input.access ?? "free"),
     tags: input.tags,
     hints: input.hints,
     compare: upper(input.compare ?? "exact"),
@@ -212,7 +216,11 @@ async function saveProblem(
   raw: ProblemInput,
   action: "create" | "update" | "revert",
 ): Promise<ProblemRow> {
-  const input = normalize(raw);
+  // Left out, access stays as it is, so an integration rewriting a problem never unlocks it.
+  const input = normalize({
+    ...raw,
+    access: raw.access ?? (existing ? lower(existing.access) : undefined),
+  });
   if (existing) {
     assertCanEdit(actor, existing);
     const before = inputOf(existing);

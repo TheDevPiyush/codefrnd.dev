@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { PRICING_HREF } from "@/lib/billing";
 import { site } from "@/lib/site";
 
 const LINKS = [
+  { href: "/terms", label: "Terms" },
   { href: "/privacy-policy", label: "Privacy policy" },
+  { href: "/refund-policy", label: "Refunds" },
   { href: "/account-support", label: "Account support" },
   { href: "/account-support#delete-account", label: "Delete account" },
 ];
@@ -19,6 +22,13 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {/* A full page load: see PRICING_HREF. */}
+          <a
+            href={PRICING_HREF}
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Pricing
+          </a>
           {LINKS.map((link) => (
             <Link
               key={link.href}

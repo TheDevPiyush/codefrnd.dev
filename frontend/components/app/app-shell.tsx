@@ -7,6 +7,8 @@ import {
   CaretLineRightIcon,
   ChalkboardTeacherIcon,
   ClockCounterClockwiseIcon,
+  CreditCardIcon,
+  DiamondIcon,
   FolderSimpleIcon,
   GaugeIcon,
   HouseIcon,
@@ -31,9 +33,11 @@ import {
 } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserMenu } from "@/components/auth/user-menu";
+import { TIER_ICONS, TIER_TEXT } from "@/components/billing/tier-badge";
 import { Logo } from "@/components/logo";
 import { QueryProvider } from "@/components/query-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -53,6 +57,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { daysLeft, formatDate, PRICING_HREF, TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -91,6 +96,12 @@ const ADMIN_NAV: NavItem[] = [
     permission: "auditLog:read",
   },
   {
+    href: "/app/admin/plans",
+    label: "Plans & payments",
+    icon: CreditCardIcon,
+    permission: "plans:manage",
+  },
+  {
     href: "/app/admin/runtime-profiles",
     label: "Runtime profiles",
     icon: GaugeIcon,
@@ -113,6 +124,7 @@ const SIDEBAR_SIZE = {
 // Pages that are a coding session: a project's IDE, a problem, a lesson.
 const SESSION_PATH = /^\/app\/(projects\/[^/]+|practice\/[^/]+|courses\/[^/]+\/[^/]+)\/?$/;
 const SESSION_COLLAPSE_DELAY_MS = 600;
+const PLAN_ENDING_DAYS = 7;
 
 const CollapseForSession = createContext<() => void>(() => {});
 
@@ -145,7 +157,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
-  const { status, role } = useAuth();
+  const { status, role, plan } = useAuth();
+  const endingIn = plan.until ? daysLeft(plan.until) : null;
   const adminNav = ADMIN_NAV.filter((item) => !item.permission || can(role, item.permission));
   const isActive = (href: string) =>
     href === "/app" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
@@ -194,6 +207,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </SidebarGroupContent>
               </SidebarGroup>
             )}
+            {status === "authenticated" && plan.tier === "free" && (
+              <SidebarGroup className="mt-auto">
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    {/* A full page load: see PRICING_HREF. */}
+                    <SidebarMenuButton
+                      tooltip="Upgrade"
+                      render={<a href={PRICING_HREF} />}
+                      className="h-10 gap-3 bg-tier-diamond/10 text-[0.9375rem] font-medium text-tier-diamond group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! hover:bg-tier-diamond/15 hover:text-tier-diamond [&_svg]:size-5"
+                    >
+                      <DiamondIcon weight="fill" />
+                      <span>Upgrade</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+            )}
           </SidebarContent>
           {/* Collapsed, the theme switch stacks above the account button. */}
           <SidebarFooter className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col-reverse">
@@ -221,6 +251,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
           <div className="flex-1 p-4 sm:p-6">
             <CollapseForSession value={collapseForSession}>
+              {plan.tier !== "free" &&
+                plan.until &&
+                endingIn !== null &&
+                endingIn <= PLAN_ENDING_DAYS &&
+                !SESSION_PATH.test(pathname) && (
+                  <PlanEnding tier={plan.tier} until={plan.until} days={endingIn} />
+                )}
               {status === "authenticated" ? children : <PageSkeleton />}
             </CollapseForSession>
           </div>
@@ -273,6 +310,31 @@ function PageSkeleton() {
     <div className="space-y-4">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-32 w-full rounded-3xl" />
+    </div>
+  );
+}
+
+function PlanEnding({
+  tier,
+  until,
+  days,
+}: {
+  tier: keyof typeof TIER_ICONS;
+  until: string;
+  days: number;
+}) {
+  const Icon = TIER_ICONS[tier];
+  return (
+    <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm">
+      <Icon weight="fill" className={cn("size-5 shrink-0", TIER_TEXT[tier])} />
+      <p className="min-w-0 flex-1">
+        Your {TIER_NAMES[tier]} plan ends {days <= 1 ? "tomorrow" : `in ${days} days`} (
+        {formatDate(until)}). Your progress stays either way.
+      </p>
+      {/* A full page load: see PRICING_HREF. */}
+      <Button variant="outline" size="sm" nativeButton={false} render={<a href={PRICING_HREF} />}>
+        Add time
+      </Button>
     </div>
   );
 }
