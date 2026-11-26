@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePathSchema, isSameOrDescendant, type ProjectDetail } from "@codefrnd/shared";
+import { isSameOrDescendant, type ProjectDetail } from "@codefrnd/shared";
 import {
   ArrowClockwiseIcon,
   ArrowLeftIcon,
@@ -10,10 +10,11 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useSessionSidebar } from "@/components/app/app-shell";
 import { CodeEditor } from "@/components/ide/code-editor";
-import { FileTree, type TreeAction } from "@/components/ide/file-tree";
+import { FileTree } from "@/components/ide/file-tree";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
 import { useLabRun } from "@/components/ide/use-lab-run";
 import { WebPreview, type WebPreviewHandle } from "@/components/ide/web-preview";
@@ -29,18 +30,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
 import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -85,6 +76,7 @@ export function Ide({ projectId }: { projectId: string }) {
 }
 
 function Workspace({ project }: { project: ProjectDetail }) {
+  useSessionSidebar();
   const queryClient = useQueryClient();
   const [files, setFiles] = useState(
     () =>
@@ -111,11 +103,10 @@ function Workspace({ project }: { project: ProjectDetail }) {
   const lab = useLabRun(terminal);
   const preview = useRef<WebPreviewHandle>(null);
   const isWeb = project.language === "web";
-  const previewFiles = useMemo(
+  const projectFiles = useMemo(
     () => [...files].map(([path, file]) => ({ path, content: file.content })),
     [files],
   );
-  const [pathDialog, setPathDialog] = useState<TreeAction | null>(null);
   const [toDelete, setToDelete] = useState<{ path: string; type: "FILE" | "FOLDER" } | null>(null);
 
   const dirtyPaths = new Set([...files].filter(([, f]) => f.content !== f.saved).map(([p]) => p));
@@ -258,12 +249,6 @@ function Workspace({ project }: { project: ProjectDetail }) {
     }
   }
 
-  function onTreeAction(action: TreeAction) {
-    if (action.kind === "set-entry") void setEntry(action.path);
-    else if (action.kind === "delete") setToDelete({ path: action.path, type: action.type });
-    else setPathDialog(action);
-  }
-
   const activeFile = activePath ? files.get(activePath) : undefined;
   const editorPane: ReactNode = (
     <div className="flex h-full flex-col">
@@ -304,6 +289,8 @@ function Workspace({ project }: { project: ProjectDetail }) {
             value={activeFile.content}
             onChange={(value) => edit(activePath, value)}
             onRun={run}
+            files={projectFiles}
+            onOpenFile={open}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -367,8 +354,12 @@ function Workspace({ project }: { project: ProjectDetail }) {
             activePath={activePath}
             entryPath={entryPath}
             dirtyPaths={dirtyPaths}
+            canSetEntry={!isWeb}
             onOpen={open}
-            onAction={onTreeAction}
+            onCreate={createNode}
+            onMove={moveNode}
+            onDelete={(path, type) => setToDelete({ path, type })}
+            onSetEntry={(path) => void setEntry(path)}
           />
         </ResizablePanel>
         <ResizableHandle />
@@ -380,7 +371,7 @@ function Workspace({ project }: { project: ProjectDetail }) {
               </ResizablePanel>
               <ResizableHandle />
               <ResizablePanel defaultSize="45%" minSize="20%">
-                <WebPreview ref={preview} files={previewFiles} />
+                <WebPreview ref={preview} files={projectFiles} />
               </ResizablePanel>
             </ResizablePanelGroup>
           ) : (
@@ -403,16 +394,6 @@ function Workspace({ project }: { project: ProjectDetail }) {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
-
-      <PathDialog
-        action={pathDialog}
-        onClose={() => setPathDialog(null)}
-        onSubmit={async (path) => {
-          if (!pathDialog) return;
-          if (pathDialog.kind === "rename") await moveNode(pathDialog.path, path);
-          else await createNode(path, pathDialog.kind === "new-file" ? "FILE" : "FOLDER");
-        }}
-      />
 
       <AlertDialog open={toDelete !== null} onOpenChange={(isOpen) => !isOpen && setToDelete(null)}>
         <AlertDialogContent>
@@ -444,107 +425,5 @@ function Workspace({ project }: { project: ProjectDetail }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-const DIALOG_TITLES = {
-  "new-file": "New file",
-  "new-folder": "New folder",
-  rename: "Rename or move",
-};
-
-function PathDialog({
-  action,
-  onClose,
-  onSubmit,
-}: {
-  action: TreeAction | null;
-  onClose: () => void;
-  onSubmit: (path: string) => Promise<void>;
-}) {
-  const kind =
-    action && action.kind !== "set-entry" && action.kind !== "delete" ? action.kind : null;
-  const initial =
-    action?.kind === "rename"
-      ? action.path
-      : action && "parent" in action && action.parent
-        ? `${action.parent}/`
-        : "";
-
-  return (
-    <Dialog open={kind !== null} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        {kind && (
-          <PathForm
-            key={initial + kind}
-            title={DIALOG_TITLES[kind]}
-            initial={initial}
-            onSubmit={onSubmit}
-            onDone={onClose}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PathForm({
-  title,
-  initial,
-  onSubmit,
-  onDone,
-}: {
-  title: string;
-  initial: string;
-  onSubmit: (path: string) => Promise<void>;
-  onDone: () => void;
-}) {
-  const [value, setValue] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = FilePathSchema.safeParse(value);
-    if (!parsed.success) {
-      setError("Use letters, numbers, dots, dashes and / for folders");
-      return;
-    }
-    setPending(true);
-    try {
-      await onSubmit(parsed.data);
-      onDone();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
-      setPending(false);
-    }
-  }
-
-  return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
-      <Field data-invalid={error ? true : undefined}>
-        <Input
-          autoFocus
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setError(null);
-          }}
-          placeholder="src/helpers.py"
-          className="font-mono"
-          spellCheck={false}
-        />
-        {error && <FieldError>{error}</FieldError>}
-      </Field>
-      <DialogFooter>
-        <Button type="submit" disabled={pending || !value.trim()}>
-          {pending && <Spinner />}
-          {title === "Rename or move" ? "Save" : "Create"}
-        </Button>
-      </DialogFooter>
-    </form>
   );
 }

@@ -444,3 +444,9 @@
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* The app sidebar moving by itself (a session starting or ending) eases slower than a click. */
+[data-sidebar-motion="slow"] :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+  transition-duration: 550ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}

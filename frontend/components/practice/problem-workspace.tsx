@@ -4,6 +4,7 @@ import type { ProblemView } from "@codefrnd/shared";
 import { ArrowLeftIcon, CheckCircleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useSessionSidebar } from "@/components/app/app-shell";
 import type { TerminalHandle } from "@/components/ide/terminal";
 import { PanelTabs } from "@/components/practice/panel-tabs";
 import {
@@ -45,6 +46,7 @@ export function ProblemWorkspace({
   problem: ProblemView;
   backHref: string;
 }) {
+  useSessionSidebar();
   const [pane, setPane] = useState<WorkspacePane>("side");
   const [sideTab, setSideTab] = useState<"description" | "submissions">("description");
   const terminal = useRef<TerminalHandle>(null);

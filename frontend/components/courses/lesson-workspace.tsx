@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useSessionSidebar } from "@/components/app/app-shell";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
 import { useLabRun } from "@/components/ide/use-lab-run";
@@ -41,6 +42,7 @@ import { activityQuery } from "@/lib/queries";
 
 /** A lesson beside the editor: its exercise to solve, or a playground to try things in. */
 export function LessonWorkspace({ lesson }: { lesson: LessonView }) {
+  useSessionSidebar();
   return lesson.exercise ? (
     <ExerciseLesson lesson={lesson} exercise={lesson.exercise} />
   ) : (
