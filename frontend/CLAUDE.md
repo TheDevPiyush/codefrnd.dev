@@ -44,7 +44,9 @@
   (`lib/runners/server.ts` → `lib/lab.ts`, POST + SSE). Runtime files are copied into
   `public/runtimes/` by `scripts/copy-runtimes.ts` before `dev`/`build`. Web projects show
   `components/ide/web-preview.tsx` instead of the terminal: `lib/web-preview.ts` builds them into a
-  sandboxed iframe (no `allow-same-origin`, so the page can't reach the app's session).
+  sandboxed iframe (no `allow-same-origin`, so the page can't reach the app's session). The same
+  preview opens full window at `/preview/<id>` (outside the app shell), loading the saved files and
+  then following the open IDE's live edits over a `BroadcastChannel`.
 - **Editor intelligence:** `lib/editor/monaco.ts`. Monaco is self-hosted (`public/runtimes/monaco`),
   its workers started by `MonacoEnvironment.getWorker`. Every project file is a Monaco model
   (`CodeEditor`'s `files`), all JS/TS share one TypeScript service (Bundler resolution), types for

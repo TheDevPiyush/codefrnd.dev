@@ -17,7 +17,12 @@ import { CodeEditor } from "@/components/ide/code-editor";
 import { FileTree } from "@/components/ide/file-tree";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
 import { useLabRun } from "@/components/ide/use-lab-run";
-import { WebPreview, type WebPreviewHandle } from "@/components/ide/web-preview";
+import {
+  previewChannelName,
+  WebPreview,
+  type PreviewSync,
+  type WebPreviewHandle,
+} from "@/components/ide/web-preview";
 import { LanguageIcon } from "@/components/language-icon";
 import {
   AlertDialog,
@@ -33,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch, ApiError } from "@/lib/api";
-import { projectsQuery } from "@/lib/queries";
+import { activityQuery, projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 const SAVE_DELAY_MS = 800;
@@ -108,10 +113,45 @@ function Workspace({ project }: { project: ProjectDetail }) {
     [files],
   );
   const [toDelete, setToDelete] = useState<{ path: string; type: "FILE" | "FOLDER" } | null>(null);
+  const countedStreak = useRef(false);
+  const previewChannel = useRef<BroadcastChannel | null>(null);
+  const projectFilesRef = useRef(projectFiles);
 
   const dirtyPaths = new Set([...files].filter(([, f]) => f.content !== f.saved).map(([p]) => p));
   const unsaved = dirtyPaths.size > 0 || savesInFlight > 0;
   const filePaths = [...files.keys()];
+
+  // A preview tab of this project shows the editor's unsaved state, live.
+  useEffect(() => {
+    if (!isWeb) return;
+    const channel = new BroadcastChannel(previewChannelName(project.id));
+    channel.onmessage = (event: MessageEvent<PreviewSync>) => {
+      if (event.data?.type !== "hello") return;
+      channel.postMessage({ type: "files", files: projectFilesRef.current } satisfies PreviewSync);
+    };
+    previewChannel.current = channel;
+    return () => {
+      previewChannel.current = null;
+      channel.close();
+    };
+  }, [isWeb, project.id]);
+
+  useEffect(() => {
+    projectFilesRef.current = projectFiles;
+    previewChannel.current?.postMessage({
+      type: "files",
+      files: projectFiles,
+    } satisfies PreviewSync);
+  }, [projectFiles]);
+
+  // A web project counts towards the streak once per session, like a run.
+  function countPreview() {
+    if (countedStreak.current) return;
+    countedStreak.current = true;
+    void apiFetch<void>("/activity/runs", { method: "POST" })
+      .then(() => queryClient.invalidateQueries({ queryKey: activityQuery.queryKey }))
+      .catch(() => {});
+  }
 
   useEffect(() => {
     if (!unsaved) return;
@@ -371,7 +411,12 @@ function Workspace({ project }: { project: ProjectDetail }) {
               </ResizablePanel>
               <ResizableHandle />
               <ResizablePanel defaultSize="45%" minSize="20%">
-                <WebPreview ref={preview} files={projectFiles} />
+                <WebPreview
+                  ref={preview}
+                  files={projectFiles}
+                  onBuilt={countPreview}
+                  newTabHref={`/preview/${project.id}`}
+                />
               </ResizablePanel>
             </ResizablePanelGroup>
           ) : (

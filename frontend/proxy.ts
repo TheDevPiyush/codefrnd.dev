@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
 
   const { response, signedIn } = await updateSession(request);
 
-  if (!signedIn && (pathname === "/app" || pathname.startsWith("/app/"))) {
+  if (!signedIn && (pathname === "/app" || /^\/(app|preview)\//.test(pathname))) {
     const signIn = new URL("/", request.url);
     signIn.searchParams.set("signin", "1");
     signIn.searchParams.set("next", `${pathname}${search}`);

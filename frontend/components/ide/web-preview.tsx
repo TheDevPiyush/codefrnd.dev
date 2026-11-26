@@ -1,12 +1,24 @@
 "use client";
 
-import { ArrowClockwiseIcon, BroomIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import {
+  ArrowClockwiseIcon,
+  ArrowSquareOutIcon,
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  BroomIcon,
+} from "@phosphor-icons/react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { PanelTabs } from "@/components/practice/panel-tabs";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
-import { activityQuery } from "@/lib/queries";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatArgs } from "@/lib/runners/workers/inspect";
 import { cn } from "@/lib/utils";
 import type { PreviewFile, PreviewMessage } from "@/lib/web-preview";
@@ -17,6 +29,11 @@ const MAX_LOG_ENTRIES = 500;
 export interface WebPreviewHandle {
   reload(): void;
 }
+
+/** What the IDE and a preview tab of the same project say to each other over a BroadcastChannel. */
+export type PreviewSync = { type: "hello" } | { type: "files"; files: PreviewFile[] };
+
+export const previewChannelName = (projectId: string) => `codefrnd-preview:${projectId}`;
 
 interface LogEntry {
   id: number;
@@ -36,18 +53,41 @@ const LEVEL_CLASS: Record<PreviewMessage["level"], string> = {
  * A web project's live preview: rebuilt shortly after every edit, in a sandboxed iframe that
  * can't reach the app's origin, with its console output beside it.
  */
-export function WebPreview({ ref, files }: { ref: Ref<WebPreviewHandle>; files: PreviewFile[] }) {
-  const queryClient = useQueryClient();
+export function WebPreview({
+  ref,
+  files,
+  onBuilt,
+  newTabHref,
+}: {
+  ref?: Ref<WebPreviewHandle>;
+  files: PreviewFile[];
+  /** After every successful build. */
+  onBuilt?: () => void;
+  /** Shows an "Open in new tab" button linking here. */
+  newTabHref?: string;
+}) {
   const [tab, setTab] = useState<"preview" | "console">("preview");
   const [html, setHtml] = useState<string | null>(null);
   const [buildError, setBuildError] = useState<string | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [reloads, setReloads] = useState(0);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const nextLogId = useRef(0);
-  const countedStreak = useRef(false);
+  const onBuiltRef = useRef(onBuilt);
+  const [fullscreen, setFullscreen] = useState(false);
 
   useImperativeHandle(ref, () => ({ reload: () => setReloads((n) => n + 1) }));
+
+  useEffect(() => {
+    onBuiltRef.current = onBuilt;
+  }, [onBuilt]);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === root.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,19 +102,13 @@ export function WebPreview({ ref, files }: { ref: Ref<WebPreviewHandle>; files: 
       }
       setBuildError(null);
       setHtml(build.html);
-      // A web project counts towards the streak once per session, like a run.
-      if (!countedStreak.current) {
-        countedStreak.current = true;
-        void apiFetch<void>("/activity/runs", { method: "POST" })
-          .then(() => queryClient.invalidateQueries({ queryKey: activityQuery.queryKey }))
-          .catch(() => {});
-      }
+      onBuiltRef.current?.();
     }, REBUILD_DELAY_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [files, reloads, queryClient]);
+  }, [files, reloads]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent<PreviewMessage>) {
@@ -95,7 +129,7 @@ export function WebPreview({ ref, files }: { ref: Ref<WebPreviewHandle>; files: 
   const errors = logs.filter((log) => log.level === "error").length;
 
   return (
-    <div className="flex h-full flex-col">
+    <div ref={root} className="flex h-full flex-col bg-background">
       <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b px-3">
         <PanelTabs
           value={tab}
@@ -125,23 +159,34 @@ export function WebPreview({ ref, files }: { ref: Ref<WebPreviewHandle>; files: 
           ]}
         />
         {tab === "preview" ? (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Reload preview"
-            onClick={() => setReloads((n) => n + 1)}
-          >
-            <ArrowClockwiseIcon />
-          </Button>
+          <div className="flex items-center gap-0.5">
+            <ToolbarButton label="Reload preview" onClick={() => setReloads((n) => n + 1)}>
+              <ArrowClockwiseIcon />
+            </ToolbarButton>
+            <ToolbarButton
+              label={fullscreen ? "Exit full screen" : "Full screen"}
+              onClick={() =>
+                void (document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : root.current?.requestFullscreen())
+              }
+            >
+              {fullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+            </ToolbarButton>
+            {newTabHref && (
+              <ToolbarButton
+                label="Open in new tab"
+                nativeButton={false}
+                render={<a href={newTabHref} target="_blank" rel="noopener" />}
+              >
+                <ArrowSquareOutIcon />
+              </ToolbarButton>
+            )}
+          </div>
         ) : (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Clear console"
-            onClick={() => setLogs([])}
-          >
+          <ToolbarButton label="Clear console" onClick={() => setLogs([])}>
             <BroomIcon />
-          </Button>
+          </ToolbarButton>
         )}
       </div>
 
@@ -182,5 +227,22 @@ export function WebPreview({ ref, files }: { ref: Ref<WebPreviewHandle>; files: 
         )}
       </div>
     </div>
+  );
+}
+
+function ToolbarButton({
+  label,
+  children,
+  ...props
+}: { label: string; children: ReactNode } & ComponentProps<typeof Button>) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={<Button variant="ghost" size="icon-sm" aria-label={label} {...props} />}
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

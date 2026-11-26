@@ -36,6 +36,12 @@ function defineTheme(monaco: Monaco): string {
       "editorCursor.foreground": tokenToHex("--highlight"),
       "editorWidget.background": tokenToHex("--popover"),
       "editorWidget.border": tokenToHex("--border"),
+      "menu.background": tokenToHex("--popover"),
+      "menu.foreground": tokenToHex("--popover-foreground"),
+      "menu.selectionBackground": tokenToHex("--accent"),
+      "menu.selectionForeground": tokenToHex("--accent-foreground"),
+      "menu.separatorBackground": tokenToHex("--border"),
+      "menu.border": tokenToHex("--border"),
     },
   });
   return name;
@@ -200,6 +206,9 @@ export function CodeEditor({
       value={value}
       onChange={(next) => onChange(next ?? "")}
       theme={themeName}
+      // With fixedOverflowWidgets the context menu's shadow root hangs off this container, outside
+      // .monaco-editor; the class gives it Monaco's theme variables to inherit.
+      className="monaco-component"
       beforeMount={(instance: Monaco) => {
         setupMonaco(instance);
         defineTheme(instance);
