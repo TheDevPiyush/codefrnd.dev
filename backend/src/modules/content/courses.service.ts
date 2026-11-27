@@ -6,6 +6,7 @@ import {
   type ContentLesson,
   type ContentLessonSummary,
   type ContentStatus,
+  type CourseImportSchema,
   type CoursePatchSchema,
   type CourseInput,
   type LanguageId,
@@ -136,20 +137,30 @@ async function saveCourse(
     assertCanEdit(actor, existing);
     if (existing.slug === slug && same(courseInputOf(existing), input)) return existing;
   }
-  return prisma.$transaction(async (tx) => {
-    const row = existing
-      ? await tx.course.update({
-          where: { id: existing.id },
-          data: { ...courseData(input), slug },
-          include: courseInclude,
-        })
-      : await tx.course.create({
-          data: { ...courseData(input), slug, ...creatorColumns(actor) },
-          include: courseInclude,
-        });
-    await recordCourseChange(tx, actor, row, action);
-    return row;
-  });
+  return prisma.$transaction((tx) => writeCourse(tx, actor, existing, slug, input, action));
+}
+
+async function writeCourse(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  existing: CourseRow | null,
+  slug: string,
+  input: CourseInput,
+  action: "create" | "update" | "revert",
+  metadata?: Prisma.InputJsonObject,
+) {
+  const row = existing
+    ? await tx.course.update({
+        where: { id: existing.id },
+        data: { ...courseData(input), slug },
+        include: courseInclude,
+      })
+    : await tx.course.create({
+        data: { ...courseData(input), slug, ...creatorColumns(actor) },
+        include: courseInclude,
+      });
+  await recordCourseChange(tx, actor, row, action, metadata);
+  return row;
 }
 
 export async function listCourses({
@@ -346,19 +357,91 @@ async function saveLesson(
     assertCanEdit(actor, existing);
     if (existing.slug === slug && same(lessonInputOf(existing), input)) return existing;
   }
-  const { exercise, ...fields } = input;
-  const exerciseId = await resolveExercise(exercise ?? null, course.language, existing?.id);
-  return prisma.$transaction(async (tx) => {
-    const data = { ...fields, slug, exerciseId };
-    const row = existing
-      ? await tx.lesson.update({ where: { id: existing.id }, data, include: lessonInclude })
-      : await tx.lesson.create({
-          data: { ...data, courseId: course.id, ...creatorColumns(actor) },
-          include: lessonInclude,
+  const exerciseId = await resolveExercise(input.exercise ?? null, course.language, existing?.id);
+  return prisma.$transaction((tx) =>
+    writeLesson(tx, actor, course.id, existing, slug, input, exerciseId, action),
+  );
+}
+
+async function writeLesson(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  courseId: string,
+  existing: LessonRow | null,
+  slug: string,
+  { exercise: _slug, ...fields }: LessonInput,
+  exerciseId: string | null,
+  action: "create" | "update" | "revert",
+  metadata?: Prisma.InputJsonObject,
+) {
+  const data = { ...fields, slug, exerciseId };
+  const row = existing
+    ? await tx.lesson.update({ where: { id: existing.id }, data, include: lessonInclude })
+    : await tx.lesson.create({
+        data: { ...data, courseId, ...creatorColumns(actor) },
+        include: lessonInclude,
+      });
+  await recordLessonChange(tx, actor, row, action, metadata);
+  return row;
+}
+
+/**
+ * A whole course from a spreadsheet, all or nothing: the course and every lesson are created in
+ * one transaction, through the same writes (and revisions) as one-by-one saves. All drafts.
+ */
+export async function importCourse(
+  actor: Actor,
+  { slug, course, lessons }: z.output<typeof CourseImportSchema>,
+) {
+  if (await prisma.course.findUnique({ where: { slug }, select: { id: true } })) {
+    throw new AppError(ErrorCode.Conflict, `A course with the slug "${slug}" already exists`, {
+      field: "slug",
+    });
+  }
+  const exerciseIds = await Promise.all(
+    lessons.map((lesson, i) =>
+      resolveExercise(lesson.exercise ?? null, course.language).catch((err: unknown) => {
+        if (err instanceof AppError) {
+          throw new AppError(err.code, `Lesson ${i + 1}: ${err.message}`, {
+            lesson: i,
+            field: "exercise",
+          });
+        }
+        throw err;
+      }),
+    ),
+  );
+  const input = {
+    ...course,
+    access: course.access ?? "free",
+    freeLessons: course.freeLessons ?? 0,
+  };
+  const row = await prisma
+    .$transaction(
+      async (tx) => {
+        const created = await writeCourse(tx, actor, null, slug, input, "create", {
+          imported: true,
         });
-    await recordLessonChange(tx, actor, row, action);
-    return row;
-  });
+        for (const [i, { slug: lessonSlug, ...lesson }] of lessons.entries()) {
+          const lessonInput = normalizeLesson({ ...lesson, position: i });
+          await writeLesson(
+            tx,
+            actor,
+            created.id,
+            null,
+            lessonSlug,
+            lessonInput,
+            exerciseIds[i] ?? null,
+            "create",
+            { imported: true },
+          );
+        }
+        return created;
+      },
+      { timeout: 60_000 },
+    )
+    .catch(rethrowSlugTaken);
+  return getCourse({ id: row.id });
 }
 
 /** Create or replace a lesson by its slug within the course. New lessons are always drafts. */

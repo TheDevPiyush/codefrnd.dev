@@ -45,6 +45,8 @@ model Profile {
   lessonProgress   LessonProgress[]
   payments         Payment[]
   membershipTimes  MembershipTime[]
+  formsCreated     Form[]
+  formSubmissions  FormSubmission[]
 }
 
 enum Role {
@@ -646,4 +648,48 @@ model MembershipTime {
   user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, tier])
+}
+
+enum FormStatus {
+  /// Being built; the public link is a 404.
+  DRAFT
+  OPEN
+  /// The link stays up and says it isn't taking responses.
+  CLOSED
+}
+
+/// A form an admin builds (feedback, invitations, cohort interest) and shares at /forms/<slug>.
+model Form {
+  id             String     @id @default(cuid())
+  slug           String     @unique
+  title          String
+  description    String     @default("")
+  /// FormField[] (shared/src/forms.ts), in order.
+  fields         Json       @default("[]")
+  status         FormStatus @default(DRAFT)
+  /// Shown after submitting. Empty = the default thank-you.
+  successMessage String     @default("")
+  createdById    String?    @db.Uuid
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  createdBy   Profile?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  submissions FormSubmission[]
+}
+
+model FormSubmission {
+  id        String   @id @default(cuid())
+  formId    String
+  /// StoredAnswer[]: each answer keeps the question's label from when it was given.
+  answers   Json
+  /// Set when the person was signed in.
+  userId    String?  @db.Uuid
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  form Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  user Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([formId, read, createdAt])
+  @@index([formId, createdAt])
 }

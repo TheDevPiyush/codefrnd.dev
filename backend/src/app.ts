@@ -15,6 +15,7 @@ import {
   billingWebhookRouter,
 } from "./modules/billing/billing.routes";
 import { contentRouter } from "./modules/content/content.routes";
+import { formsAdminRouter, formsRouter } from "./modules/forms/forms.routes";
 import { healthRouter } from "./modules/health/health.routes";
 import { integrationsRouter } from "./modules/integrations/integrations.routes";
 import { labRouter } from "./modules/lab/lab.routes";
@@ -36,6 +37,8 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGINS.includes("*") ? "*" : env.CORS_ORIGINS }));
   // Before the JSON parser: Razorpay signs the raw body.
   app.use("/api/billing/webhook", billingWebhookRouter);
+  // A whole course (every lesson's Markdown) arrives in one request.
+  app.use("/api/content/courses/import", express.json({ limit: "10mb" }));
   app.use(express.json({ limit: "1mb" }));
 
   const api = express.Router();
@@ -52,8 +55,10 @@ export function createApp() {
   api.use("/courses", learnRouter);
   api.use("/content", contentRouter);
   api.use("/billing", billingRouter);
+  api.use("/forms", formsRouter);
   api.use("/admin/integrations", integrationsRouter);
   api.use("/admin/billing", billingAdminRouter);
+  api.use("/admin/forms", formsAdminRouter);
   api.use("/admin", adminRouter);
   app.use("/api", api);
 

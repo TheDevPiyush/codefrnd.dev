@@ -275,11 +275,15 @@ export async function listProblems({
   source,
   deleted,
   q,
+  language,
+  unlinked,
   cursor,
 }: z.output<typeof ContentProblemsQuerySchema>): Promise<Page<ContentProblemSummary>> {
   const rows = await prisma.problem.findMany({
     where: {
       deletedAt: deleted ? { not: null } : null,
+      ...(language && { languages: { some: { language } } }),
+      ...(unlinked && { lesson: { is: null } }),
       ...(status && { status: upper(status) }),
       ...(kind && { kind: upper(kind) }),
       ...(source && { source: upper(source) }),

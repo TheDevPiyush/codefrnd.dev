@@ -152,6 +152,10 @@ export const ContentProblemsQuerySchema = z.object({
   /** true lists only deleted problems (the trash). */
   deleted: z.stringbool().optional(),
   q: z.string().trim().max(100).optional(),
+  /** Only problems solvable in this language. */
+  language: z.enum(LANGUAGE_IDS).optional(),
+  /** true lists only exercises no lesson uses yet. */
+  unlinked: z.stringbool().optional(),
   cursor: z.string().max(64).optional(),
 });
 
@@ -232,7 +236,11 @@ export const LessonPatchSchema = LessonInputSchema.partial().extend({
   slug: SlugSchema.optional(),
 });
 
-export const ContentCoursesQuerySchema = ContentProblemsQuerySchema.omit({ kind: true });
+export const ContentCoursesQuerySchema = ContentProblemsQuerySchema.omit({
+  kind: true,
+  language: true,
+  unlinked: true,
+});
 
 export const CreateIntegrationSchema = z.object({
   name: z.string().trim().min(1).max(60),

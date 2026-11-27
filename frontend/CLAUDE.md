@@ -58,6 +58,13 @@
   helpers in `lib/billing.ts`. `/pricing` is served without COOP/COEP (Razorpay breaks under
   them), so every link to it is a plain `<a href={PRICING_HREF}>` and leaving it after a purchase
   is a full page load.
+- **Course import:** `/app/admin/courses/import` (`components/admin/courses/course-import.tsx`)
+  reads a CSV in the browser, shows the course, a lessons table and each lesson for review, lets
+  staff pick exercises per lesson, and saves nothing until "Import course". The courses list has
+  the template download.
+- **Forms:** the public form (`components/forms/public-form.tsx`, also the admin preview) is served
+  at `/forms/<slug>` from a static shell; admin list, editor and responses inbox live in
+  `components/admin/forms/` (`/app/admin/forms`).
 - **Coding sessions** (IDE, problem, lesson) call `useSessionSidebar()` (`components/app/app-shell.tsx`):
   the app sidebar tucks itself away once the session loads and comes back on main pages, unless the
   learner toggled it themselves.

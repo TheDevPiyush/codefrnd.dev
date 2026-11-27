@@ -2,7 +2,8 @@
 
 Bun monorepo: `frontend` (Next.js 16), `backend` (Express 5 API, Prisma → Supabase Postgres),
 `lab` (code-execution workers), `shared` (types, zod schemas, language registry).
-Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans/`.
+Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans/`. Writing
+courses and exercises: `docs/content-guide.md`.
 
 ## Code style
 
@@ -31,7 +32,10 @@ Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans
   through its type's one save path, which records a `ContentRevision` (the undo) and an `AuditLog`
   row in the same transaction (`content.history.ts`). New content is always a DRAFT; a problem
   publishes once `validation = PASSED`, a lesson once its exercise is published. A lesson's
-  exercise is a problem of kind EXERCISE: solving it completes the lesson. Lessons are reordered
+  exercise is a problem of kind EXERCISE: solving it completes the lesson. A course can also be
+  imported whole from a spreadsheet (`shared/src/course-csv.ts` reads it in the browser for review;
+  `POST /content/courses/import` saves the course and its lessons in one transaction through the
+  same writes). Lessons are reordered
   all at once (`PUT /content/courses/:id/lessons/order`), one revision per lesson that moved.
   `bun run seed:content <admin>` (backend) adds sample problems and a course.
 - Plans (`modules/billing`, rules in `shared/src/plans.ts`): tiers are a ladder, FREE < GOLD <
@@ -45,6 +49,10 @@ Frontend conventions: `frontend/CLAUDE.md`. Plans for upcoming work: `docs/plans
   reports it first: Checkout's `/billing/verify`, the webhook (raw body, mounted before the JSON
   parser) or the reconcile job (BullMQ, every 10 min). Learners refund a pass themselves within
   48 hours (Razorpay Refunds API); the time comes off when `refund.processed` arrives.
+- Forms (`modules/forms`, schemas in `shared/src/forms.ts`): admins build forms (questions as JSON
+  on `Form.fields`) and share `/forms/<slug>`; anyone can answer, signed in or not (rate limited, a
+  honeypot field drops bots). One `answersSchema(fields)` checks answers in the browser and the API.
+  A submission stores each answer with the question's label, so later edits never garble it.
 - Redis: BullMQ queues (lab runs, billing reconcile), cache-aside for read-heavy data (`backend/src/lib/cache.ts`,
   Postgres stays the source of truth), rate limiting.
 - Ungraded runs of Python, JS/TS and SQL happen in the browser instead (`frontend/lib/runners/`,

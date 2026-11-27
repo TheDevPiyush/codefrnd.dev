@@ -1,6 +1,7 @@
 "use client";
 
 import { LANGUAGES, type ContentCourseSummary } from "@codefrnd/shared";
+import { DownloadSimpleIcon, FileCsvIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TierBadge } from "@/components/billing/tier-badge";
@@ -12,8 +13,10 @@ import {
   LoadMore,
   useContentList,
 } from "@/components/admin/content-list";
+import { downloadCourseTemplate } from "@/components/admin/courses/course-import";
 import { LEVELS } from "@/components/courses/course-list";
 import { LanguageIcon } from "@/components/language-icon";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -34,6 +37,23 @@ export function CoursesTable() {
         newHref="/app/admin/courses/new"
         newLabel="New course"
         searchPlaceholder="Search title"
+        actions={
+          <>
+            <Button size="sm" variant="outline" onClick={downloadCourseTemplate}>
+              <DownloadSimpleIcon />
+              CSV template
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/app/admin/courses/import" />}
+            >
+              <FileCsvIcon />
+              Import CSV
+            </Button>
+          </>
+        }
       />
 
       <div className="overflow-hidden rounded-2xl border">
