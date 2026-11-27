@@ -94,12 +94,15 @@ export function ContentListControls({
   newLabel,
   searchPlaceholder,
   filters,
+  actions,
 }: {
   state: ContentList;
   newHref: string;
   newLabel: string;
   searchPlaceholder: string;
   filters?: ReactNode;
+  /** More buttons beside New, for staff who can draft. */
+  actions?: ReactNode;
 }) {
   const { role } = useAuth();
   return (
@@ -107,10 +110,13 @@ export function ContentListControls({
       <div className="flex flex-wrap items-end justify-between gap-3 border-b">
         <PanelTabs value={state.shelf} onChange={state.setShelf} tabs={SHELVES} />
         {can(role, "content:draft") && (
-          <Button size="sm" className="mb-2" nativeButton={false} render={<Link href={newHref} />}>
-            <PlusIcon weight="bold" />
-            {newLabel}
-          </Button>
+          <div className="mb-2 flex flex-wrap gap-2">
+            {actions}
+            <Button size="sm" nativeButton={false} render={<Link href={newHref} />}>
+              <PlusIcon weight="bold" />
+              {newLabel}
+            </Button>
+          </div>
         )}
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">

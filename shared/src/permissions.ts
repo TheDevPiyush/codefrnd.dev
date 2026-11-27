@@ -15,6 +15,7 @@ const PERMISSIONS = {
   "content:delete": ["ADMIN"],
   "integrations:manage": ["ADMIN"],
   "plans:manage": ["ADMIN"],
+  "forms:manage": ["ADMIN"],
   "lab:manageLimits": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 

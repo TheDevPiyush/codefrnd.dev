@@ -6,6 +6,7 @@ import {
   CaretLineLeftIcon,
   CaretLineRightIcon,
   ChalkboardTeacherIcon,
+  ClipboardTextIcon,
   ClockCounterClockwiseIcon,
   CreditCardIcon,
   DiamondIcon,
@@ -100,6 +101,12 @@ const ADMIN_NAV: NavItem[] = [
     label: "Plans & payments",
     icon: CreditCardIcon,
     permission: "plans:manage",
+  },
+  {
+    href: "/app/admin/forms",
+    label: "Forms",
+    icon: ClipboardTextIcon,
+    permission: "forms:manage",
   },
   {
     href: "/app/admin/runtime-profiles",

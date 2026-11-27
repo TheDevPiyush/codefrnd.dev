@@ -2,6 +2,7 @@ import {
   ContentCoursesQuerySchema,
   ContentProblemsQuerySchema,
   ContentStatusChangeSchema,
+  CourseImportSchema,
   CourseInputSchema,
   CoursePatchSchema,
   IdSchema,
@@ -32,6 +33,7 @@ import {
 import {
   getCourse,
   getLesson,
+  importCourse,
   listCourseRevisions,
   listCourses,
   listLessonRevisions,
@@ -150,6 +152,10 @@ contentRouter.put("/courses/by-slug/:slug", requireScope("content:draft"), async
     CourseInputSchema.parse(req.body),
   );
   res.status(created ? 201 : 200).json(course);
+});
+
+contentRouter.post("/courses/import", requireScope("content:draft"), async (req, res) => {
+  res.status(201).json(await importCourse(actorOf(req), CourseImportSchema.parse(req.body)));
 });
 
 contentRouter.get("/courses/:id", requireScope("content:read"), async (req, res) => {

@@ -17,12 +17,7 @@ import { apiFetch, ApiError } from "@/lib/api";
 
 // The pieces every content editor (problems, courses, lessons) is built from.
 
-export const slugify = (title: string) =>
-  title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
+export { slugify } from "@codefrnd/shared";
 
 /**
  * Form state that follows the server copy (a save, a status change, validation filling outputs)
