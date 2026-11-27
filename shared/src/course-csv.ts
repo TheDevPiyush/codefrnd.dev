@@ -66,7 +66,7 @@ export type CourseImport = z.input<typeof CourseImportSchema>;
 
 /** RFC 4180, plus what spreadsheet apps add: a byte order mark, CRLF, and ";" or tab separators. */
 export function parseCsv(text: string): string[][] {
-  const source = text.replace(/^﻿/, "");
+  const source = text.replace(/^\uFEFF/, "");
   const firstLine = source.split(/\r?\n/, 1)[0] ?? "";
   const delimiter = [",", ";", "\t"].reduce((best, d) =>
     firstLine.split(d).length > firstLine.split(best).length ? d : best,
@@ -76,7 +76,7 @@ export function parseCsv(text: string): string[][] {
   let cell = "";
   let quoted = false;
   for (let i = 0; i < source.length; i++) {
-    const char = source[i];
+    const char = source.charAt(i);
     if (quoted) {
       if (char === '"' && source[i + 1] === '"') {
         cell += '"';
@@ -110,7 +110,7 @@ export function parseCsv(text: string): string[][] {
 export function toCsv(rows: string[][]): string {
   const cell = (value: string) =>
     /[",;\n\r\t]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
-  return "﻿" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  return "\uFEFF" + rows.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
 export function courseCsvTemplate(): string {
