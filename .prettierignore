@@ -1,8 +1,0 @@
-node_modules
-.next
-dist
-bun.lock
-backend/src/generated
-frontend/next-env.d.ts
-frontend/components/ui
-frontend/public/runtimes

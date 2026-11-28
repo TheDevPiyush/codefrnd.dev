@@ -361,7 +361,7 @@ function Difference() {
   return (
     <Section
       eyebrow="Why CodeFrnd"
-      title="College teaches you the syntax. Jobs ask you to build."
+      title="College teaches you the syntax. Companies ask you to build."
       intro="Knowing loops is a good start. But companies want people who can build something that works, keep it safe, and put it online. That middle part is what most people never get taught."
     >
       <div className="grid gap-4 md:grid-cols-2">
