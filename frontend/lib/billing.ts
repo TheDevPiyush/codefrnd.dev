@@ -1,33 +1,35 @@
 import type {
   BillingOverview,
   CheckoutOrder,
+  CohortsOverview,
   Entitlement,
-  PaidTier,
-  PricingView,
-  Tier,
 } from "@codefrnd/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
+export { TIER_NAMES } from "@codefrnd/shared";
+
 /**
- * Checkout runs on /pricing, which is served without cross-origin isolation: Razorpay's iframe and
- * its UPI / 3-D Secure windows don't work under it. Link there with a plain <a> (a full page
- * load), never next/link, or the page keeps the isolation of the one before it.
+ * /pricing and /cohorts are served without cross-origin isolation: Razorpay's iframe and its UPI /
+ * 3-D Secure windows don't work under it, and a cohort is paid for on /cohorts/pay. Link to them
+ * with a plain <a> (a full page load), never next/link, or the page keeps the isolation of the one
+ * before it.
  */
 export const PRICING_HREF = "/pricing";
+export const COHORTS_HREF = "/cohorts";
 
-export const pricingQuery = queryOptions({
-  queryKey: ["billing", "pricing"],
-  queryFn: () => apiFetch<PricingView>("/billing/pricing"),
-  staleTime: 5 * 60_000,
-});
+/** Signed in, it carries the learner's own applications, so it's keyed by who's asking. */
+export const cohortsQuery = (userId: string | null) =>
+  queryOptions({
+    queryKey: ["cohorts", userId],
+    queryFn: () => apiFetch<CohortsOverview>("/cohorts"),
+    staleTime: 60_000,
+  });
 
 export const billingQuery = queryOptions({
   queryKey: ["billing", "me"],
   queryFn: () => apiFetch<BillingOverview>("/billing/me"),
 });
-
-export const TIER_NAMES: Record<Tier, string> = { free: "Free", gold: "Gold", diamond: "Diamond" };
 
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -37,15 +39,21 @@ const inr = new Intl.NumberFormat("en-IN", {
 });
 export const formatPrice = (paise: number) => inr.format(paise / 100);
 
-/** What a price for `days` works out to over 30 days, in whole rupees. */
-export const perMonthPaise = (pricePaise: number, days: number) =>
-  Math.round(((pricePaise / days) * 30) / 100) * 100;
-
 export const daysLeft = (until: string) =>
   Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 86_400_000));
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+/** In the viewer's own time zone, e.g. "10 Jan 2027, 8:00 pm". */
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 interface RazorpaySuccess {
   razorpay_order_id: string;
@@ -79,19 +87,15 @@ function loadCheckoutScript(): Promise<void> {
 }
 
 /**
- * Buys a pass: makes the order, opens Razorpay Checkout and confirms the payment with the API.
- * Resolves with the new entitlement, or null when the learner closes Checkout.
+ * Pays an application's cohort fee: makes the order, opens Razorpay Checkout and confirms the
+ * payment with the API. Resolves with the new entitlement, or null when the learner closes Checkout.
  */
-export async function buyPass(
-  passId: string,
-  tier: PaidTier,
+export async function payForCohort(
+  applicationId: string,
   onFailedAttempt: (message: string) => void,
 ): Promise<Entitlement | null> {
   const [order] = await Promise.all([
-    apiFetch<CheckoutOrder>("/billing/orders", {
-      method: "POST",
-      body: JSON.stringify({ passId, tier }),
-    }),
+    apiFetch<CheckoutOrder>(`/cohorts/applications/${applicationId}/checkout`, { method: "POST" }),
     loadCheckoutScript(),
   ]);
   const paid = await new Promise<RazorpaySuccess | null>((resolve) => {

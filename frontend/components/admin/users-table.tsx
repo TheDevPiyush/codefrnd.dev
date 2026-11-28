@@ -310,30 +310,35 @@ export function UsersTable() {
   );
 }
 
-/** Gives a learner days of a tier (a gift or a make-good), or takes them back. Audited. */
+/** Gives a learner a tier until a date without a payment (a gift, a make-good), or takes it back. */
 function AdjustTimeDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const queryClient = useQueryClient();
-  const [tier, setTier] = useState<PaidTier>("gold");
-  const [days, setDays] = useState("30");
+  const [tier, setTier] = useState<PaidTier>("zs");
+  const [until, setUntil] = useState("");
   const [reason, setReason] = useState("");
-  const adjust = useMutation({
-    mutationFn: () =>
-      apiFetch<void>(`/admin/billing/users/${user?.id}/time`, {
+  const grant = useMutation({
+    mutationFn: (remove: boolean) =>
+      apiFetch<void>(`/admin/billing/users/${user?.id}/access`, {
         method: "POST",
-        body: JSON.stringify({ tier, days: Number(days), reason: reason.trim() }),
+        body: JSON.stringify({
+          tier,
+          // The end of the chosen day, in the admin's own time zone.
+          until: remove ? null : new Date(`${until}T23:59:59`).toISOString(),
+          reason: reason.trim(),
+        }),
       }),
-    onSuccess: () => {
+    onSuccess: (_, remove) => {
       toast.success(
-        Number(days) > 0
-          ? `Gave ${days} days of ${TIER_NAMES[tier]}`
-          : `Removed ${-Number(days)} days of ${TIER_NAMES[tier]}`,
+        remove
+          ? `Took back the ${TIER_NAMES[tier]} grant`
+          : `Gave ${TIER_NAMES[tier]} until ${formatDate(new Date(until).toISOString())}`,
       );
       setReason("");
       onClose();
       void queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: (err) =>
-      toast.error(err instanceof ApiError ? err.message : "Couldn't change the plan"),
+      toast.error(err instanceof ApiError ? err.message : "Couldn't change their access"),
   });
 
   return (
@@ -343,19 +348,19 @@ function AdjustTimeDialog({ user, onClose }: { user: AdminUser | null; onClose: 
           className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault();
-            adjust.mutate();
+            grant.mutate(false);
           }}
         >
           <DialogHeader>
-            <DialogTitle>Plan days for @{user?.username}</DialogTitle>
+            <DialogTitle>Give access to @{user?.username}</DialogTitle>
             <DialogDescription>
-              Gives days without a payment, stacked like a pass: time on a lower tier waits while a
-              higher one runs. A negative number takes days back.
+              Opens a track&apos;s content and lab limits until a date, without a payment. Their
+              cohort enrolments aren&apos;t touched: they keep whichever lasts longer.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel>Tier</FieldLabel>
+              <FieldLabel>Track</FieldLabel>
               <Choice
                 value={tier}
                 onChange={setTier}
@@ -363,25 +368,24 @@ function AdjustTimeDialog({ user, onClose }: { user: AdminUser | null; onClose: 
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="adjust-days">Days</FieldLabel>
+              <FieldLabel htmlFor="grant-until">Until</FieldLabel>
               <Input
-                id="adjust-days"
-                type="number"
-                min={-3650}
-                max={3650}
+                id="grant-until"
+                type="date"
                 required
-                value={days}
-                onChange={(e) => setDays(e.target.value)}
+                min={new Date().toISOString().slice(0, 10)}
+                value={until}
+                onChange={(e) => setUntil(e.target.value)}
               />
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="adjust-reason">Reason</FieldLabel>
+              <FieldLabel htmlFor="grant-reason">Reason</FieldLabel>
               <Input
-                id="adjust-reason"
+                id="grant-reason"
                 required
                 minLength={3}
                 maxLength={200}
-                placeholder="Contest prize, payment made by bank transfer…"
+                placeholder="Scholarship, contest prize, paid by bank transfer…"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
@@ -389,8 +393,16 @@ function AdjustTimeDialog({ user, onClose }: { user: AdminUser | null; onClose: 
             </Field>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={adjust.isPending || Number(days) === 0}>
-              {Number(days) < 0 ? "Remove days" : "Give days"}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={grant.isPending || reason.trim().length < 3}
+              onClick={() => grant.mutate(true)}
+            >
+              Take back a grant
+            </Button>
+            <Button type="submit" disabled={grant.isPending}>
+              Give access
             </Button>
           </DialogFooter>
         </form>

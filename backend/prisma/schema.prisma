@@ -26,27 +26,29 @@ model Profile {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  runtimeProfile   RuntimeProfile?   @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
-  settings         UserSettings?
-  workspaces       Workspace[]
-  auditLogs        AuditLog[]
-  labRuns          LabRun[]
-  activityDays     ActivityDay[]
-  integrations     Integration[]
-  problemsCreated  Problem[]         @relation("ProblemCreatedBy")
-  problemsReviewed Problem[]         @relation("ProblemReviewedBy")
-  revisions        ContentRevision[]
-  submissions      Submission[]
-  problemProgress  ProblemProgress[]
-  coursesCreated   Course[]          @relation("CourseCreatedBy")
-  coursesReviewed  Course[]          @relation("CourseReviewedBy")
-  lessonsCreated   Lesson[]          @relation("LessonCreatedBy")
-  lessonsReviewed  Lesson[]          @relation("LessonReviewedBy")
-  lessonProgress   LessonProgress[]
-  payments         Payment[]
-  membershipTimes  MembershipTime[]
-  formsCreated     Form[]
-  formSubmissions  FormSubmission[]
+  runtimeProfile     RuntimeProfile?     @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
+  settings           UserSettings?
+  workspaces         Workspace[]
+  auditLogs          AuditLog[]
+  labRuns            LabRun[]
+  activityDays       ActivityDay[]
+  integrations       Integration[]
+  problemsCreated    Problem[]           @relation("ProblemCreatedBy")
+  problemsReviewed   Problem[]           @relation("ProblemReviewedBy")
+  revisions          ContentRevision[]
+  submissions        Submission[]
+  problemProgress    ProblemProgress[]
+  coursesCreated     Course[]            @relation("CourseCreatedBy")
+  coursesReviewed    Course[]            @relation("CourseReviewedBy")
+  lessonsCreated     Lesson[]            @relation("LessonCreatedBy")
+  lessonsReviewed    Lesson[]            @relation("LessonReviewedBy")
+  lessonProgress     LessonProgress[]
+  payments           Payment[]
+  membershipTimes    MembershipTime[]
+  formsCreated       Form[]
+  formSubmissions    FormSubmission[]
+  cohortsCreated     Cohort[]
+  cohortApplications CohortApplication[]
 }
 
 enum Role {
@@ -545,57 +547,28 @@ model LessonProgress {
 }
 
 /// A ladder: each tier includes everything the ones below it unlock. FREE is everyone's default.
+/// A ladder: FREE < ZS (Zero to Syntax) < SS (Syntax to Server). The paid tiers are the cohort
+/// tracks; a cohort's learners hold its tier while it runs.
 enum Tier {
   FREE
-  GOLD
-  DIAMOND
+  ZS
+  SS
 }
 
-/// What a tier includes. One row per tier, Free included; what it costs lives on its passes.
+/// What a tier includes. One row per tier, Free included; what it costs lives on its cohorts.
 model Plan {
-  tier             Tier     @id
-  name             String
-  tagline          String
+  tier               Tier     @id
+  name               String
+  tagline            String
   /// Bullets shown on the pricing page.
-  perks            String[]
+  perks              String[]
   /// The lab limits it gives. Null = the default runtime profile.
-  runtimeProfileId String?
-  updatedAt        DateTime @updatedAt
+  runtimeProfileId   String?
+  /// How long a cohort's learners keep the tier after the cohort ends.
+  accessDaysAfterEnd Int      @default(30)
+  updatedAt          DateTime @updatedAt
 
   runtimeProfile RuntimeProfile? @relation(fields: [runtimeProfileId], references: [id], onDelete: SetNull)
-  passPrices     PassPrice[]
-}
-
-/// A length of time sold once (no renewal), e.g. "3 months", with a price for each paid tier.
-/// Never deleted once bought, only retired.
-model Pass {
-  id        String   @id @default(cuid())
-  /// e.g. "3 months"
-  label     String
-  days      Int
-  active    Boolean  @default(true)
-  position  Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  prices   PassPrice[]
-  payments Payment[]
-
-  @@index([position])
-}
-
-/// What a pass costs on one tier.
-model PassPrice {
-  passId       String
-  tier         Tier
-  pricePaise   Int
-  /// Shown struck through next to the price. Null = no discount shown.
-  comparePaise Int?
-
-  pass Pass @relation(fields: [passId], references: [id], onDelete: Cascade)
-  plan Plan @relation(fields: [tier], references: [tier])
-
-  @@id([passId, tier])
 }
 
 enum PaymentStatus {
@@ -610,36 +583,36 @@ enum PaymentStatus {
   REFUNDED
 }
 
-/// One purchase of a pass through Razorpay. Tier, days, label and amount are copied from the pass
-/// when the order is made, so later price changes never touch it.
+/// One cohort fee paid through Razorpay. Tier, label (the cohort's title) and amount are copied
+/// when the order is made, so later changes to the cohort never touch it.
 model Payment {
-  id                String        @id
+  id                  String        @id
   /// Null once the account is deleted; the record stays for the books.
-  userId            String?       @db.Uuid
-  passId            String
-  tier              Tier
-  label             String
-  days              Int
-  amountPaise       Int
-  status            PaymentStatus @default(CREATED)
-  razorpayOrderId   String        @unique
-  razorpayPaymentId String?       @unique
-  razorpayRefundId  String?       @unique
-  paidAt            DateTime?
-  refundRequestedAt DateTime?
-  refundedAt        DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  userId              String?       @db.Uuid
+  cohortApplicationId String?
+  tier                Tier
+  label               String
+  amountPaise         Int
+  status              PaymentStatus @default(CREATED)
+  razorpayOrderId     String        @unique
+  razorpayPaymentId   String?       @unique
+  razorpayRefundId    String?       @unique
+  paidAt              DateTime?
+  refundRequestedAt   DateTime?
+  refundedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
-  user Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
-  pass Pass     @relation(fields: [passId], references: [id])
+  user        Profile?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  application CohortApplication? @relation(fields: [cohortApplicationId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([cohortApplicationId])
   @@index([status, createdAt])
 }
 
-/// How long a learner has each paid tier. Their tier is the highest one still running; time on a
-/// lower tier waits (is pushed later) while a higher one runs.
+/// A paid tier given by an admin until a date, without a payment (a gift, a make-good). Cohort
+/// enrolments give tiers on their own; a learner's tier is the highest of both still running.
 model MembershipTime {
   userId String   @db.Uuid
   tier   Tier
@@ -692,4 +665,77 @@ model FormSubmission {
 
   @@index([formId, read, createdAt])
   @@index([formId, createdAt])
+}
+
+enum CohortStatus {
+  DRAFT
+  /// Taking applications and running. At most one per tier (a partial unique index).
+  ACTIVE
+  ARCHIVED
+}
+
+/// A live batch of a paid track, e.g. "Zero to Syntax · January".
+model Cohort {
+  id           String       @id @default(cuid())
+  tier         Tier
+  title        String
+  /// Markdown.
+  description  String       @default("")
+  imageUrl     String?
+  /// The project this batch builds.
+  project      String?
+  pricePaise   Int
+  comparePaise Int?
+  startsAt     DateTime?
+  /// Its learners keep the tier until this plus the plan's accessDaysAfterEnd. Null = open-ended.
+  endsAt       DateTime?
+  /// Free text, e.g. "Mon, Wed, Fri · 8–9:30 PM IST".
+  timing       String       @default("")
+  /// Only enrolled learners see it.
+  classLink    String?
+  status       CohortStatus @default(DRAFT)
+  createdById  String?      @db.Uuid
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  createdBy    Profile?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  applications CohortApplication[]
+
+  @@index([tier, status])
+}
+
+enum ApplicationStatus {
+  APPLIED
+  /// Reviewed by staff; the learner can pay.
+  PAYMENT_PENDING
+  /// Paid.
+  ENROLLED
+  REJECTED
+  /// Refunded.
+  CANCELLED
+}
+
+model CohortApplication {
+  id         String            @id @default(cuid())
+  cohortId   String
+  userId     String            @db.Uuid
+  name       String
+  email      String
+  phone      String
+  reason     String            @default("")
+  /// Staff only.
+  note       String            @default("")
+  status     ApplicationStatus @default(APPLIED)
+  reviewedAt DateTime?
+  paidAt     DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  cohort   Cohort    @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  user     Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@unique([cohortId, userId])
+  @@index([cohortId, status, createdAt])
+  @@index([userId, status])
 }

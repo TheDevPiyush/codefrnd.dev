@@ -2,24 +2,28 @@
 
 import { can, type Permission } from "@codefrnd/shared";
 import {
+  BarbellIcon,
   BookOpenTextIcon,
   CaretLineLeftIcon,
   CaretLineRightIcon,
+  CaretUpDownIcon,
   ChalkboardTeacherIcon,
   ClipboardTextIcon,
   ClockCounterClockwiseIcon,
   CreditCardIcon,
-  DiamondIcon,
   FolderSimpleIcon,
   GaugeIcon,
   HouseIcon,
   KeyIcon,
   ListChecksIcon,
   PuzzlePieceIcon,
+  ShieldStarIcon,
   SidebarSimpleIcon,
   TrophyIcon,
   UsersIcon,
   type Icon,
+  RocketLaunchIcon,
+  VideoCameraIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,6 +44,14 @@ import { QueryProvider } from "@/components/query-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -58,7 +70,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { daysLeft, formatDate, PRICING_HREF, TIER_NAMES } from "@/lib/billing";
+import { COHORTS_HREF, daysLeft, formatDate, TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -68,12 +80,27 @@ interface NavItem {
   permission?: Permission;
 }
 
-const MAIN_NAV: NavItem[] = [
-  { href: "/app", label: "Home", icon: HouseIcon },
-  { href: "/app/courses", label: "Courses", icon: BookOpenTextIcon },
-  { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
-  { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
-  { href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon },
+const MAIN_NAV: { label?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/app", label: "Home", icon: HouseIcon }] },
+  {
+    label: "Learn",
+    items: [
+      { href: "/app/courses", label: "Courses", icon: BookOpenTextIcon },
+      { href: "/app/cohorts", label: "Live cohorts", icon: VideoCameraIcon },
+    ],
+  },
+  {
+    label: "Practice",
+    items: [
+      { href: "/app/puzzles", label: "Puzzles", icon: PuzzlePieceIcon },
+      { href: "/app/drills", label: "Drills", icon: BarbellIcon },
+    ],
+  },
+  { label: "Build", items: [{ href: "/app/projects", label: "Projects", icon: FolderSimpleIcon }] },
+  {
+    label: "Community",
+    items: [{ href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon }],
+  },
 ];
 
 const ADMIN_NAV: NavItem[] = [
@@ -101,6 +128,12 @@ const ADMIN_NAV: NavItem[] = [
     label: "Plans & payments",
     icon: CreditCardIcon,
     permission: "plans:manage",
+  },
+  {
+    href: "/app/admin/cohorts",
+    label: "Cohorts",
+    icon: VideoCameraIcon,
+    permission: "cohorts:manage",
   },
   {
     href: "/app/admin/forms",
@@ -166,7 +199,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { status, role, plan } = useAuth();
   const endingIn = plan.until ? daysLeft(plan.until) : null;
-  const adminNav = ADMIN_NAV.filter((item) => !item.permission || can(role, item.permission));
+  const adminNav = can(role, "admin:access")
+    ? ADMIN_NAV.filter((item) => !item.permission || can(role, item.permission))
+    : [];
+  const showUpgrade = status === "authenticated" && plan.tier === "free";
   const isActive = (href: string) =>
     href === "/app" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -195,39 +231,72 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Sidebar collapsible="icon">
           <SidebarHeader className="flex-row items-center gap-2">
-            <Link href="/app" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
+            <Link href="/" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
               <Logo />
             </Link>
             <SidebarToggle />
           </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1.5">{renderNav(MAIN_NAV)}</SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-            {can(role, "admin:access") && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+          <SidebarContent className="gap-0">
+            {MAIN_NAV.map((group) => (
+              <SidebarGroup key={group.label ?? "main"} className="py-0.5">
+                {group.label && (
+                  <SidebarGroupLabel className="h-7 group-data-[collapsible=icon]:-mt-7">
+                    {group.label}
+                  </SidebarGroupLabel>
+                )}
                 <SidebarGroupContent>
-                  <SidebarMenu className="gap-1.5">{renderNav(adminNav)}</SidebarMenu>
+                  <SidebarMenu className="gap-1">{renderNav(group.items)}</SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
-            )}
-            {status === "authenticated" && plan.tier === "free" && (
+            ))}
+            {(showUpgrade || adminNav.length > 0) && (
               <SidebarGroup className="mt-auto">
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    {/* A full page load: see PRICING_HREF. */}
-                    <SidebarMenuButton
-                      tooltip="Upgrade"
-                      render={<a href={PRICING_HREF} />}
-                      className="h-10 gap-3 bg-tier-diamond/10 text-[0.9375rem] font-medium text-tier-diamond group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! hover:bg-tier-diamond/15 hover:text-tier-diamond [&_svg]:size-5"
-                    >
-                      <DiamondIcon weight="fill" />
-                      <span>Upgrade</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                <SidebarMenu className="gap-1.5">
+                  {showUpgrade && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        tooltip="Join a cohort"
+                        render={<Link href="/app/cohorts" />}
+                        className="h-10 gap-3 bg-tier-ss/10 text-[0.9375rem] font-medium text-tier-ss group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! hover:bg-tier-ss/15 hover:text-tier-ss [&_svg]:size-5"
+                      >
+                        <RocketLaunchIcon weight="fill" />
+                        <span>Join a cohort</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                  {adminNav.length > 0 && (
+                    <SidebarMenuItem>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <SidebarMenuButton
+                              isActive={pathname.startsWith("/app/admin")}
+                              className="h-10 gap-3 text-[0.9375rem] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5 data-active:[&_svg]:text-sidebar-primary"
+                            />
+                          }
+                        >
+                          <ShieldStarIcon />
+                          <span>Admin</span>
+                          <CaretUpDownIcon className="ml-auto text-muted-foreground" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent side="right" align="end" className="w-56">
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel>Admin</DropdownMenuLabel>
+                            {adminNav.map(({ href, label, icon: NavIcon }) => (
+                              <DropdownMenuItem
+                                key={href}
+                                render={<Link href={href} />}
+                                className={cn(isActive(href) && "bg-accent")}
+                              >
+                                <NavIcon />
+                                {label}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </SidebarMenuItem>
+                  )}
                 </SidebarMenu>
               </SidebarGroup>
             )}
@@ -252,7 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* On phones the sidebar is a drawer, so something outside it has to open it. */}
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
             <SidebarTrigger className="-ml-1" />
-            <Link href="/app">
+            <Link href="/">
               <Logo />
             </Link>
           </header>
@@ -335,12 +404,12 @@ function PlanEnding({
     <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm">
       <Icon weight="fill" className={cn("size-5 shrink-0", TIER_TEXT[tier])} />
       <p className="min-w-0 flex-1">
-        Your {TIER_NAMES[tier]} plan ends {days <= 1 ? "tomorrow" : `in ${days} days`} (
+        Your {TIER_NAMES[tier]} access ends {days <= 1 ? "tomorrow" : `in ${days} days`} (
         {formatDate(until)}). Your progress stays either way.
       </p>
-      {/* A full page load: see PRICING_HREF. */}
-      <Button variant="outline" size="sm" nativeButton={false} render={<a href={PRICING_HREF} />}>
-        Add time
+      {/* A full page load: see COHORTS_HREF. */}
+      <Button variant="outline" size="sm" nativeButton={false} render={<a href={COHORTS_HREF} />}>
+        See the next cohort
       </Button>
     </div>
   );

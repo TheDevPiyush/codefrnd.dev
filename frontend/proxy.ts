@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
   if (!signedIn && (pathname === "/app" || /^\/(app|preview)\//.test(pathname))) {
     const signIn = new URL("/", request.url);
     signIn.searchParams.set("signin", "1");
-    signIn.searchParams.set("next", `${pathname}${search}`);
+    // An admin page isn't named to someone signed out, not even in the return address.
+    const next = pathname.startsWith("/app/admin") ? "/app" : `${pathname}${search}`;
+    signIn.searchParams.set("next", next);
     return NextResponse.redirect(signIn);
   }
 

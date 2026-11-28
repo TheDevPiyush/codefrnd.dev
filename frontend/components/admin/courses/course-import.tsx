@@ -63,7 +63,7 @@ const COLUMN_HELP: [string, string][] = [
   ["description", "Course: Markdown shown on the course page."],
   ["language", "Course: python, javascript, typescript, c, cpp, java, go, rust…"],
   ["level", "Course: easy, medium or hard (beginner, intermediate, advanced work too)."],
-  ["access", "Course: free, gold or diamond. Empty means free."],
+  ["access", "Course: free, zs (Zero to Syntax) or ss (Syntax to Server). Empty means free."],
   ["free_lessons", "Course: how many first lessons everyone can open."],
   ["section", "Lesson: the chapter. Leave empty to stay in the section above."],
   ["body", "Lesson: the lesson in Markdown. Line breaks inside the cell are fine."],

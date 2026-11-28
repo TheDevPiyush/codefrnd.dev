@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { PracticeList } from "@/components/practice/practice-list";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Practice" };
-
+// The old practice page, kept so saved links land on puzzles.
 export default function PracticePage() {
-  return <PracticeList />;
+  redirect("/app/puzzles");
 }

@@ -9,35 +9,38 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { REFUND_WINDOW_HOURS } from "@codefrnd/shared";
 
 export const metadata: Metadata = pageMetadata({
   title: "Pricing",
   description:
-    "Start free. Gold and Diamond unlock more courses, puzzles and drills, and Diamond gives you more room to run code. Pay once, no auto-renew.",
+    "Start free. Join a live cohort, Zero to Syntax or Syntax to Server, to learn with a mentor and unlock its premium content. Paid once, no auto-renew.",
   path: "/pricing",
 });
 
 const FAQ = [
   {
+    q: "What do I get with a cohort?",
+    a: "Live classes with Piyush on video call, the track's premium courses, puzzles and drills, and more room to run code. Syntax to Server includes everything in Zero to Syntax.",
+  },
+  {
+    q: "How do I join?",
+    a: "Apply from your dashboard. We read every application and get in touch, and once it's reviewed you pay the cohort's fee from the same page. Your seat is confirmed straight away.",
+  },
+  {
     q: "Will I be charged again automatically?",
-    a: "No. A pass is paid once and simply ends. Nothing renews, and there's nothing to cancel.",
+    a: "No. A cohort's fee is paid once. Nothing renews, and there's nothing to cancel.",
   },
   {
-    q: "What happens when my pass ends?",
-    a: "You're back on Free. Your progress, solved problems, streak and projects all stay, and paid lessons open again the moment you buy another pass.",
-  },
-  {
-    q: "I have Gold. Can I move up to Diamond?",
-    a: "Yes. Diamond starts right away, and the Gold days you had left wait: they carry on after your Diamond time ends, so you don't lose them.",
+    q: "How long do I keep the premium content?",
+    a: "Until the cohort ends, and for a number of days after, so you can finish what you started. Your progress always stays, and everything free stays open.",
   },
   {
     q: "Can I get a refund?",
-    a: `Yes, within ${REFUND_WINDOW_HOURS} hours of paying, from Purchase history in the app. The full amount goes back to how you paid, usually within 5–7 working days.`,
+    a: "Yes, a full refund any time before the cohort starts, from Access & purchases in the app. The money goes back to how you paid, usually within 5–7 working days.",
   },
   {
     q: "What are lab limits?",
-    a: "They're how much computing power your code gets on our servers: how long one run may take, how much memory it can use and how much computing time you have each day. A higher plan can raise them.",
+    a: "They're how much computing power your code gets on our servers: how long one run may take, how much memory it can use and how much computing time you have each day. A cohort raises them.",
   },
   {
     q: "How can I pay?",
@@ -50,10 +53,11 @@ export default function PricingPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-20">
       <header className="mx-auto mb-8 max-w-3xl space-y-2 text-center">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-balance sm:text-4xl">
-          Learn for free. Go further when you&apos;re ready.
+          Learn for free. Learn live when you&apos;re ready.
         </h1>
         <p className="text-pretty text-muted-foreground sm:text-lg">
-          Every plan is a pass you pay for once. No subscriptions, no auto-renew.
+          Everything here is free to start. The paid part is a live cohort, paid once: no
+          subscriptions, no auto-renew.
         </p>
       </header>
 

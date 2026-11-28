@@ -1,24 +1,19 @@
 import {
+  cohortRefundOpen,
   ErrorCode,
-  PAID_TIERS,
-  refundableUntil,
+  TIER_NAMES,
   tierRank,
-  type AdjustTimeSchema,
   type AdminPayment,
+  type ApplicationStatus,
   type AdminPaymentsQuerySchema,
-  type AdminPricing,
+  type AdminPlan,
   type BillingOverview,
-  type CreateOrderSchema,
   type CheckoutOrder,
   type Entitlement,
+  type GrantAccessSchema,
   type Page,
   type PaidTier,
-  type PassInputSchema,
-  type PassOrderSchema,
-  type PassPatchSchema,
-  type PassView,
   type PlanView,
-  type PricingView,
   type Purchase,
   type Tier,
   type UpdatePlanSchema,
@@ -28,16 +23,19 @@ import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
 import { z } from "zod";
 import { env } from "../../env";
-import { Prisma, type Payment } from "../../generated/prisma/client";
+import { Prisma } from "../../generated/prisma/client";
+import type { Tier as DbTier } from "../../generated/prisma/enums";
 import { recordAudit } from "../../lib/audit";
 import { cached, invalidate } from "../../lib/cache";
+import { queueEmail } from "../../lib/email";
 import { lower, upper } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
 import { profileLimits, runLimitsCacheKey } from "../lab/lab.service";
 import type { SessionProfile } from "../me/me.service";
-import { addTime, entitlementOf, type MembershipTimes } from "./membership";
+import { cohortEmail } from "./cohort-emails";
+import { accessTimes, entitlementOf, type MembershipTimes } from "./membership";
 import {
   checkoutSignatureValid,
   razorpay,
@@ -55,21 +53,47 @@ const timesCacheKey = (userId: string) => `billing:times:${userId}`;
 
 /** Content the learner's tier doesn't include. The page shows what unlocks it. */
 export const planRequired = (requiredTier: Tier) =>
-  new AppError(
-    ErrorCode.PlanRequired,
-    `This is part of ${requiredTier === "gold" ? "Gold" : "Diamond"}.`,
-    { requiredTier },
-  );
+  new AppError(ErrorCode.PlanRequired, `This is part of ${TIER_NAMES[requiredTier]}.`, {
+    requiredTier,
+  });
 
 // ---- What a learner has
 
+const paidTier = (tier: DbTier): PaidTier | null => (tier === "FREE" ? null : lower(tier));
+
+/** Each learner's paid tiers, from their cohort enrolments and any admin grants. */
 async function loadTimes(
-  userId: string,
+  userIds: string[],
   db: Prisma.TransactionClient = prisma,
-): Promise<MembershipTimes> {
-  const rows = await db.membershipTime.findMany({ where: { userId } });
-  return Object.fromEntries(
-    rows.flatMap((row) => (row.tier === "FREE" ? [] : [[lower(row.tier), row.until]])),
+): Promise<Map<string, MembershipTimes>> {
+  const [plans, grants, enrolments] = await Promise.all([
+    db.plan.findMany({ select: { tier: true, accessDaysAfterEnd: true } }),
+    db.membershipTime.findMany({ where: { userId: { in: userIds } } }),
+    db.cohortApplication.findMany({
+      where: { userId: { in: userIds }, status: "ENROLLED" },
+      select: { userId: true, cohort: { select: { tier: true, endsAt: true } } },
+    }),
+  ]);
+  const daysAfterEnd: Record<PaidTier, number> = { zs: 0, ss: 0 };
+  for (const plan of plans) {
+    const tier = paidTier(plan.tier);
+    if (tier) daysAfterEnd[tier] = plan.accessDaysAfterEnd;
+  }
+  return new Map(
+    userIds.map((userId) => [
+      userId,
+      accessTimes(
+        enrolments.flatMap(({ userId: owner, cohort }) => {
+          const tier = paidTier(cohort.tier);
+          return owner === userId && tier ? [{ tier, endsAt: cohort.endsAt }] : [];
+        }),
+        grants.flatMap((grant) => {
+          const tier = paidTier(grant.tier);
+          return grant.userId === userId && tier ? [{ tier, until: grant.until }] : [];
+        }),
+        daysAfterEnd,
+      ),
+    ]),
   );
 }
 
@@ -77,28 +101,22 @@ async function loadTimes(
 export async function getEntitlement(userId: string): Promise<Entitlement> {
   const raw = await cached(timesCacheKey(userId), TIMES_TTL_SECONDS, async () =>
     Object.fromEntries(
-      Object.entries(await loadTimes(userId)).map(([tier, until]) => [tier, until.toISOString()]),
+      Object.entries((await loadTimes([userId])).get(userId) ?? {}).map(([tier, until]) => [
+        tier,
+        until?.toISOString() ?? null,
+      ]),
     ),
   );
   const times = Object.fromEntries(
-    Object.entries(raw).map(([tier, until]) => [tier, new Date(until)]),
+    Object.entries(raw).map(([tier, until]) => [tier, until === null ? null : new Date(until)]),
   ) as MembershipTimes;
   return entitlementOf(times, new Date());
 }
 
 export async function getEntitlements(userIds: string[]): Promise<Map<string, Entitlement>> {
-  const rows = await prisma.membershipTime.findMany({ where: { userId: { in: userIds } } });
+  const times = await loadTimes(userIds);
   const now = new Date();
-  return new Map(
-    userIds.map((userId) => {
-      const times = Object.fromEntries(
-        rows
-          .filter((row) => row.userId === userId && row.tier !== "FREE")
-          .map((row) => [lower(row.tier), row.until]),
-      ) as MembershipTimes;
-      return [userId, entitlementOf(times, now)];
-    }),
-  );
+  return new Map(userIds.map((id) => [id, entitlementOf(times.get(id) ?? {}, now)]));
 }
 
 /** The runtime profile the learner's tier gives, for the lab. Null = the default limits. */
@@ -111,63 +129,17 @@ export async function tierRuntimeProfileId(userId: string): Promise<string | nul
   return plan?.runtimeProfileId ?? null;
 }
 
-/** Adds (or takes back) a tier's days. Locks the learner's row so purchases can't interleave. */
-async function applyTime(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  tier: PaidTier,
-  days: number,
-) {
-  await tx.$queryRaw`SELECT id FROM "Profile" WHERE id = ${userId}::uuid FOR UPDATE`;
-  const next = addTime(await loadTimes(userId, tx), tier, days, new Date());
-  for (const [paidTier, until] of Object.entries(next)) {
-    const dbTier = upper(paidTier as PaidTier);
-    await tx.membershipTime.upsert({
-      where: { userId_tier: { userId, tier: dbTier } },
-      create: { userId, tier: dbTier, until },
-      update: { until },
-    });
-  }
+/** After anything that changes what these learners hold: enrolments, refunds, dates, grants. */
+export async function dropEntitlements(userIds: string[]) {
+  if (userIds.length === 0) return;
+  await invalidate(...userIds.flatMap((id) => [timesCacheKey(id), runLimitsCacheKey(id)]));
 }
-
-const dropEntitlement = (userId: string) =>
-  invalidate(timesCacheKey(userId), runLimitsCacheKey(userId));
 
 // ---- Plans
 
-const passInclude = { prices: true } satisfies Prisma.PassInclude;
-
-function toPassView(pass: Prisma.PassGetPayload<{ include: typeof passInclude }>): PassView {
-  return {
-    id: pass.id,
-    label: pass.label,
-    days: pass.days,
-    prices: Object.fromEntries(
-      pass.prices.flatMap((price) =>
-        price.tier === "FREE"
-          ? []
-          : [
-              [
-                lower(price.tier),
-                { pricePaise: price.pricePaise, comparePaise: price.comparePaise },
-              ],
-            ],
-      ),
-    ),
-  };
-}
-
-const passOrder = [
-  { position: "asc" },
-  { days: "asc" },
-] satisfies Prisma.PassOrderByWithRelationInput[];
-
-export function getPricing(): Promise<PricingView> {
+export function getPlans(): Promise<PlanView[]> {
   return cached(PLANS_CACHE_KEY, PLANS_TTL_SECONDS, async () => {
-    const [plans, passes] = await Promise.all([
-      prisma.plan.findMany(),
-      prisma.pass.findMany({ where: { active: true }, include: passInclude, orderBy: passOrder }),
-    ]);
+    const plans = await prisma.plan.findMany();
     const views = await Promise.all(
       plans.map(async (plan): Promise<PlanView> => ({
         tier: lower(plan.tier),
@@ -175,43 +147,62 @@ export function getPricing(): Promise<PricingView> {
         tagline: plan.tagline,
         perks: plan.perks,
         limits: await profileLimits(plan.runtimeProfileId),
+        accessDaysAfterEnd: plan.accessDaysAfterEnd,
       })),
     );
-    return {
-      plans: views.sort((a, b) => tierRank(a.tier) - tierRank(b.tier)),
-      passes: passes.map(toPassView),
-    };
+    return views.sort((a, b) => tierRank(a.tier) - tierRank(b.tier));
   });
 }
 
-// ---- Buying
+// ---- Emails
 
-export async function startCheckout(
+/** Emails the applicant about the move their application just made. */
+export async function notifyApplicant(applicationId: string, kind: ApplicationStatus | "refunded") {
+  const application = await prisma.cohortApplication.findUnique({
+    where: { id: applicationId },
+    include: { cohort: true },
+  });
+  if (!application) return;
+  const { cohort } = application;
+  const plan = await prisma.plan.findUnique({
+    where: { tier: cohort.tier },
+    select: { name: true },
+  });
+  const email = cohortEmail(kind, {
+    to: application.email,
+    dashboardUrl: `${env.SITE_URL}/app/cohorts`,
+    name: application.name,
+    cohort: cohort.title,
+    track: plan?.name ?? cohort.tier,
+    pricePaise: cohort.pricePaise,
+    startsAt: cohort.startsAt,
+    timing: cohort.timing,
+  });
+  if (email) await queueEmail(email);
+}
+
+// ---- Paying for a cohort
+
+/** Opens a Razorpay order for an application's cohort fee. The cohort side checks it may pay. */
+export async function createCohortOrder(
   profile: SessionProfile,
   email: string | null,
-  { passId, tier }: z.output<typeof CreateOrderSchema>,
+  application: { id: string; tier: PaidTier; pricePaise: number; title: string },
 ): Promise<CheckoutOrder> {
-  const price = await prisma.passPrice.findFirst({
-    where: { passId, tier: upper(tier), pass: { active: true } },
-    include: { pass: true, plan: { select: { name: true } } },
-  });
-  if (!price) throw notFound("Pass");
-  const { pass } = price;
   const paymentId = crypto.randomUUID();
   const order = await razorpay.createOrder({
-    amount: price.pricePaise,
+    amount: application.pricePaise,
     receipt: paymentId,
-    notes: { paymentId, userId: profile.id, passId: pass.id, tier },
+    notes: { paymentId, userId: profile.id, applicationId: application.id },
   });
   await prisma.payment.create({
     data: {
       id: paymentId,
       userId: profile.id,
-      passId: pass.id,
-      tier: price.tier,
-      label: pass.label,
-      days: pass.days,
-      amountPaise: price.pricePaise,
+      cohortApplicationId: application.id,
+      tier: upper(application.tier),
+      label: application.title,
+      amountPaise: application.pricePaise,
       razorpayOrderId: order.id,
     },
   });
@@ -219,40 +210,51 @@ export async function startCheckout(
     paymentId,
     orderId: order.id,
     keyId: env.RAZORPAY_KEY_ID ?? "",
-    amountPaise: price.pricePaise,
+    amountPaise: application.pricePaise,
     currency: "INR",
-    description: `${price.plan.name} · ${pass.label}`,
+    description: `Cohort · ${application.title}`,
     prefill: { name: profile.displayName ?? profile.username, email },
   };
 }
 
 /**
- * Gives a paid order's time exactly once, however often it's reported: by Checkout, the webhook
- * and the reconcile job alike. An order that failed once can still be paid on a retry.
+ * Enrols a paid order's learner exactly once, however often it's reported: by Checkout, the
+ * webhook and the reconcile job alike. An order that failed once can still be paid on a retry.
  */
 async function grantPaid(orderId: string, razorpayPaymentId: string) {
-  const userId = await prisma.$transaction(async (tx) => {
+  const paid = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { razorpayOrderId: orderId } });
-    if (!payment?.userId || payment.tier === "FREE") return null;
+    if (!payment?.userId) return null;
     const { count } = await tx.payment.updateMany({
       where: { id: payment.id, status: { in: ["CREATED", "FAILED", "EXPIRED"] } },
       data: { status: "PAID", razorpayPaymentId, paidAt: new Date() },
     });
     if (count === 0) return null;
-    await applyTime(tx, payment.userId, lower(payment.tier), payment.days);
+    if (payment.cohortApplicationId) {
+      await tx.cohortApplication.updateMany({
+        where: { id: payment.cohortApplicationId, status: { not: "ENROLLED" } },
+        data: { status: "ENROLLED", paidAt: new Date() },
+      });
+    }
     await recordAudit(
       {
         actorId: payment.userId,
         action: "billing.payment.paid",
         targetType: "payment",
         targetId: payment.id,
-        metadata: { tier: payment.tier, days: payment.days, amountPaise: payment.amountPaise },
+        metadata: {
+          tier: payment.tier,
+          amountPaise: payment.amountPaise,
+          applicationId: payment.cohortApplicationId,
+        },
       },
       tx,
     );
-    return payment.userId;
+    return payment;
   });
-  if (userId) await dropEntitlement(userId);
+  if (!paid?.userId) return;
+  await dropEntitlements([paid.userId]);
+  if (paid.cohortApplicationId) await notifyApplicant(paid.cohortApplicationId, "enrolled");
 }
 
 /** Captures a payment the account didn't capture on its own, then grants it. True once paid. */
@@ -279,7 +281,7 @@ export async function verifyCheckout(
   if (paid.order_id !== orderId || !(await settle(paid))) {
     throw new AppError(
       ErrorCode.Conflict,
-      "Your payment is still being confirmed. Your plan will update within a few minutes.",
+      "Your payment is still being confirmed. Your enrolment will show within a few minutes.",
     );
   }
   return getEntitlement(userId);
@@ -287,8 +289,23 @@ export async function verifyCheckout(
 
 // ---- Refunds
 
+const withCohort = {
+  application: { select: { cohort: { select: { startsAt: true } } } },
+} satisfies Prisma.PaymentInclude;
+type PaymentWithCohort = Prisma.PaymentGetPayload<{ include: typeof withCohort }>;
+
+const startsAtOf = (payment: PaymentWithCohort) => payment.application?.cohort.startsAt ?? null;
+
+// A refund asked for once and failed goes through support, not the button again.
+const selfRefundable = (payment: PaymentWithCohort) =>
+  payment.status === "PAID" &&
+  payment.paidAt !== null &&
+  payment.razorpayPaymentId !== null &&
+  payment.refundRequestedAt === null &&
+  cohortRefundOpen(startsAtOf(payment), new Date());
+
 export async function requestRefund(userId: string, id: string) {
-  const payment = await prisma.payment.findFirst({ where: { id, userId } });
+  const payment = await prisma.payment.findFirst({ where: { id, userId }, include: withCohort });
   if (!payment) throw notFound("Purchase");
   const { razorpayPaymentId } = payment;
   if (!selfRefundable(payment) || !razorpayPaymentId) {
@@ -324,41 +341,40 @@ export async function requestRefund(userId: string, id: string) {
   if (refund.status === "processed") await completeRefund(razorpayPaymentId, refund.id);
 }
 
-// A refund asked for once and failed goes through support, not the button again.
-const selfRefundable = (payment: Payment) =>
-  payment.status === "PAID" &&
-  payment.paidAt !== null &&
-  payment.razorpayPaymentId !== null &&
-  payment.refundRequestedAt === null &&
-  refundableUntil(payment.paidAt) > new Date();
-
 /**
- * The money is back with the learner: the pass's days come off. Refunds made in the Razorpay
- * dashboard land here too, and count as giving the whole pass back.
+ * The money is back with the learner: their enrolment is cancelled, and with it the tier. Refunds
+ * made in the Razorpay dashboard land here too.
  */
 async function completeRefund(razorpayPaymentId: string, refundId: string) {
-  const userId = await prisma.$transaction(async (tx) => {
+  const refunded = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { razorpayPaymentId } });
-    if (!payment?.userId || payment.tier === "FREE") return null;
+    if (!payment?.userId) return null;
     const { count } = await tx.payment.updateMany({
       where: { id: payment.id, status: { in: ["PAID", "REFUND_PENDING"] } },
       data: { status: "REFUNDED", refundedAt: new Date(), razorpayRefundId: refundId },
     });
     if (count === 0) return null;
-    await applyTime(tx, payment.userId, lower(payment.tier), -payment.days);
+    if (payment.cohortApplicationId) {
+      await tx.cohortApplication.updateMany({
+        where: { id: payment.cohortApplicationId, status: "ENROLLED" },
+        data: { status: "CANCELLED" },
+      });
+    }
     await recordAudit(
       {
         actorId: payment.userId,
         action: "billing.refund.complete",
         targetType: "payment",
         targetId: payment.id,
-        metadata: { refundId, tier: payment.tier, days: payment.days },
+        metadata: { refundId, tier: payment.tier, applicationId: payment.cohortApplicationId },
       },
       tx,
     );
-    return payment.userId;
+    return payment;
   });
-  if (userId) await dropEntitlement(userId);
+  if (!refunded?.userId) return;
+  await dropEntitlements([refunded.userId]);
+  if (refunded.cohortApplicationId) await notifyApplicant(refunded.cohortApplicationId, "refunded");
 }
 
 async function failRefund(razorpayPaymentId: string) {
@@ -462,22 +478,19 @@ export function startBillingJobs() {
 
 // ---- Purchase history
 
-function toPurchase(payment: Payment): Purchase {
+function toPurchase(payment: PaymentWithCohort): Purchase {
   return {
     id: payment.id,
     tier: lower(payment.tier) as PaidTier,
     label: payment.label,
-    days: payment.days,
     amountPaise: payment.amountPaise,
     status: lower(payment.status),
     razorpayPaymentId: payment.razorpayPaymentId,
     createdAt: payment.createdAt.toISOString(),
     paidAt: payment.paidAt?.toISOString() ?? null,
     refundedAt: payment.refundedAt?.toISOString() ?? null,
-    refundableUntil:
-      selfRefundable(payment) && payment.paidAt
-        ? refundableUntil(payment.paidAt).toISOString()
-        : null,
+    refundable: selfRefundable(payment),
+    startsAt: startsAtOf(payment)?.toISOString() ?? null,
     refundFailed: payment.status === "PAID" && payment.refundRequestedAt !== null,
   };
 }
@@ -488,6 +501,7 @@ export async function getBillingOverview(userId: string): Promise<BillingOvervie
     prisma.payment.findMany({
       // Checkouts that were opened and never paid aren't purchases.
       where: { userId, status: { notIn: ["CREATED", "EXPIRED"] } },
+      include: withCohort,
       orderBy: { createdAt: "desc" },
     }),
   ]);
@@ -496,33 +510,18 @@ export async function getBillingOverview(userId: string): Promise<BillingOvervie
 
 // ---- Admin
 
-export async function getAdminPricing(): Promise<AdminPricing> {
-  const [plans, passes, sold] = await Promise.all([
-    prisma.plan.findMany(),
-    prisma.pass.findMany({ include: passInclude, orderBy: passOrder }),
-    prisma.payment.groupBy({
-      by: ["passId"],
-      where: { status: { in: ["PAID", "REFUND_PENDING"] } },
-      _count: true,
-    }),
-  ]);
-  return {
-    plans: plans
-      .map((plan) => ({
-        tier: lower(plan.tier),
-        name: plan.name,
-        tagline: plan.tagline,
-        perks: plan.perks,
-        runtimeProfileId: plan.runtimeProfileId,
-      }))
-      .sort((a, b) => tierRank(a.tier) - tierRank(b.tier)),
-    passes: passes.map((pass) => ({
-      ...toPassView(pass),
-      active: pass.active,
-      position: pass.position,
-      sold: sold.find((row) => row.passId === pass.id)?._count ?? 0,
-    })),
-  };
+export async function getAdminPlans(): Promise<AdminPlan[]> {
+  const plans = await prisma.plan.findMany();
+  return plans
+    .map((plan) => ({
+      tier: lower(plan.tier),
+      name: plan.name,
+      tagline: plan.tagline,
+      perks: plan.perks,
+      runtimeProfileId: plan.runtimeProfileId,
+      accessDaysAfterEnd: plan.accessDaysAfterEnd,
+    }))
+    .sort((a, b) => tierRank(a.tier) - tierRank(b.tier));
 }
 
 export async function updatePlan(
@@ -542,90 +541,16 @@ export async function updatePlan(
       tx,
     );
   });
-  await invalidate(PLANS_CACHE_KEY);
-}
-
-const priceRows = (prices: z.output<typeof PassInputSchema>["prices"]) =>
-  PAID_TIERS.map((tier) => ({ tier: upper(tier), ...prices[tier] }));
-
-export async function createPass(
-  actor: SessionProfile,
-  { prices, ...input }: z.output<typeof PassInputSchema>,
-) {
-  await prisma.$transaction(async (tx) => {
-    const last = await tx.pass.aggregate({ _max: { position: true } });
-    const pass = await tx.pass.create({
-      data: {
-        ...input,
-        position: (last._max.position ?? -1) + 1,
-        prices: { create: priceRows(prices) },
-      },
-    });
-    await recordAudit(
-      {
-        actorId: actor.id,
-        action: "pass.create",
-        targetType: "pass",
-        targetId: pass.id,
-        metadata: { days: input.days, prices },
-      },
-      tx,
-    );
+  // The days after a cohort ends, and the lab limits, change for everyone holding the tier.
+  const holders = await prisma.cohortApplication.findMany({
+    where: { status: "ENROLLED", cohort: { tier: upper(tier) } },
+    select: { userId: true },
+    distinct: ["userId"],
   });
-  await invalidate(PLANS_CACHE_KEY);
-}
-
-export async function updatePass(
-  actor: SessionProfile,
-  id: string,
-  { prices, ...input }: z.output<typeof PassPatchSchema>,
-) {
-  await prisma.$transaction(async (tx) => {
-    const before = await tx.pass.findUnique({ where: { id }, include: passInclude });
-    if (!before) throw notFound("Pass");
-    await tx.pass.update({ where: { id }, data: input });
-    for (const row of prices ? priceRows(prices) : []) {
-      await tx.passPrice.upsert({
-        where: { passId_tier: { passId: id, tier: row.tier } },
-        create: { passId: id, ...row },
-        update: row,
-      });
-    }
-    await recordAudit(
-      {
-        actorId: actor.id,
-        action: "pass.update",
-        targetType: "pass",
-        targetId: id,
-        metadata: {
-          before: {
-            active: before.active,
-            prices: before.prices.map(({ tier, pricePaise }) => ({ tier, pricePaise })),
-          },
-          ...input,
-          ...(prices && { prices }),
-        },
-      },
-      tx,
-    );
-  });
-  await invalidate(PLANS_CACHE_KEY);
-}
-
-export async function reorderPasses(
-  actor: SessionProfile,
-  { passes }: z.output<typeof PassOrderSchema>,
-) {
-  await prisma.$transaction(async (tx) => {
-    for (const [position, id] of passes.entries()) {
-      await tx.pass.updateMany({ where: { id }, data: { position } });
-    }
-    await recordAudit(
-      { actorId: actor.id, action: "pass.reorder", targetType: "pass", metadata: { passes } },
-      tx,
-    );
-  });
-  await invalidate(PLANS_CACHE_KEY);
+  await Promise.all([
+    invalidate(PLANS_CACHE_KEY),
+    dropEntitlements(holders.map((row) => row.userId)),
+  ]);
 }
 
 export async function listPayments({
@@ -644,7 +569,7 @@ export async function listPayments({
         ],
       }),
     },
-    include: { user: { select: { id: true, username: true } } },
+    include: { ...withCohort, user: { select: { id: true, username: true } } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1,
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
@@ -661,27 +586,36 @@ export async function listPayments({
   };
 }
 
-/** Gives a learner days of a tier (a gift, a make-good), or takes them back, without a payment. */
-export async function adjustTime(
+/** Gives a learner a tier until a date without a payment (a gift, a make-good), or takes it back. */
+export async function grantAccess(
   actor: SessionProfile,
   userId: string,
-  { tier, days, reason }: z.output<typeof AdjustTimeSchema>,
+  { tier, until, reason }: z.output<typeof GrantAccessSchema>,
 ): Promise<Entitlement> {
   const exists = await prisma.profile.findUnique({ where: { id: userId }, select: { id: true } });
   if (!exists) throw notFound("User");
+  const dbTier = upper(tier);
   await prisma.$transaction(async (tx) => {
-    await applyTime(tx, userId, tier, days);
+    if (until) {
+      await tx.membershipTime.upsert({
+        where: { userId_tier: { userId, tier: dbTier } },
+        create: { userId, tier: dbTier, until },
+        update: { until },
+      });
+    } else {
+      await tx.membershipTime.deleteMany({ where: { userId, tier: dbTier } });
+    }
     await recordAudit(
       {
         actorId: actor.id,
-        action: days > 0 ? "user.tier.grant" : "user.tier.remove",
+        action: until ? "user.tier.grant" : "user.tier.remove",
         targetType: "user",
         targetId: userId,
-        metadata: { tier, days, reason },
+        metadata: { tier, until, reason },
       },
       tx,
     );
   });
-  await dropEntitlement(userId);
+  await dropEntitlements([userId]);
   return getEntitlement(userId);
 }

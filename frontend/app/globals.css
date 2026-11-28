@@ -34,8 +34,8 @@
   --color-brand-sql: var(--brand-sql);
   --color-brand-html: var(--brand-html);
   --color-brand-react: var(--brand-react);
-  --color-tier-gold: var(--tier-gold);
-  --color-tier-diamond: var(--tier-diamond);
+  --color-tier-zs: var(--tier-zs);
+  --color-tier-ss: var(--tier-ss);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -113,8 +113,8 @@
   --brand-html: oklch(0.625 0.191 35.7);
   --brand-react: oklch(0.555 0.107 228.4);
   /* Plan tiers: chips, badges and the pricing cards. */
-  --tier-gold: oklch(0.62 0.13 75);
-  --tier-diamond: oklch(0.56 0.15 255);
+  --tier-zs: oklch(0.62 0.13 75);
+  --tier-ss: oklch(0.56 0.15 255);
   --border: oklch(0.925 0.005 214.3);
   --input: oklch(0.925 0.005 214.3);
   --ring: oklch(0.723 0.014 214.4);
@@ -168,8 +168,8 @@
   --brand-sql: oklch(0.734 0.113 238);
   --brand-html: oklch(0.677 0.179 36.5);
   --brand-react: oklch(0.767 0.104 214.6);
-  --tier-gold: oklch(0.82 0.13 85);
-  --tier-diamond: oklch(0.76 0.12 245);
+  --tier-zs: oklch(0.82 0.13 85);
+  --tier-ss: oklch(0.76 0.12 245);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.56 0.021 213.5);
@@ -259,6 +259,17 @@
   }
 }
 
+/* Fades a strip out at both ends, for content scrolling in from one side and out the other. */
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+/* A faint dotted grid, the backdrop of landing-page graphics. */
+@utility bg-dots {
+  background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+  background-size: 1.125rem 1.125rem;
+}
+
 /* One step up from Tailwind's defaults (12/14/16px): Hellix reads small at those sizes. */
 @theme {
   --text-xs: 0.8125rem;
@@ -276,6 +287,17 @@
   --animate-float: float 4s ease-in-out infinite;
   --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
   --animate-ping-soft: ping-soft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-spin-slow: spin 8s linear infinite;
+  /* The track holds its items twice; moving by half loops it seamlessly, left to right. */
+  --animate-marquee: marquee 70s linear infinite;
+  /* A 5-line code walkthrough: give line n `animation-delay: n * 2s`. */
+  --animate-line-focus: line-focus 10s ease-in-out infinite;
+  --animate-tag-focus: tag-focus 10s ease-in-out infinite;
+  /* Bars that move from --from to --to height and back, like a sort running. */
+  --animate-sort: sort 6s ease-in-out infinite;
+  /* Two loading bars on one clock: one crawls, one is done at once. */
+  --animate-fill-slow: fill-slow 3.2s ease-in-out infinite;
+  --animate-fill-fast: fill-fast 3.2s ease-out infinite;
 
   /* Moves an element across its container. The parent must be a size container (`@container`). */
   @keyframes travel {
@@ -305,6 +327,67 @@
   @keyframes pulse-soft {
     50% {
       opacity: 0.45;
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes line-focus {
+    0%,
+    16% {
+      background-color: color-mix(in oklab, var(--color-highlight) 14%, transparent);
+    }
+    20%,
+    100% {
+      background-color: transparent;
+    }
+  }
+  @keyframes tag-focus {
+    0%,
+    16% {
+      opacity: 1;
+      transform: none;
+    }
+    20%,
+    100% {
+      opacity: 0.35;
+      transform: translateX(-0.25rem);
+    }
+  }
+  @keyframes sort {
+    0%,
+    15% {
+      height: var(--from);
+    }
+    45%,
+    85% {
+      height: var(--to);
+    }
+    100% {
+      height: var(--from);
+    }
+  }
+  @keyframes fill-slow {
+    0% {
+      transform: scaleX(0);
+    }
+    75%,
+    100% {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes fill-fast {
+    0% {
+      transform: scaleX(0);
+    }
+    6%,
+    100% {
+      transform: scaleX(1);
     }
   }
   @keyframes ping-soft {

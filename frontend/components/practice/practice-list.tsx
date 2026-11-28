@@ -18,7 +18,6 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TierBadge } from "@/components/billing/tier-badge";
-import { PanelTabs } from "@/components/practice/panel-tabs";
 import { DIFFICULTIES, TONE_FILL, TONE_TEXT } from "@/components/practice/verdict";
 import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
@@ -35,18 +34,25 @@ import { apiFetch } from "@/lib/api";
 import { practiceProgressQuery } from "@/lib/practice";
 import { cn } from "@/lib/utils";
 
-type Kind = "puzzle" | "drill";
+export type PracticeKind = "puzzle" | "drill";
 
-const KINDS: Record<Kind, { label: string; noun: string; description: string }> = {
+export const PRACTICE_KINDS: Record<
+  PracticeKind,
+  { label: string; noun: string; href: string; description: string }
+> = {
   puzzle: {
     label: "Puzzles",
     noun: "puzzles",
-    description: "Logic and pattern problems that sharpen how you think in code.",
+    href: "/app/puzzles",
+    description:
+      "Small logic problems, like printing star patterns or working with digits of a number. They help you think a problem through, step by step, before you write the code.",
   },
   drill: {
     label: "Drills",
     noun: "drills",
-    description: "Data structures, algorithms and SQL, one problem at a time.",
+    href: "/app/drills",
+    description:
+      "Coding questions on arrays, strings, sorting, searching and SQL, the kind you'll meet in placement tests and interviews. Solve one, submit it, and it's checked against every test.",
   },
 };
 
@@ -62,8 +68,8 @@ const STATUS_OPTIONS = [
 
 const SEARCH_DELAY_MS = 300;
 
-export function PracticeList() {
-  const [kind, setKind] = useState<Kind>("puzzle");
+export function PracticeList({ kind }: { kind: PracticeKind }) {
+  const { label, noun, description } = PRACTICE_KINDS[kind];
   const [difficulty, setDifficulty] = useState<Difficulty | "all">("all");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
@@ -101,24 +107,9 @@ export function PracticeList() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="space-y-1">
-        <h1 className="font-heading text-3xl font-bold tracking-tight">Practice</h1>
-        <p className="text-muted-foreground">
-          Solve a problem, submit it, and every first solve counts toward your streak.
-        </p>
+        <h1 className="font-heading text-3xl font-bold tracking-tight">{label}</h1>
+        <p className="max-w-3xl text-muted-foreground">{description}</p>
       </header>
-
-      <div className="space-y-2">
-        <PanelTabs
-          value={kind}
-          onChange={setKind}
-          className="border-b"
-          tabs={(Object.keys(KINDS) as Kind[]).map((value) => ({
-            value,
-            label: KINDS[value].label,
-          }))}
-        />
-        <p className="text-sm text-muted-foreground">{KINDS[kind].description}</p>
-      </div>
 
       <ProgressCards
         kind={kind}
@@ -132,7 +123,7 @@ export function PracticeList() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${KINDS[kind].noun} by title or tag`}
+            placeholder={`Search ${noun} by title or tag`}
             className="pl-9"
             aria-label="Search"
           />
@@ -168,14 +159,12 @@ export function PracticeList() {
             </div>
           ))}
         {problems.isError && (
-          <p className="px-4 py-12 text-center text-muted-foreground">
-            Couldn&apos;t load {KINDS[kind].noun}.
-          </p>
+          <p className="px-4 py-12 text-center text-muted-foreground">Couldn&apos;t load {noun}.</p>
         )}
         {problems.isSuccess && rows.length === 0 && (
           <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
             <p className="font-medium">
-              {filtered ? "Nothing matches these filters" : `No ${KINDS[kind].noun} yet`}
+              {filtered ? "Nothing matches these filters" : `No ${noun} yet`}
             </p>
             <p className="text-sm text-muted-foreground">
               {filtered ? "Try a different search or filter." : "New ones are on the way."}
@@ -220,7 +209,7 @@ function ProgressCards({
   selected,
   onSelect,
 }: {
-  kind: Kind;
+  kind: PracticeKind;
   selected: Difficulty | "all";
   onSelect: (difficulty: Difficulty) => void;
 }) {

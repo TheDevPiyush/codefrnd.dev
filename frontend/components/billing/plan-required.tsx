@@ -1,40 +1,39 @@
 "use client";
 
-import type { Tier } from "@codefrnd/shared";
+import type { PaidTier, Tier } from "@codefrnd/shared";
 import { ArrowLeftIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useAuth } from "@/components/auth/auth-provider";
 import { TIER_ICONS, TIER_TEXT } from "@/components/billing/tier-badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { formatPrice, perMonthPaise, pricingQuery, PRICING_HREF, TIER_NAMES } from "@/lib/billing";
+import { cohortsQuery, COHORTS_HREF, formatDate, formatPrice, TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 /** The tier a 402 from the API asks for, or null for any other error. */
-export function requiredTier(error: unknown): Exclude<Tier, "free"> | null {
+export function requiredTier(error: unknown): PaidTier | null {
   if (!(error instanceof ApiError) || error.status !== 402) return null;
   const tier = (error.details as { requiredTier?: Tier } | undefined)?.requiredTier;
-  return tier === "gold" || tier === "diamond" ? tier : null;
+  return tier === "zs" || tier === "ss" ? tier : null;
 }
 
-/** Shown in place of a lesson or problem the learner's plan doesn't include. */
+/** Shown in place of a lesson or problem the learner's tier doesn't include. */
 export function PlanRequired({
   tier,
   what,
   back,
 }: {
-  tier: Exclude<Tier, "free">;
+  tier: PaidTier;
   /** "lesson", "puzzle"… */
   what: string;
   back: { href: string; label: string };
 }) {
-  const pricing = useQuery(pricingQuery);
-  const plan = pricing.data?.plans.find((p) => p.tier === tier);
-  const monthly = (pricing.data?.passes ?? []).flatMap((pass) => {
-    const price = pass.prices[tier];
-    return price ? [perMonthPaise(price.pricePaise, pass.days)] : [];
-  });
-  const cheapest = monthly.length ? Math.min(...monthly) : null;
+  const { user } = useAuth();
+  const cohorts = useQuery(cohortsQuery(user?.id ?? null));
+  const track = cohorts.data?.tracks.find((t) => t.plan.tier === tier);
+  const plan = track?.plan;
+  const cohort = track?.cohort;
   const Icon = TIER_ICONS[tier];
 
   return (
@@ -47,11 +46,13 @@ export function PlanRequired({
       </span>
       <div className="space-y-2">
         <h1 className="font-heading text-2xl font-bold tracking-tight">
-          This {what} is part of {plan?.name ?? TIER_NAMES[tier]}
+          This {what} is part of the {plan?.name ?? TIER_NAMES[tier]} cohort
         </h1>
         <p className="text-muted-foreground">
-          {plan?.tagline ?? "Upgrade your plan to open it."}
-          {cheapest != null && <> From {formatPrice(cheapest)} a month, paid once.</>}
+          {plan?.tagline ?? "Join the cohort to open it."}{" "}
+          {cohort
+            ? `The next batch${cohort.startsAt ? ` starts ${formatDate(cohort.startsAt)}` : " is open"}, for ${formatPrice(cohort.pricePaise)}.`
+            : "A new batch is being planned."}
         </p>
       </div>
       {plan && plan.perks.length > 0 && (
@@ -69,9 +70,9 @@ export function PlanRequired({
           <ArrowLeftIcon />
           {back.label}
         </Button>
-        {/* A full page load: see PRICING_HREF. */}
-        <Button nativeButton={false} render={<a href={PRICING_HREF} />}>
-          See plans
+        {/* A full page load: see COHORTS_HREF. */}
+        <Button nativeButton={false} render={<a href={`${COHORTS_HREF}#${tier}`} />}>
+          See the cohort
         </Button>
       </div>
     </div>

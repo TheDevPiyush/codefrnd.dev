@@ -1,11 +1,7 @@
 import {
-  AdjustTimeSchema,
   AdminPaymentsQuerySchema,
-  CreateOrderSchema,
   ErrorCode,
-  PassInputSchema,
-  PassOrderSchema,
-  PassPatchSchema,
+  GrantAccessSchema,
   TIERS,
   UpdatePlanSchema,
   VerifyPaymentSchema,
@@ -17,17 +13,12 @@ import { logger } from "../../lib/logger";
 import { profileOf, requirePermission, requireProfile } from "../../middleware/auth";
 import { rateLimit } from "../../middleware/rate-limit";
 import {
-  adjustTime,
-  createPass,
-  getAdminPricing,
+  getAdminPlans,
   getBillingOverview,
+  grantAccess,
   handleWebhook,
   listPayments,
-  reorderPasses,
-  getPricing,
   requestRefund,
-  startCheckout,
-  updatePass,
   updatePlan,
   verifyCheckout,
 } from "./billing.service";
@@ -35,24 +26,9 @@ import { webhookSignatureValid } from "./razorpay";
 
 export const billingRouter = Router();
 
-// Public: the pricing page shows it to everyone.
-billingRouter.get("/pricing", async (_req, res) => {
-  res.json(await getPricing());
-});
-
 billingRouter.get("/me", requireProfile, async (req, res) => {
   res.json(await getBillingOverview(profileOf(req).id));
 });
-
-billingRouter.post(
-  "/orders",
-  requireProfile,
-  rateLimit("billing-order", 10, 60),
-  async (req, res) => {
-    const input = CreateOrderSchema.parse(req.body);
-    res.json(await startCheckout(profileOf(req), req.auth?.email ?? null, input));
-  },
-);
 
 billingRouter.post("/verify", requireProfile, async (req, res) => {
   res.json(await verifyCheckout(profileOf(req).id, VerifyPaymentSchema.parse(req.body)));
@@ -88,8 +64,8 @@ billingWebhookRouter.post("/", express.raw({ type: "*/*", limit: "1mb" }), async
 export const billingAdminRouter = Router();
 billingAdminRouter.use(requirePermission("plans:manage"));
 
-billingAdminRouter.get("/pricing", async (_req, res) => {
-  res.json(await getAdminPricing());
+billingAdminRouter.get("/plans", async (_req, res) => {
+  res.json(await getAdminPlans());
 });
 
 billingAdminRouter.put("/plans/:tier", async (req, res) => {
@@ -98,27 +74,11 @@ billingAdminRouter.put("/plans/:tier", async (req, res) => {
   res.status(204).end();
 });
 
-billingAdminRouter.post("/passes", async (req, res) => {
-  await createPass(profileOf(req), PassInputSchema.parse(req.body));
-  res.status(201).end();
-});
-
-billingAdminRouter.put("/passes/order", async (req, res) => {
-  await reorderPasses(profileOf(req), PassOrderSchema.parse(req.body));
-  res.status(204).end();
-});
-
-billingAdminRouter.patch("/passes/:id", async (req, res) => {
-  const id = z.string().min(1).max(64).parse(req.params.id);
-  await updatePass(profileOf(req), id, PassPatchSchema.parse(req.body));
-  res.status(204).end();
-});
-
 billingAdminRouter.get("/payments", async (req, res) => {
   res.json(await listPayments(AdminPaymentsQuerySchema.parse(req.query)));
 });
 
-billingAdminRouter.post("/users/:id/time", async (req, res) => {
+billingAdminRouter.post("/users/:id/access", async (req, res) => {
   const userId = z.uuid().parse(req.params.id);
-  res.json(await adjustTime(profileOf(req), userId, AdjustTimeSchema.parse(req.body)));
+  res.json(await grantAccess(profileOf(req), userId, GrantAccessSchema.parse(req.body)));
 });

@@ -35,7 +35,8 @@
   its canonical URL + Open Graph/Twitter tags, and new public pages get added to `app/sitemap.ts`.
   One `<h1>` per page. Structured data goes through `<JsonLd>` (`lib/seo/json-ld.tsx`).
 - **App data:** inside `/app`, server data goes through TanStack Query (`QueryProvider` in the app
-  shell) on top of `apiFetch`. Gate admin UI with `<RequirePermission>` / `can(role, …)`; the API
+  shell) on top of `apiFetch`. Gate admin UI with `<RequirePermission>` (anyone without access is
+  sent to `/app`, so admin pages never announce themselves) / `can(role, …)`; the API
   enforces the same permissions.
 - **IDE:** `components/ide/` (Monaco editor and xterm terminal themed from our tokens via
   `lib/theme-color.ts`, file tree). Runs go through `useLabRun()` → `startRun()`
@@ -53,11 +54,15 @@
   imported packages come from jsDelivr via `@typescript/ata`, and our completion provider asks the
   TS worker (extended with `customWorkerPath`) for auto-imports. Python completions, hovers and
   signatures come from Jedi in Pyodide (`lib/editor/python.ts`).
-- **Plans:** tier chips (`TierBadge`), the 402 paywall (`PlanRequired`/`requiredTier`), `/pricing`
-  (checkout) and `/app/purchases` (history, self-serve refunds) live in `components/billing/`,
-  helpers in `lib/billing.ts`. `/pricing` is served without COOP/COEP (Razorpay breaks under
-  them), so every link to it is a plain `<a href={PRICING_HREF}>` and leaving it after a purchase
-  is a full page load.
+- **Plans and cohorts:** tier chips (`TierBadge`, ZS / SS), the 402 paywall
+  (`PlanRequired`/`requiredTier`, pointing at the track's cohort), `/pricing` (Free / ZS / SS cards
+  with each track's next batch) and `/app/purchases` (access, cohort fees, self-serve refunds)
+  live in `components/billing/`, helpers in `lib/billing.ts`. Cohorts: the public `/cohorts` page,
+  the learner's `/app/cohorts` (apply, status, Join class) and the payment page
+  `/cohorts/pay/<application>` live in `components/cohorts/`; admin in
+  `components/admin/cohorts/`. `/pricing` and `/cohorts` are served without COOP/COEP (Razorpay
+  breaks under them), so every link to them, and back into `/app` from them, is a plain `<a>` (a
+  full page load).
 - **Course import:** `/app/admin/courses/import` (`components/admin/courses/course-import.tsx`)
   reads a CSV in the browser, shows the course, a lessons table and each lesson for review, lets
   staff pick exercises per lesson, and saves nothing until "Import course". The courses list has

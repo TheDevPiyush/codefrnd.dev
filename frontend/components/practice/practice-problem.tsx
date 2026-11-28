@@ -4,6 +4,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PlanRequired, requiredTier } from "@/components/billing/plan-required";
+import { PRACTICE_KINDS } from "@/components/practice/practice-list";
 import { ProblemWorkspace } from "@/components/practice/problem-workspace";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,7 +15,8 @@ export function PracticeProblem({ slug }: { slug: string }) {
   const problem = useQuery(problemQuery(slug));
 
   if (problem.data) {
-    return <ProblemWorkspace key={slug} problem={problem.data} backHref="/app/practice" />;
+    const backHref = PRACTICE_KINDS[problem.data.kind === "drill" ? "drill" : "puzzle"].href;
+    return <ProblemWorkspace key={slug} problem={problem.data} backHref={backHref} />;
   }
 
   const tier = requiredTier(problem.error);

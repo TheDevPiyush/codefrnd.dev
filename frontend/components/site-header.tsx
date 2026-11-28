@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { AuthButton } from "@/components/auth/auth-button";
 import { Logo } from "@/components/logo";
-import { PRICING_HREF } from "@/lib/billing";
+import { COHORTS_HREF, PRICING_HREF } from "@/lib/billing";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const NAV = [
-  { href: "/#features", label: "Features" },
-  { href: "/#languages", label: "Languages" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#learn", label: "What you'll learn" },
+  { href: "/#mentor", label: "Your mentor" },
+
   { href: "/#faq", label: "FAQ" },
 ];
 
@@ -28,7 +28,13 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          {/* A full page load: see PRICING_HREF. */}
+          {/* Full page loads: see PRICING_HREF. */}
+          <a
+            href={COHORTS_HREF}
+            className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Cohorts
+          </a>
           <a
             href={PRICING_HREF}
             className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"

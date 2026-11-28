@@ -14,6 +14,7 @@ import {
   billingRouter,
   billingWebhookRouter,
 } from "./modules/billing/billing.routes";
+import { cohortsAdminRouter, cohortsRouter } from "./modules/billing/cohorts.routes";
 import { contentRouter } from "./modules/content/content.routes";
 import { formsAdminRouter, formsRouter } from "./modules/forms/forms.routes";
 import { healthRouter } from "./modules/health/health.routes";
@@ -56,9 +57,11 @@ export function createApp() {
   api.use("/content", contentRouter);
   api.use("/billing", billingRouter);
   api.use("/forms", formsRouter);
+  api.use("/cohorts", cohortsRouter);
   api.use("/admin/integrations", integrationsRouter);
   api.use("/admin/billing", billingAdminRouter);
   api.use("/admin/forms", formsAdminRouter);
+  api.use("/admin/cohorts", cohortsAdminRouter);
   api.use("/admin", adminRouter);
   app.use("/api", api);
 

@@ -1,32 +1,20 @@
 "use client";
 
 import {
+  APPLICATION_STATUS_LABELS,
   canAccess,
-  tierRank,
-  type PaidTier,
-  type PassView,
   type PlanView,
   type RunLimits,
   type Tier,
+  type TrackView,
 } from "@codefrnd/shared";
-import { CheckIcon, SparkleIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, CheckIcon, ClockIcon, SparkleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { toast } from "sonner";
 import { useAuth } from "@/components/auth/auth-provider";
 import { TIER_ICONS, TIER_TEXT } from "@/components/billing/tier-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { ApiError } from "@/lib/api";
-import {
-  buyPass,
-  formatDate,
-  formatPrice,
-  perMonthPaise,
-  pricingQuery,
-  TIER_NAMES,
-} from "@/lib/billing";
+import { cohortsQuery, COHORTS_HREF, formatDateTime, formatPrice, TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 const LIMIT_ROWS: { label: string; help: string; value: (limits: RunLimits) => string }[] = [
@@ -65,37 +53,23 @@ const LIMIT_ROWS: { label: string; help: string; value: (limits: RunLimits) => s
   },
 ];
 
-// Free stays plain; the paid tiers wear their colour.
+// Free stays plain; the tracks wear their colour.
 const CARD_STYLE: Record<Tier, string> = {
   free: "",
-  gold: "border-tier-gold/50 bg-linear-to-b from-tier-gold/12 via-card to-card shadow-xl shadow-tier-gold/15",
-  diamond:
-    "border-tier-diamond/50 bg-linear-to-b from-tier-diamond/10 via-card to-card shadow-xl shadow-tier-diamond/15",
+  zs: "border-tier-zs/50 bg-linear-to-b from-tier-zs/12 via-card to-card shadow-xl shadow-tier-zs/15",
+  ss: "border-tier-ss/50 bg-linear-to-b from-tier-ss/10 via-card to-card shadow-xl shadow-tier-ss/15",
 };
 
-const BUY_STYLE: Record<PaidTier, string> = {
-  gold: "bg-tier-gold text-background hover:bg-tier-gold/90",
-  diamond: "bg-tier-diamond text-background hover:bg-tier-diamond/90",
-};
-
-/** How much less a month this pass costs on `tier` than the shortest pass. */
-function saving(passes: PassView[], pass: PassView, tier: PaidTier) {
-  const shortest = passes.find((p) => p.prices[tier]);
-  const price = pass.prices[tier];
-  const base = shortest?.prices[tier];
-  if (!shortest || !price || !base || shortest === pass) return 0;
-  const percent =
-    1 - perMonthPaise(price.pricePaise, pass.days) / perMonthPaise(base.pricePaise, shortest.days);
-  return Math.round(percent * 100);
-}
+const APPLY_STYLE = {
+  zs: "bg-tier-zs text-background hover:bg-tier-zs/90",
+  ss: "bg-tier-ss text-background hover:bg-tier-ss/90",
+} as const;
 
 export function Pricing() {
-  const pricing = useQuery(pricingQuery);
-  const { status, plan: current, openSignIn } = useAuth();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [buying, setBuying] = useState<PaidTier | null>(null);
+  const { status, user, plan: current, openSignIn } = useAuth();
+  const cohorts = useQuery(cohortsQuery(user?.id ?? null));
 
-  if (pricing.isPending) {
+  if (cohorts.isPending) {
     return (
       <div className="grid gap-4 md:grid-cols-3">
         {[0, 1, 2].map((i) => (
@@ -104,7 +78,7 @@ export function Pricing() {
       </div>
     );
   }
-  if (pricing.isError) {
+  if (cohorts.isError) {
     return (
       <p className="py-12 text-center text-muted-foreground">
         Couldn&apos;t load the plans. Check your connection and refresh.
@@ -112,82 +86,29 @@ export function Pricing() {
     );
   }
 
-  const { plans, passes } = pricing.data;
-  const pass = passes.find((p) => p.id === chosen) ?? passes[0] ?? null;
-
-  async function buy(tier: PaidTier) {
-    if (!pass) return;
-    if (status !== "authenticated") {
-      openSignIn({ returnTo: "/pricing" });
-      return;
-    }
-    setBuying(tier);
-    try {
-      const paid = await buyPass(pass.id, tier, (message) => {
-        toast.error("The payment didn't go through", { description: message });
-      });
-      if (paid) {
-        toast.success(`${TIER_NAMES[paid.tier]} is on. Enjoy!`);
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full page load gives the app its cross-origin isolation back (see PRICING_HREF)
-        window.location.assign("/app/purchases?upgraded=1");
-        return;
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : "Something went wrong. Please try again.",
-      );
-    }
-    setBuying(null);
-  }
+  const { free, tracks } = cohorts.data;
+  const plans = [free, ...tracks.map((track) => track.plan)];
+  const signedIn = status === "authenticated";
 
   return (
     <div className="space-y-16">
-      <div className="space-y-8">
-        {passes.length > 1 && (
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            <p className="text-sm font-medium">How long do you want it for?</p>
-            <div
-              role="radiogroup"
-              aria-label="Pass length"
-              className="flex flex-wrap justify-center gap-1 rounded-full border bg-card p-1 shadow-sm"
-            >
-              {passes.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={option === pass}
-                  onClick={() => setChosen(option.id)}
-                  className={cn(
-                    "rounded-full px-5 py-2 text-sm font-semibold transition-colors",
-                    option === pass
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="grid items-stretch gap-5 md:grid-cols-3">
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.tier}
-              plan={plan}
-              pass={pass}
-              saving={plan.tier !== "free" && pass ? saving(passes, pass, plan.tier) : 0}
-              current={current}
-              signedIn={status === "authenticated"}
-              authLoading={status === "loading"}
-              buying={buying}
-              onBuy={(tier) => void buy(tier)}
-              onStartFree={() => openSignIn({ returnTo: "/app" })}
-            />
-          ))}
-        </div>
+      <div className="grid items-stretch gap-5 md:grid-cols-3">
+        <FreeCard
+          plan={free}
+          current={current.tier}
+          signedIn={signedIn}
+          authLoading={status === "loading"}
+          onStart={() => openSignIn({ returnTo: "/app" })}
+        />
+        {tracks.map((track) => (
+          <TrackCard
+            key={track.plan.tier}
+            track={track}
+            current={current.tier}
+            signedIn={signedIn}
+            onApply={() => openSignIn({ returnTo: "/app/cohorts" })}
+          />
+        ))}
       </div>
 
       <section aria-labelledby="lab-limits" className="space-y-6">
@@ -245,162 +166,177 @@ export function Pricing() {
   );
 }
 
-function PlanCard({
+function Perks({ plan, iconClass }: { plan: PlanView; iconClass: string }) {
+  return (
+    <ul className="space-y-2.5 border-t pt-5 text-sm">
+      {plan.perks.map((perk) => (
+        <li key={perk} className="flex gap-2.5">
+          <CheckIcon weight="bold" className={cn("mt-0.5 size-4 shrink-0", iconClass)} />
+          {perk}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FreeCard({
   plan,
-  pass,
-  saving,
   current,
   signedIn,
   authLoading,
-  buying,
-  onBuy,
-  onStartFree,
+  onStart,
 }: {
   plan: PlanView;
-  pass: PassView | null;
-  saving: number;
-  current: { tier: Tier; until: string | null };
+  current: Tier;
   signedIn: boolean;
   authLoading: boolean;
-  buying: PaidTier | null;
-  onBuy: (tier: PaidTier) => void;
-  onStartFree: () => void;
+  onStart: () => void;
 }) {
-  const paid = plan.tier === "free" ? null : plan.tier;
-  const price = paid && pass ? pass.prices[paid] : undefined;
-  const isCurrent = signedIn && current.tier === plan.tier;
-  const included = signedIn && !isCurrent && canAccess(current.tier, plan.tier);
-  const Icon = paid ? TIER_ICONS[paid] : SparkleIcon;
-  const iconClass = paid ? TIER_TEXT[paid] : "text-muted-foreground";
-
-  let action;
-  if (!paid) {
-    action = (
+  const isCurrent = signedIn && current === "free";
+  return (
+    <article className="relative flex flex-col gap-6 rounded-3xl border bg-card p-6">
+      <div className="space-y-3">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-10 place-items-center rounded-xl bg-muted">
+            <SparkleIcon weight="fill" className="size-5 text-muted-foreground" />
+          </span>
+          <h3 className="font-heading text-xl font-bold">{plan.name}</h3>
+        </div>
+        <p className="min-h-11 text-sm text-pretty text-muted-foreground">{plan.tagline}</p>
+      </div>
+      <div className="min-h-24 space-y-1">
+        <p className="font-heading text-4xl font-bold tracking-tight">₹0</p>
+        <p className="text-sm text-muted-foreground">Free for as long as you like</p>
+      </div>
       <Button
         variant="outline"
         className="w-full"
         disabled={signedIn || authLoading}
-        onClick={onStartFree}
+        onClick={onStart}
       >
         {isCurrent && <CheckIcon weight="bold" />}
         {isCurrent
-          ? "Your plan"
+          ? "You're on Free"
           : signedIn
-            ? `Included in ${TIER_NAMES[current.tier]}`
+            ? `Included in ${TIER_NAMES[current]}`
             : "Start for free"}
       </Button>
-    );
-  } else if (!price || !pass) {
-    action = (
-      <Button variant="outline" className="w-full" disabled>
-        {pass ? `Not offered for ${pass.label}` : "Coming soon"}
-      </Button>
-    );
-  } else if (included) {
-    action = (
-      <Button variant="outline" className="w-full" disabled>
-        Included in {TIER_NAMES[current.tier]}
-      </Button>
-    );
-  } else {
-    action = (
-      <Button
-        className={cn("w-full", BUY_STYLE[paid])}
-        disabled={authLoading || buying !== null}
-        onClick={() => onBuy(paid)}
-      >
-        {buying === paid && <Spinner />}
-        {isCurrent
-          ? `Add ${pass.label}`
-          : tierRank(current.tier) > 0 && signedIn
-            ? `Upgrade to ${plan.name}`
-            : `Get ${plan.name}`}
-      </Button>
-    );
-  }
+      <Perks plan={plan} iconClass="text-muted-foreground" />
+    </article>
+  );
+}
+
+function TrackCard({
+  track,
+  current,
+  signedIn,
+  onApply,
+}: {
+  track: TrackView;
+  current: Tier;
+  signedIn: boolean;
+  onApply: () => void;
+}) {
+  const { plan, cohort, application } = track;
+  const tier = plan.tier === "free" ? "zs" : plan.tier;
+  const Icon = TIER_ICONS[tier];
+  const holds = signedIn && canAccess(current, tier);
+
+  // /app is cross-origin isolated and this page isn't, so going there is a full page load.
+  const action = !cohort ? (
+    <Button variant="outline" className="w-full" disabled>
+      Dates coming soon
+    </Button>
+  ) : !signedIn ? (
+    <Button className={cn("w-full", APPLY_STYLE[tier])} onClick={onApply}>
+      Apply for this cohort
+    </Button>
+  ) : (
+    <Button
+      className={cn("w-full", !application && APPLY_STYLE[tier])}
+      variant={application ? "outline" : "default"}
+      nativeButton={false}
+      render={<a href="/app/cohorts" />}
+    >
+      {application
+        ? `${APPLICATION_STATUS_LABELS[application.status]} · see status`
+        : "Apply for this cohort"}
+    </Button>
+  );
 
   return (
     <article
+      id={tier}
       className={cn(
         "relative flex flex-col gap-6 rounded-3xl border bg-card p-6",
-        CARD_STYLE[plan.tier],
+        CARD_STYLE[tier],
       )}
     >
-      {paid && (isCurrent || paid === "diamond") && (
+      {(holds || tier === "ss") && (
         <span
           className={cn(
             "absolute -top-3 left-6 rounded-full px-3 py-0.5 text-xs font-semibold text-background",
-            paid === "gold" ? "bg-tier-gold" : "bg-tier-diamond",
+            tier === "zs" ? "bg-tier-zs" : "bg-tier-ss",
           )}
         >
-          {isCurrent ? "Your plan" : "Everything unlocked"}
+          {holds ? (current === tier ? "Your cohort" : "Included") : "Real-world projects"}
         </span>
       )}
 
       <div className="space-y-3">
         <div className="flex items-center gap-2.5">
-          <span
-            className={cn(
-              "grid size-10 place-items-center rounded-xl",
-              paid ? "bg-background/80 shadow-xs" : "bg-muted",
-            )}
-          >
-            <Icon weight="fill" className={cn("size-5", iconClass)} />
+          <span className="grid size-10 place-items-center rounded-xl bg-background/80 shadow-xs">
+            <Icon weight="fill" className={cn("size-5", TIER_TEXT[tier])} />
           </span>
           <h3 className="font-heading text-xl font-bold">{plan.name}</h3>
         </div>
         <p className="min-h-11 text-sm text-pretty text-muted-foreground">{plan.tagline}</p>
       </div>
 
-      <div className="min-h-20 space-y-1">
-        {!paid ? (
+      <div className="min-h-24 space-y-2">
+        {cohort ? (
           <>
-            <p className="font-heading text-4xl font-bold tracking-tight">₹0</p>
-            <p className="text-sm text-muted-foreground">Free for as long as you like</p>
-          </>
-        ) : price && pass ? (
-          <>
-            <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <p className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-heading text-4xl font-bold tracking-tight">
-                {formatPrice(perMonthPaise(price.pricePaise, pass.days))}
+                {formatPrice(cohort.pricePaise)}
               </span>
-              <span className="text-muted-foreground">/ month</span>
-              {saving >= 5 && (
-                <span className="self-center rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
-                  Save {saving}%
-                </span>
+              {cohort.comparePaise && (
+                <s className="text-muted-foreground">{formatPrice(cohort.comparePaise)}</s>
               )}
             </p>
-            <p className="text-sm text-muted-foreground">
-              {price.comparePaise && <s className="mr-1.5">{formatPrice(price.comparePaise)}</s>}
-              <span className="font-medium text-foreground">
-                {formatPrice(price.pricePaise)}
-              </span>{" "}
-              once for {pass.label}
+            <p className="text-sm text-muted-foreground">Paid once for the whole cohort</p>
+            <p className="flex items-center gap-1.5 text-sm">
+              <CalendarBlankIcon className={cn("size-4 shrink-0", TIER_TEXT[tier])} />
+              {cohort.startsAt
+                ? `Starts ${formatDateTime(cohort.startsAt)}`
+                : "Start date coming soon"}
             </p>
+            {cohort.timing && (
+              <p className="flex items-center gap-1.5 text-sm">
+                <ClockIcon className={cn("size-4 shrink-0", TIER_TEXT[tier])} />
+                {cohort.timing}
+              </p>
+            )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {pass ? `${plan.name} isn't sold for ${pass.label}.` : `${plan.name} opens soon.`}
+          <p className="rounded-2xl bg-background/60 p-3 text-sm text-pretty text-muted-foreground">
+            A new cohort is being planned. Dates will be announced soon.
           </p>
         )}
       </div>
 
-      {action}
-      {isCurrent && current.until && (
-        <p className="-mt-3 text-center text-xs text-muted-foreground">
-          Active until {formatDate(current.until)}. More time starts when this ends.
-        </p>
-      )}
+      <div className="space-y-2">
+        {action}
+        {/* A full page load: see COHORTS_HREF. */}
+        <a
+          href={`${COHORTS_HREF}#${tier}`}
+          className="block text-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          What you&apos;ll learn
+        </a>
+      </div>
 
-      <ul className="space-y-2.5 border-t pt-5 text-sm">
-        {plan.perks.map((perk) => (
-          <li key={perk} className="flex gap-2.5">
-            <CheckIcon weight="bold" className={cn("mt-0.5 size-4 shrink-0", iconClass)} />
-            {perk}
-          </li>
-        ))}
-      </ul>
+      <Perks plan={plan} iconClass={TIER_TEXT[tier]} />
     </article>
   );
 }

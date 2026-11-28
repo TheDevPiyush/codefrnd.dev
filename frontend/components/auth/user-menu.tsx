@@ -85,7 +85,7 @@ export function UserMenu({ placement = "header" }: { placement?: "header" | "sid
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/app/purchases" />}>
           <ReceiptIcon />
-          Plan &amp; purchases
+          Access &amp; purchases
           <TierBadge tier={plan.tier} showFree className="ml-auto" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />

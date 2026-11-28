@@ -20,7 +20,7 @@ import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
-import { PRICING_HREF, TIER_NAMES } from "@/lib/billing";
+import { COHORTS_HREF, TIER_NAMES } from "@/lib/billing";
 import { courseQuery, lessonHref } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 
@@ -121,10 +121,14 @@ function OutlineBody({ course }: { course: Outline }) {
           {next ? (
             <div className="space-y-2">
               {nextLocked && course.access !== "free" ? (
-                // A full page load: see PRICING_HREF.
-                <Button className="w-full" nativeButton={false} render={<a href={PRICING_HREF} />}>
+                // A full page load: see COHORTS_HREF.
+                <Button
+                  className="w-full"
+                  nativeButton={false}
+                  render={<a href={`${COHORTS_HREF}#${course.access}`} />}
+                >
                   <LockSimpleIcon weight="fill" />
-                  Unlock with {TIER_NAMES[course.access]}
+                  Unlock with the {TIER_NAMES[course.access]} cohort
                 </Button>
               ) : (
                 <Button

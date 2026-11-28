@@ -14,9 +14,10 @@ const nextConfig: NextConfig = {
       // Cross-origin isolation, so browser runs can block on a SharedArrayBuffer for live input.
       // Site-wide, because client-side navigation keeps the first page's isolation. Safari ignores
       // `credentialless` and stays un-isolated; its interactive runs go to the server.
-      // Except /pricing: Razorpay Checkout's iframe and payment windows break under isolation, so
-      // links there are full page loads (lib/billing.ts).
-      source: "/((?!pricing(?:/|$)).*)",
+      // Except /pricing and /cohorts (a cohort is paid for on /cohorts/pay): Razorpay Checkout's
+      // iframe and payment windows break under isolation, so links there are full page loads
+      // (lib/billing.ts).
+      source: "/((?!(?:pricing|cohorts)(?:/|$)).*)",
       headers: [
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
