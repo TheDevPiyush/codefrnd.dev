@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/privacy-policy",
 });
 
-const UPDATED = "November 21, 2026";
+const UPDATED = "November 28, 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -60,6 +60,11 @@ export default function PrivacyPolicyPage() {
         <li>
           <strong>Local storage</strong> remembers preferences such as light or dark theme on your
           device.
+        </li>
+        <li>
+          <strong>Page analytics:</strong> we count which pages are visited, along with the
+          referring site, country and device type, using Vercel Web Analytics. It sets no cookies
+          and doesn&apos;t identify you or follow you across sites.
         </li>
       </ul>
 
