@@ -77,7 +77,8 @@ function ExerciseLesson({
       <PanelTabs
         value={tab}
         onChange={setTab}
-        className="shrink-0 border-b px-5"
+        className="h-10 shrink-0 border-b px-3"
+        size="sm"
         tabs={[
           { value: "lesson", label: "Lesson" },
           { value: "exercise", label: "Exercise" },

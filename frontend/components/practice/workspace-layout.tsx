@@ -39,7 +39,9 @@ export function WorkspaceLayout({
           <PanelTabs
             value={pane}
             onChange={onPaneChange}
-            className="shrink-0 justify-around border-b px-3"
+            className="shrink-0 border-b px-3 py-1"
+            size="sm"
+            fill
             tabs={[
               { value: "side", label: sideLabel },
               { value: "code", label: "Code" },

@@ -1,21 +1,23 @@
 "use client";
 
 import type { Tier } from "@codefrnd/shared";
-import { CrownSimpleIcon, DiamondIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { CodeIcon, LockSimpleIcon, RocketLaunchIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
-export const TIER_ICONS = { gold: CrownSimpleIcon, diamond: DiamondIcon } as const;
+export const TIER_ICONS = { zs: CodeIcon, ss: RocketLaunchIcon } as const;
 
-export const TIER_TEXT = { gold: "text-tier-gold", diamond: "text-tier-diamond" } as const;
+export const TIER_TEXT = { zs: "text-tier-zs", ss: "text-tier-ss" } as const;
+
+export const TIER_SOFT = { zs: "bg-tier-zs/12", ss: "bg-tier-ss/12" } as const;
 
 const TIER_CHIP = {
-  gold: "bg-tier-gold/12 text-tier-gold",
-  diamond: "bg-tier-diamond/12 text-tier-diamond",
+  zs: "bg-tier-zs/12 text-tier-zs",
+  ss: "bg-tier-ss/12 text-tier-ss",
 } as const;
 
-/** Marks paid content (or a learner's plan). Free shows nothing unless `showFree`. */
+/** Marks a cohort track's content (or a learner's tier). Free shows nothing unless `showFree`. */
 export function TierBadge({
   tier,
   locked = false,
@@ -23,7 +25,7 @@ export function TierBadge({
   className,
 }: {
   tier: Tier;
-  /** The learner's plan doesn't include it. */
+  /** The learner's tier doesn't include it. */
   locked?: boolean;
   showFree?: boolean;
   className?: string;

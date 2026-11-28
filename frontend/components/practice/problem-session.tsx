@@ -284,6 +284,7 @@ export function ProblemOutput({
     <PanelTabs
       value={outputTab}
       onChange={session.setOutputTab}
+      size="sm"
       tabs={[
         { value: "tests", label: "Tests" },
         { value: "terminal", label: "Terminal" },

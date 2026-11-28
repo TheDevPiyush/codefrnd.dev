@@ -1,4 +1,5 @@
 export * from "./activity";
+export * from "./cohorts";
 export * from "./course-csv";
 export * from "./lab";
 export * from "./learn";

@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import { Purchases } from "@/components/billing/purchases";
 
-export const metadata: Metadata = { title: "Plan & purchases" };
+export const metadata: Metadata = { title: "Access & purchases" };
 
-export default async function PurchasesPage({ searchParams }: PageProps<"/app/purchases">) {
-  const { upgraded } = await searchParams;
+export default function PurchasesPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight">Plan &amp; purchases</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight">Access &amp; purchases</h1>
         <p className="text-muted-foreground">
-          Your plan, every pass you&apos;ve bought, and refunds.
+          What you have access to, the cohort fees you&apos;ve paid, and refunds.
         </p>
       </div>
-      <Purchases upgraded={upgraded === "1"} />
+      <Purchases />
     </div>
   );
 }

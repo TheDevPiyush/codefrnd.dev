@@ -1,7 +1,8 @@
 "use client";
 
 import { can, type Permission } from "@codefrnd/shared";
-import { useCallback, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SignInButton } from "@/components/auth/sign-in-button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,16 +56,12 @@ export function RequirePermission({
   permission: Permission;
   children: ReactNode;
 }) {
-  const { role } = useAuth();
-  if (can(role, permission)) return children;
-  return (
-    <Card className="mx-auto max-w-md">
-      <CardHeader>
-        <CardTitle>No access</CardTitle>
-        <CardDescription>
-          Your account doesn&apos;t have permission to view this page.
-        </CardDescription>
-      </CardHeader>
-    </Card>
-  );
+  const { status, role } = useAuth();
+  const router = useRouter();
+  const allowed = status === "authenticated" && can(role, permission);
+  // Nothing says the page exists: anyone without access just lands on the app's home.
+  useEffect(() => {
+    if (status !== "loading" && !allowed) router.replace("/app");
+  }, [status, allowed, router]);
+  return allowed ? children : null;
 }

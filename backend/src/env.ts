@@ -35,6 +35,11 @@ const EnvSchema = z.object({
   RAZORPAY_KEY_ID: optional,
   RAZORPAY_KEY_SECRET: optional,
   RAZORPAY_WEBHOOK_SECRET: optional,
+  // Optional: without it, emails are logged and skipped.
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: optional.transform((value) => value ?? "CodeFrnd <hello@codefrnd.dev>"),
+  /** Where links in emails point. */
+  SITE_URL: optional.pipe(z.url().default("https://codefrnd.dev")),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

@@ -93,7 +93,7 @@ export const ProblemInputSchema = z.object({
     .enum(TIERS)
     .optional()
     .describe(
-      "Who can open it: free, gold or diamond (each includes the ones before). Puzzles and drills only; an exercise follows its lesson. Leave out to keep the current one (free when new).",
+      "Who can open it: free, zs (Zero to Syntax) or ss (Syntax to Server), each including the ones before. Puzzles and drills only; an exercise follows its lesson. Leave out to keep the current one (free when new).",
     ),
   tags: z.array(z.string().trim().min(1).max(32)).max(10).optional(),
   hints: z
@@ -179,7 +179,7 @@ export const CourseInputSchema = z.object({
     .enum(TIERS)
     .optional()
     .describe(
-      "Who can open its lessons: free, gold or diamond (each includes the ones before). Leave out to keep the current one (free when new).",
+      "Who can open its lessons: free, zs (Zero to Syntax) or ss (Syntax to Server), each including the ones before. Leave out to keep the current one (free when new).",
     ),
   freeLessons: z
     .number()

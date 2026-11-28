@@ -1,43 +1,50 @@
 import { PAID_TIERS, tierRank, type Entitlement, type PaidTier } from "@codefrnd/shared";
 
-/** When each paid tier a learner holds runs out. A tier missing has never been bought. */
-export type MembershipTimes = Partial<Record<PaidTier, Date>>;
+/** When each paid tier a learner holds runs out. Null: open-ended. A missing tier isn't held. */
+export type MembershipTimes = Partial<Record<PaidTier, Date | null>>;
+
+/** A cohort the learner paid for. Null `endsAt`: it has no end date yet. */
+export interface Enrolment {
+  tier: PaidTier;
+  endsAt: Date | null;
+}
+
+/** A tier an admin gave until a date. */
+export interface Grant {
+  tier: PaidTier;
+  until: Date;
+}
 
 const DAY_MS = 86_400_000;
 
+const later = (a: Date | null | undefined, b: Date | null) =>
+  a === null || b === null ? null : a === undefined || b > a ? b : a;
+
 /**
- * Adds `days` of `tier`. It starts once the learner's time on this and every higher tier has run
- * out, and pushes their time on lower tiers back by as long, so that time waits instead of being
- * spent underneath. Negative `days` undoes a purchase the same way (a refund, an admin removal).
+ * Each tier lasts until the latest of its cohorts' end plus `daysAfterEnd`, and its grants. Worked
+ * out on every read, so moving a cohort's end date or the days after it changes access at once.
  */
-export function addTime(
-  times: MembershipTimes,
-  tier: PaidTier,
-  days: number,
-  now: Date,
+export function accessTimes(
+  enrolments: Enrolment[],
+  grants: Grant[],
+  daysAfterEnd: Record<PaidTier, number>,
 ): MembershipTimes {
-  const shift = days * DAY_MS;
-  const result: MembershipTimes = { ...times };
-  if (days > 0) {
-    const ends = PAID_TIERS.filter((t) => tierRank(t) >= tierRank(tier)).map(
-      (t) => times[t]?.getTime() ?? 0,
-    );
-    result[tier] = new Date(Math.max(now.getTime(), ...ends) + shift);
-  } else if (times[tier]) {
-    result[tier] = new Date(times[tier].getTime() + shift);
+  const times: MembershipTimes = {};
+  for (const { tier, endsAt } of enrolments) {
+    const until = endsAt && new Date(endsAt.getTime() + daysAfterEnd[tier] * DAY_MS);
+    times[tier] = later(times[tier], until);
   }
-  for (const lower of PAID_TIERS.filter((t) => tierRank(t) < tierRank(tier))) {
-    const until = times[lower];
-    if (until && until > now) result[lower] = new Date(until.getTime() + shift);
-  }
-  return result;
+  for (const { tier, until } of grants) times[tier] = later(times[tier], until);
+  return times;
 }
 
 export function entitlementOf(times: MembershipTimes, now: Date): Entitlement {
   const running = PAID_TIERS.flatMap((tier) => {
     const until = times[tier];
-    return until && until > now ? [{ tier, until: until.toISOString() }] : [];
-  }).reverse();
+    return until === null || (until && until > now)
+      ? [{ tier, until: until?.toISOString() ?? null }]
+      : [];
+  }).sort((a, b) => tierRank(b.tier) - tierRank(a.tier));
   const current = running[0];
   return current
     ? { tier: current.tier, until: current.until, times: running }

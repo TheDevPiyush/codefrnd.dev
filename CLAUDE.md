@@ -38,17 +38,24 @@ courses and exercises: `docs/content-guide.md`.
   same writes). Lessons are reordered
   all at once (`PUT /content/courses/:id/lessons/order`), one revision per lesson that moved.
   `bun run seed:content <admin>` (backend) adds sample problems and a course.
-- Plans (`modules/billing`, rules in `shared/src/plans.ts`): tiers are a ladder, FREE < GOLD <
-  DIAMOND; everyone is on FREE unless they hold paid time. Courses, puzzles and drills carry
-  `access` (a course also `freeLessons`, its open preview; an exercise follows its lesson), checked
-  by learn and practice through `getEntitlement` (402 `PLAN_REQUIRED`). Each tier's `Plan` row
-  (admin-edited) sets its perks and lab `RuntimeProfile`; an admin override on the profile wins.
-  Paid time is bought as prepaid `Pass`es (a length, priced per paid tier) through Razorpay (no
-  auto-renew): a higher tier pauses
-  a lower one (`membership.ts`, unit tested). A payment is granted exactly once, whichever
-  reports it first: Checkout's `/billing/verify`, the webhook (raw body, mounted before the JSON
-  parser) or the reconcile job (BullMQ, every 10 min). Learners refund a pass themselves within
-  48 hours (Razorpay Refunds API); the time comes off when `refund.processed` arrives.
+- Plans and cohorts (`modules/billing`, rules in `shared/src/plans.ts` and `shared/src/cohorts.ts`):
+  tiers are a ladder, FREE < ZS (Zero to Syntax) < SS (Syntax to Server); the paid tiers are the
+  two live cohort tracks. Courses, puzzles and drills carry `access` (a course also `freeLessons`,
+  its open preview; an exercise follows its lesson), checked by learn and practice through
+  `getEntitlement` (402 `PLAN_REQUIRED`). Each tier's `Plan` row (admin-edited) sets its perks, lab
+  `RuntimeProfile` and `accessDaysAfterEnd`; an admin override on the profile wins. The only paid
+  thing is a cohort (one ACTIVE per track, a partial unique index): learners apply, staff review
+  (`canMoveTo`), the learner pays the cohort's fee through Razorpay, and the application becomes
+  ENROLLED. Access is worked out on every read, never stored as dates: a tier lasts until its
+  enrolled cohorts' `endsAt + accessDaysAfterEnd` (open-ended without an end date) or an admin
+  grant (`MembershipTime`), whichever is later (`membership.ts`, unit tested); the cached result is
+  dropped when any of those change. Cohorts live inside billing because enrolment and payment are
+  one transaction. A payment is granted exactly once, whichever reports it first: Checkout's
+  `/billing/verify`, the webhook (raw body, mounted before the JSON parser) or the reconcile job
+  (BullMQ, every 10 min). Learners refund themselves until the cohort starts; the enrolment is
+  cancelled when `refund.processed` arrives. Status emails go through a BullMQ `email` queue to
+  Resend (`lib/email.ts`, templates in `cohort-emails.ts`); without `RESEND_API_KEY` they're
+  logged and skipped.
 - Forms (`modules/forms`, schemas in `shared/src/forms.ts`): admins build forms (questions as JSON
   on `Form.fields`) and share `/forms/<slug>`; anyone can answer, signed in or not (rate limited, a
   honeypot field drops bots). One `answersSchema(fields)` checks answers in the browser and the API.

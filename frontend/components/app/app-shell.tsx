@@ -2,29 +2,35 @@
 
 import { can, type Permission } from "@codefrnd/shared";
 import {
+  BarbellIcon,
   BookOpenTextIcon,
   CaretLineLeftIcon,
   CaretLineRightIcon,
+  CaretUpDownIcon,
   ChalkboardTeacherIcon,
   ClipboardTextIcon,
   ClockCounterClockwiseIcon,
   CreditCardIcon,
-  DiamondIcon,
   FolderSimpleIcon,
   GaugeIcon,
   HouseIcon,
   KeyIcon,
   ListChecksIcon,
   PuzzlePieceIcon,
+  ShieldStarIcon,
   SidebarSimpleIcon,
   TrophyIcon,
   UsersIcon,
   type Icon,
+  RocketLaunchIcon,
+  VideoCameraIcon,
+  ListIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   createContext,
+  Fragment,
   useCallback,
   useContext,
   useEffect,
@@ -35,10 +41,22 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserMenu } from "@/components/auth/user-menu";
 import { TIER_ICONS, TIER_TEXT } from "@/components/billing/tier-badge";
+import { PaymentReminder } from "@/components/cohorts/payment-reminder";
 import { Logo } from "@/components/logo";
+import { MobileDock } from "@/components/mobile-dock";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { QueryProvider } from "@/components/query-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -58,7 +76,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { daysLeft, formatDate, PRICING_HREF, TIER_NAMES } from "@/lib/billing";
+import { COHORTS_HREF, daysLeft, formatDate, TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -68,57 +86,93 @@ interface NavItem {
   permission?: Permission;
 }
 
-const MAIN_NAV: NavItem[] = [
-  { href: "/app", label: "Home", icon: HouseIcon },
-  { href: "/app/courses", label: "Courses", icon: BookOpenTextIcon },
-  { href: "/app/practice", label: "Practice", icon: PuzzlePieceIcon },
-  { href: "/app/projects", label: "Projects", icon: FolderSimpleIcon },
-  { href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon },
+const MAIN_NAV: { label?: string; items: NavItem[] }[] = [
+  { items: [{ href: "/app", label: "Home", icon: HouseIcon }] },
+  {
+    label: "Learn",
+    items: [
+      { href: "/app/courses", label: "Courses", icon: BookOpenTextIcon },
+      { href: "/app/cohorts", label: "Live cohorts", icon: VideoCameraIcon },
+    ],
+  },
+  {
+    label: "Practice",
+    items: [
+      { href: "/app/puzzles", label: "Puzzles", icon: PuzzlePieceIcon },
+      { href: "/app/drills", label: "Drills", icon: BarbellIcon },
+    ],
+  },
+  { label: "Build", items: [{ href: "/app/projects", label: "Projects", icon: FolderSimpleIcon }] },
+  {
+    label: "Community",
+    items: [{ href: "/app/leaderboard", label: "Leaderboard", icon: TrophyIcon }],
+  },
 ];
 
-const ADMIN_NAV: NavItem[] = [
+const ADMIN_NAV: { label: string; items: NavItem[] }[] = [
   {
-    href: "/app/admin/problems",
-    label: "Problems",
-    icon: ListChecksIcon,
-    permission: "content:read",
+    label: "Content",
+    items: [
+      {
+        href: "/app/admin/problems",
+        label: "Problems",
+        icon: ListChecksIcon,
+        permission: "content:read",
+      },
+      {
+        href: "/app/admin/courses",
+        label: "Courses",
+        icon: ChalkboardTeacherIcon,
+        permission: "content:read",
+      },
+    ],
   },
   {
-    href: "/app/admin/courses",
-    label: "Courses",
-    icon: ChalkboardTeacherIcon,
-    permission: "content:read",
-  },
-  { href: "/app/admin/users", label: "Users", icon: UsersIcon, permission: "users:read" },
-  {
-    href: "/app/admin/audit-log",
-    label: "Audit log",
-    icon: ClockCounterClockwiseIcon,
-    permission: "auditLog:read",
-  },
-  {
-    href: "/app/admin/plans",
-    label: "Plans & payments",
-    icon: CreditCardIcon,
-    permission: "plans:manage",
-  },
-  {
-    href: "/app/admin/forms",
-    label: "Forms",
-    icon: ClipboardTextIcon,
-    permission: "forms:manage",
-  },
-  {
-    href: "/app/admin/runtime-profiles",
-    label: "Runtime profiles",
-    icon: GaugeIcon,
-    permission: "lab:manageLimits",
+    label: "Learners & sales",
+    items: [
+      { href: "/app/admin/users", label: "Users", icon: UsersIcon, permission: "users:read" },
+      {
+        href: "/app/admin/cohorts",
+        label: "Cohorts",
+        icon: VideoCameraIcon,
+        permission: "cohorts:manage",
+      },
+      {
+        href: "/app/admin/plans",
+        label: "Plans & payments",
+        icon: CreditCardIcon,
+        permission: "plans:manage",
+      },
+      {
+        href: "/app/admin/forms",
+        label: "Forms",
+        icon: ClipboardTextIcon,
+        permission: "forms:manage",
+      },
+    ],
   },
   {
-    href: "/app/admin/integrations",
-    label: "API keys",
-    icon: KeyIcon,
-    permission: "integrations:manage",
+    label: "System",
+    items: [
+      {
+        href: "/app/admin/runtime-profiles",
+        label: "Runtime profiles",
+        icon: GaugeIcon,
+        permission: "lab:manageLimits",
+      },
+      {
+        href: "/app/admin/integrations",
+        label: "API keys",
+        icon: KeyIcon,
+        permission: "integrations:manage",
+      },
+      {
+        href: "/app/admin/audit-log",
+        label: "Audit log",
+        icon: ClockCounterClockwiseIcon,
+        permission: "auditLog:read",
+      },
+    ],
   },
 ];
 
@@ -165,8 +219,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const { status, role, plan } = useAuth();
+  const isMobile = useIsMobile();
+  // Coding sessions need the whole phone screen, so they go without the dock.
+  const inSession = SESSION_PATH.test(pathname);
   const endingIn = plan.until ? daysLeft(plan.until) : null;
-  const adminNav = ADMIN_NAV.filter((item) => !item.permission || can(role, item.permission));
+  // Only the links this role may open, and only the groups left with any.
+  const adminNav = can(role, "admin:access")
+    ? ADMIN_NAV.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !item.permission || can(role, item.permission)),
+      })).filter((group) => group.items.length > 0)
+    : [];
+  const showUpgrade = status === "authenticated" && plan.tier === "free";
   const isActive = (href: string) =>
     href === "/app" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -195,39 +259,81 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Sidebar collapsible="icon">
           <SidebarHeader className="flex-row items-center gap-2">
-            <Link href="/app" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
+            <Link href="/" className="min-w-0 flex-1 px-1 group-data-[collapsible=icon]:hidden">
               <Logo />
             </Link>
             <SidebarToggle />
           </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1.5">{renderNav(MAIN_NAV)}</SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-            {can(role, "admin:access") && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+          <SidebarContent className="gap-0">
+            {MAIN_NAV.map((group) => (
+              <SidebarGroup key={group.label ?? "main"} className="py-0.5">
+                {group.label && (
+                  <SidebarGroupLabel className="h-7 group-data-[collapsible=icon]:-mt-7">
+                    {group.label}
+                  </SidebarGroupLabel>
+                )}
                 <SidebarGroupContent>
-                  <SidebarMenu className="gap-1.5">{renderNav(adminNav)}</SidebarMenu>
+                  <SidebarMenu className="gap-1">{renderNav(group.items)}</SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
-            )}
-            {status === "authenticated" && plan.tier === "free" && (
+            ))}
+            {(showUpgrade || adminNav.length > 0) && (
               <SidebarGroup className="mt-auto">
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    {/* A full page load: see PRICING_HREF. */}
-                    <SidebarMenuButton
-                      tooltip="Upgrade"
-                      render={<a href={PRICING_HREF} />}
-                      className="h-10 gap-3 bg-tier-diamond/10 text-[0.9375rem] font-medium text-tier-diamond group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! hover:bg-tier-diamond/15 hover:text-tier-diamond [&_svg]:size-5"
-                    >
-                      <DiamondIcon weight="fill" />
-                      <span>Upgrade</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                <SidebarMenu className="gap-1.5">
+                  {showUpgrade && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        tooltip="Join a cohort"
+                        render={<Link href="/app/cohorts" />}
+                        className="h-10 gap-3 bg-tier-ss/10 text-[0.9375rem] font-medium text-tier-ss group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! hover:bg-tier-ss/15 hover:text-tier-ss [&_svg]:size-5"
+                      >
+                        <RocketLaunchIcon weight="fill" />
+                        <span>Join a cohort</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
+                  {adminNav.length > 0 && (
+                    <SidebarMenuItem>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <SidebarMenuButton
+                              isActive={pathname.startsWith("/app/admin")}
+                              className="h-10 gap-3 text-[0.9375rem] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-2.5! [&_svg]:size-5 data-active:[&_svg]:text-sidebar-primary"
+                            />
+                          }
+                        >
+                          <ShieldStarIcon />
+                          <span>Admin</span>
+                          <CaretUpDownIcon className="ml-auto text-muted-foreground" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          side={isMobile ? "top" : "right"}
+                          align={isMobile ? "start" : "end"}
+                          className="w-56 max-w-[calc(100vw-2rem)]"
+                        >
+                          {adminNav.map((group, i) => (
+                            <Fragment key={group.label}>
+                              {i > 0 && <DropdownMenuSeparator />}
+                              <DropdownMenuGroup>
+                                <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
+                                {group.items.map(({ href, label, icon: NavIcon }) => (
+                                  <DropdownMenuItem
+                                    key={href}
+                                    render={<Link href={href} />}
+                                    className={cn(isActive(href) && "bg-accent")}
+                                  >
+                                    <NavIcon />
+                                    {label}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuGroup>
+                            </Fragment>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </SidebarMenuItem>
+                  )}
                 </SidebarMenu>
               </SidebarGroup>
             )}
@@ -243,7 +349,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </SidebarMenuItem>
             </SidebarMenu>
-            <ThemeToggle side="right" className="size-10 shrink-0 [&_svg]:size-5" />
+            <ThemeToggle
+              side={isMobile ? "bottom" : "right"}
+              className="size-10 shrink-0 [&_svg]:size-5"
+            />
           </SidebarFooter>
           <SidebarRail />
         </Sidebar>
@@ -252,11 +361,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* On phones the sidebar is a drawer, so something outside it has to open it. */}
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-md md:hidden">
             <SidebarTrigger className="-ml-1" />
-            <Link href="/app">
+            <Link href="/">
               <Logo />
             </Link>
           </header>
-          <div className="flex-1 p-4 sm:p-6">
+          <div className={cn("flex-1 p-4 sm:p-6", !inSession && "pb-dock md:pb-6")}>
             <CollapseForSession value={collapseForSession}>
               {plan.tier !== "free" &&
                 plan.until &&
@@ -266,11 +375,51 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <PlanEnding tier={plan.tier} until={plan.until} days={endingIn} />
                 )}
               {status === "authenticated" ? children : <PageSkeleton />}
+              {status === "authenticated" && <PaymentReminder />}
             </CollapseForSession>
           </div>
+          {!inSession && <AppDock isActive={isActive} />}
         </SidebarInset>
       </SidebarProvider>
     </QueryProvider>
+  );
+}
+
+/** On phones: the main places one tap away, and Menu opens the full sidebar for the rest. */
+function AppDock({ isActive }: { isActive: (href: string) => boolean }) {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <MobileDock
+      label="App"
+      items={[
+        { label: "Home", icon: HouseIcon, href: "/app", active: isActive("/app") },
+        {
+          label: "Courses",
+          icon: BookOpenTextIcon,
+          href: "/app/courses",
+          active: isActive("/app/courses"),
+        },
+        {
+          label: "Puzzles",
+          icon: PuzzlePieceIcon,
+          href: "/app/puzzles",
+          active: isActive("/app/puzzles"),
+        },
+        {
+          label: "Drills",
+          icon: BarbellIcon,
+          href: "/app/drills",
+          active: isActive("/app/drills"),
+        },
+        {
+          label: "Cohorts",
+          icon: VideoCameraIcon,
+          href: "/app/cohorts",
+          active: isActive("/app/cohorts"),
+        },
+        { label: "Menu", icon: ListIcon, onClick: () => setOpenMobile(true) },
+      ]}
+    />
   );
 }
 
@@ -335,12 +484,12 @@ function PlanEnding({
     <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm">
       <Icon weight="fill" className={cn("size-5 shrink-0", TIER_TEXT[tier])} />
       <p className="min-w-0 flex-1">
-        Your {TIER_NAMES[tier]} plan ends {days <= 1 ? "tomorrow" : `in ${days} days`} (
+        Your {TIER_NAMES[tier]} access ends {days <= 1 ? "tomorrow" : `in ${days} days`} (
         {formatDate(until)}). Your progress stays either way.
       </p>
-      {/* A full page load: see PRICING_HREF. */}
-      <Button variant="outline" size="sm" nativeButton={false} render={<a href={PRICING_HREF} />}>
-        Add time
+      {/* A full page load: see COHORTS_HREF. */}
+      <Button variant="outline" size="sm" nativeButton={false} render={<a href={COHORTS_HREF} />}>
+        See the next cohort
       </Button>
     </div>
   );

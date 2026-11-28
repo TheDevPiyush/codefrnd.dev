@@ -6,23 +6,23 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Terms of service",
-  description: `The terms for using ${site.name}: your account, your code, paid passes and fair use of the code runner.`,
+  description: `The terms for using ${site.name}: your account, your code, paid cohorts and fair use of the code runner.`,
   path: "/terms",
 });
 
-const UPDATED = "November 26, 2026";
+const UPDATED = "November 29, 2026";
 
 export default function TermsPage() {
   return (
     <ProsePage
       title="Terms of service"
       updated={UPDATED}
-      intro={`These terms cover your use of ${site.name}. By creating an account or buying a pass, you agree to them.`}
+      intro={`These terms cover your use of ${site.name}. By creating an account or joining a cohort, you agree to them.`}
     >
       <h2 id="account">Your account</h2>
       <ul>
         <li>Keep your sign-in secure. You&apos;re responsible for what happens on your account.</li>
-        <li>One person per account. Don&apos;t share an account or a paid plan with others.</li>
+        <li>One person per account. Don&apos;t share an account or a cohort seat with others.</li>
         <li>
           You can delete your account at any time; see{" "}
           <Link href="/account-support">account support</Link>.
@@ -37,20 +37,22 @@ export default function TermsPage() {
 
       <h2 id="fair-use">Fair use of the code runner</h2>
       <p>
-        Code you run on our servers is limited by your plan&apos;s lab limits. Don&apos;t use{" "}
+        Code you run on our servers is limited by your access&apos;s lab limits. Don&apos;t use{" "}
         {site.name} to mine cryptocurrency, attack other systems, send spam, get around limits or
         anything unlawful. We may stop runs or suspend accounts that do.
       </p>
 
-      <h2 id="paid-plans">Paid plans</h2>
+      <h2 id="cohorts">Paid cohorts</h2>
       <ul>
         <li>
-          Gold and Diamond are passes paid once in Indian rupees for a set number of days. They
-          never renew on their own.
+          Zero to Syntax and Syntax to Server are live cohorts. You apply, and once your application
+          is reviewed you pay the cohort&apos;s fee once, in Indian rupees. It never renews.
         </li>
         <li>
-          What each plan includes is shown on the <a href="/pricing">pricing page</a>. We may add,
-          change or retire courses and problems over time.
+          A cohort&apos;s fee gives you its live classes and its track&apos;s premium content until
+          the cohort ends and for a set number of days after, as shown on the{" "}
+          <a href="/cohorts">cohorts page</a>. Class dates can move; we&apos;ll tell you by email if
+          they do. We may add, change or retire courses and problems over time.
         </li>
         <li>
           Refunds follow our <Link href="/refund-policy">refund and cancellation policy</Link>.

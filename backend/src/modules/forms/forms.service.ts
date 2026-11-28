@@ -20,6 +20,7 @@ import { recordAudit } from "../../lib/audit";
 import { cached, invalidate } from "../../lib/cache";
 import { lower, upper } from "../../lib/enum-case";
 import { AppError, notFound } from "../../lib/errors";
+import { toSafeCsv } from "../../lib/csv";
 import { prisma } from "../../lib/prisma";
 import type { SessionProfile } from "../me/me.service";
 
@@ -256,12 +257,6 @@ export async function deleteSubmission(formId: string, id: string) {
   if (count === 0) throw notFound("Submission");
 }
 
-/** Spreadsheet apps run a cell that starts with = + - @ as a formula, so those get a leading quote. */
-const csvCell = (value: string) => {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-};
-
 /** One column per question; questions since deleted keep a column for the answers they got. */
 export async function exportSubmissionsCsv(formId: string) {
   const form = await prisma.form.findUnique({ where: { id: formId } });
@@ -295,6 +290,6 @@ export async function exportSubmissionsCsv(formId: string) {
   }
   return {
     filename: `${form.slug}-responses.csv`,
-    csv: lines.map((line) => line.map(csvCell).join(",")).join("\r\n") + "\r\n",
+    csv: toSafeCsv(lines),
   };
 }

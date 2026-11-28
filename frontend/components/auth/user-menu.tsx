@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserAvatar } from "@/components/auth/user-avatar";
 import { TierBadge } from "@/components/billing/tier-badge";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,6 +30,7 @@ import { SidebarMenuButton } from "@/components/ui/sidebar";
  */
 export function UserMenu({ placement = "header" }: { placement?: "header" | "sidebar" }) {
   const { profile, user, plan, signOut } = useAuth();
+  const isMobile = useIsMobile();
   if (!profile) return null;
 
   const name = profile.displayName ?? profile.username;
@@ -61,7 +63,12 @@ export function UserMenu({ placement = "header" }: { placement?: "header" | "sid
           <UserAvatar profile={profile} />
         </DropdownMenuTrigger>
       )}
-      <DropdownMenuContent side={inSidebar ? "right" : "bottom"} align="end" className="w-60">
+      {/* In the phone's sidebar drawer there's no room to the right, so it opens upward. */}
+      <DropdownMenuContent
+        side={inSidebar && !isMobile ? "right" : inSidebar ? "top" : "bottom"}
+        align="end"
+        className="w-60 max-w-[calc(100vw-2rem)]"
+      >
         <DropdownMenuGroup>
           {/* The sidebar trigger already shows the name. */}
           <DropdownMenuLabel className="flex flex-col gap-0.5">
@@ -85,7 +92,7 @@ export function UserMenu({ placement = "header" }: { placement?: "header" | "sid
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/app/purchases" />}>
           <ReceiptIcon />
-          Plan &amp; purchases
+          Access &amp; purchases
           <TierBadge tier={plan.tier} showFree className="ml-auto" />
         </DropdownMenuItem>
         <DropdownMenuSeparator />
