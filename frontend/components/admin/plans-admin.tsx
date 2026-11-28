@@ -183,7 +183,7 @@ function PlanEditor({ plan }: { plan: AdminPlan }) {
             onChange={(e) => set({ perks: e.target.value })}
           />
           <FieldDescription>
-            One per line, shown as a checklist on the pricing and cohort pages.
+            One per line, shown as a checklist on the cohort pages.
           </FieldDescription>
         </Field>
         {dirty && (

@@ -9,15 +9,17 @@ const nextConfig: NextConfig = {
   // `next dev` refuses its scripts to any hostname but localhost, so a page opened through a
   // tunnel never hydrates. List tunnel hostnames in DEV_ORIGINS, e.g. "*.example.dev".
   allowedDevOrigins: process.env.DEV_ORIGINS?.split(",").map((origin) => origin.trim()),
+  // Pricing lived here before cohorts became the only paid thing.
+  redirects: async () => [{ source: "/pricing", destination: "/cohorts", permanent: true }],
   headers: async () => [
     {
       // Cross-origin isolation, so browser runs can block on a SharedArrayBuffer for live input.
       // Site-wide, because client-side navigation keeps the first page's isolation. Safari ignores
       // `credentialless` and stays un-isolated; its interactive runs go to the server.
-      // Except /pricing and /cohorts (a cohort is paid for on /cohorts/pay): Razorpay Checkout's
-      // iframe and payment windows break under isolation, so links there are full page loads
+      // Except /cohorts (a cohort is paid for on /cohorts/pay): Razorpay Checkout's iframe and
+      // payment windows break under isolation, so links there are full page loads
       // (lib/billing.ts).
-      source: "/((?!(?:pricing|cohorts)(?:/|$)).*)",
+      source: "/((?!cohorts(?:/|$)).*)",
       headers: [
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },

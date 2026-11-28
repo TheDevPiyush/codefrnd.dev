@@ -178,7 +178,10 @@ function CohortEditor({ cohort }: { cohort: AdminCohort }) {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <Section title="The cohort" description="What learners see on the cohort and pricing pages.">
+      <Section
+        title="The cohort"
+        description="What learners see on the cohort pages and their dashboard."
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="c-title">Title</FieldLabel>

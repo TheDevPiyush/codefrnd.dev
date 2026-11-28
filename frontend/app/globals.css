@@ -112,7 +112,7 @@
   --brand-sql: oklch(0.582 0.147 246.5);
   --brand-html: oklch(0.625 0.191 35.7);
   --brand-react: oklch(0.555 0.107 228.4);
-  /* Plan tiers: chips, badges and the pricing cards. */
+  /* Cohort tracks: chips, badges and cards. */
   --tier-zs: oklch(0.62 0.13 75);
   --tier-ss: oklch(0.56 0.15 255);
   --border: oklch(0.925 0.005 214.3);
@@ -262,6 +262,17 @@
 /* Fades a strip out at both ends, for content scrolling in from one side and out the other. */
 @utility fade-x {
   mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+/* The mobile bottom dock (components/mobile-dock.tsx): its height, and room for it below content. */
+@utility above-dock {
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+@utility pb-dock {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+@utility h-dock {
+  height: calc(4rem + env(safe-area-inset-bottom));
 }
 
 /* A faint dotted grid, the backdrop of landing-page graphics. */

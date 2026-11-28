@@ -41,7 +41,7 @@ export const PAYMENT_STATUSES = [
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** A tier as the pricing and cohort pages show it, with the lab limits it gives. */
+/** A tier as the cohort pages show it, with the lab limits it gives. */
 export interface PlanView {
   tier: Tier;
   name: string;

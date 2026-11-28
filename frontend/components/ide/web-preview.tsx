@@ -134,6 +134,7 @@ export function WebPreview({
         <PanelTabs
           value={tab}
           onChange={setTab}
+          size="sm"
           tabs={[
             { value: "preview", label: "Preview" },
             {

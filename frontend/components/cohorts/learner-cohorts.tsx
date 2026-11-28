@@ -3,12 +3,14 @@
 import {
   APPLICATION_STATUS_LABELS,
   ApplySchema,
+  type PaidTier,
   type PublicCohort,
   type TrackView,
 } from "@codefrnd/shared";
 import {
   ArrowSquareOutIcon,
   CalendarBlankIcon,
+  HammerIcon,
   CheckCircleIcon,
   ClockIcon,
   HourglassMediumIcon,
@@ -21,6 +23,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth/auth-provider";
 import { TIER_ICONS, TIER_SOFT, TIER_TEXT } from "@/components/billing/tier-badge";
 import { Markdown } from "@/components/markdown";
+import { PanelTabs } from "@/components/practice/panel-tabs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +46,7 @@ import { cn } from "@/lib/utils";
 export function LearnerCohorts({ enrolled }: { enrolled: boolean }) {
   const { user } = useAuth();
   const cohorts = useQuery(cohortsQuery(user?.id ?? null));
+  const [chosen, setChosen] = useState<PaidTier | null>(null);
 
   useEffect(() => {
     if (enrolled) toast.success("You're enrolled! See you in class.");
@@ -49,9 +54,12 @@ export function LearnerCohorts({ enrolled }: { enrolled: boolean }) {
 
   if (cohorts.isPending) {
     return (
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Skeleton className="h-96 rounded-3xl" />
-        <Skeleton className="h-96 rounded-3xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-80" />
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <Skeleton className="h-96 rounded-3xl" />
+          <Skeleton className="h-80 rounded-3xl" />
+        </div>
       </div>
     );
   }
@@ -62,36 +70,72 @@ export function LearnerCohorts({ enrolled }: { enrolled: boolean }) {
       </p>
     );
   }
+
+  const { tracks } = cohorts.data;
+  // Open on the track the learner is already part of, if any.
+  const tier = chosen ?? tracks.find((t) => t.application)?.plan.tier ?? "zs";
+  const track = tracks.find((t) => t.plan.tier === tier) ?? tracks[0];
+
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
-      {cohorts.data.tracks.map((track) => (
-        <TrackPanel key={track.plan.tier} track={track} />
-      ))}
+    <div className="space-y-6">
+      <PanelTabs
+        value={tier === "free" ? "zs" : tier}
+        onChange={setChosen}
+        className="border-b"
+        tabs={tracks.map(({ plan, application }) => ({
+          value: plan.tier === "free" ? "zs" : plan.tier,
+          label: (
+            <>
+              {plan.name}
+              {application && (
+                <Badge variant="secondary" className="font-normal">
+                  {APPLICATION_STATUS_LABELS[application.status]}
+                </Badge>
+              )}
+            </>
+          ),
+        }))}
+      />
+      {track && <TrackPanel key={track.plan.tier} track={track} />}
     </div>
   );
 }
 
 function Schedule({ cohort, tierText }: { cohort: PublicCohort; tierText: string }) {
   return (
-    <dl className="grid gap-2 text-sm sm:grid-cols-2">
-      <div className="flex items-center gap-2">
-        <CalendarBlankIcon className={cn("size-4 shrink-0", tierText)} />
+    <dl className="space-y-2.5 text-sm">
+      <div className="flex items-start gap-2.5">
+        <CalendarBlankIcon className={cn("mt-0.5 size-4 shrink-0", tierText)} />
         <dt className="sr-only">Starts</dt>
         <dd>
           {cohort.startsAt ? `Starts ${formatDateTime(cohort.startsAt)}` : "Start date coming soon"}
         </dd>
       </div>
       {cohort.timing && (
-        <div className="flex items-center gap-2">
-          <ClockIcon className={cn("size-4 shrink-0", tierText)} />
+        <div className="flex items-start gap-2.5">
+          <ClockIcon className={cn("mt-0.5 size-4 shrink-0", tierText)} />
           <dt className="sr-only">Classes</dt>
           <dd>{cohort.timing}</dd>
+        </div>
+      )}
+      {cohort.project && (
+        <div className="flex items-start gap-2.5">
+          <HammerIcon className={cn("mt-0.5 size-4 shrink-0", tierText)} />
+          <dt className="sr-only">Project</dt>
+          <dd>
+            <span className="font-medium">This batch builds: </span>
+            {cohort.project}
+          </dd>
         </div>
       )}
     </dl>
   );
 }
 
+/**
+ * One track: the cohort's story on the left, reading like a page, and what to do next on the
+ * right, kept in view while the description scrolls past.
+ */
 function TrackPanel({ track }: { track: TrackView }) {
   const { plan, cohort, application, classLink } = track;
   const tier = plan.tier === "free" ? "zs" : plan.tier;
@@ -99,30 +143,65 @@ function TrackPanel({ track }: { track: TrackView }) {
   const [applying, setApplying] = useState(false);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-3xl border bg-card">
-      {cohort?.imageUrl ? (
-        // A pasted link from admin, any host: next/image would need each host allow-listed.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={cohort.imageUrl} alt="" className="aspect-[2/1] w-full object-cover" />
-      ) : (
-        <div className={cn("flex aspect-[3/1] items-center justify-center", TIER_SOFT[tier])}>
-          <Icon
-            weight="fill"
-            className={cn("size-14 motion-safe:animate-float", TIER_TEXT[tier])}
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <article className="min-w-0 space-y-6 motion-safe:animate-in motion-safe:fade-in">
+        {cohort?.imageUrl ? (
+          // A pasted link from admin, any host: next/image would need each host allow-listed.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cohort.imageUrl}
+            alt=""
+            className="aspect-[3/1] w-full rounded-3xl border object-cover"
           />
-        </div>
-      )}
-      <div className="flex flex-1 flex-col gap-5 p-6">
-        <div className="space-y-1.5">
+        ) : (
+          <div
+            className={cn(
+              "flex aspect-[4/1] items-center justify-center rounded-3xl border",
+              TIER_SOFT[tier],
+            )}
+          >
+            <Icon
+              weight="fill"
+              className={cn("size-14 motion-safe:animate-float", TIER_TEXT[tier])}
+            />
+          </div>
+        )}
+        <div className="space-y-2">
           <p className={cn("text-sm font-medium", TIER_TEXT[tier])}>{plan.name}</p>
-          <h2 className="font-heading text-2xl font-bold tracking-tight">
+          <h2 className="font-heading text-3xl font-bold tracking-tight text-balance">
             {cohort?.title ?? "The next batch"}
           </h2>
-          <p className="text-pretty text-muted-foreground">{plan.tagline}</p>
+          <p className="text-lg text-pretty text-muted-foreground">{plan.tagline}</p>
         </div>
+        {cohort?.description ? (
+          <Markdown className="max-w-3xl">{cohort.description}</Markdown>
+        ) : (
+          plan.perks.length > 0 && (
+            <ul className="space-y-2.5">
+              {plan.perks.map((perk) => (
+                <li key={perk} className="flex items-start gap-2.5">
+                  <CheckCircleIcon
+                    weight="fill"
+                    className={cn("mt-0.5 size-5 shrink-0", TIER_TEXT[tier])}
+                  />
+                  {perk}
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+        {/* A full page load: see COHORTS_HREF. */}
+        <a
+          href={`${COHORTS_HREF}#${tier}`}
+          className="inline-block text-sm font-medium text-highlight underline-offset-4 hover:underline"
+        >
+          See everything you&apos;ll learn in {plan.name}
+        </a>
+      </article>
 
+      <aside className="space-y-5 rounded-3xl border bg-card p-6 shadow-sm lg:sticky lg:top-6">
         {!cohort ? (
-          <div className="flex items-start gap-3 rounded-2xl bg-muted/50 p-4 text-sm">
+          <div className="flex items-start gap-3 text-sm">
             <HourglassMediumIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
             <p className="text-pretty text-muted-foreground">
               A new cohort is being planned. Dates will be announced soon, and this is where
@@ -132,29 +211,25 @@ function TrackPanel({ track }: { track: TrackView }) {
         ) : (
           <>
             <Schedule cohort={cohort} tierText={TIER_TEXT[tier]} />
-            {cohort.project && (
-              <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm">
-                <span className="font-medium">This batch builds: </span>
-                {cohort.project}
-              </p>
-            )}
-            {cohort.description && (
-              <Markdown className="text-sm text-muted-foreground">{cohort.description}</Markdown>
-            )}
-            <div className="mt-auto space-y-3 border-t pt-5">
+            {/* On phones the action floats at the bottom instead (MobileAction). */}
+            <div className="hidden border-t pt-5 lg:block">
               {!application ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm">
-                    <span className="font-heading text-2xl font-bold">
-                      {formatPrice(cohort.pricePaise)}
-                    </span>{" "}
-                    {cohort.comparePaise && (
-                      <s className="text-muted-foreground">{formatPrice(cohort.comparePaise)}</s>
-                    )}{" "}
-                    <span className="text-muted-foreground">once, after we review</span>
-                  </p>
-                  <Button size="lg" onClick={() => setApplying(true)}>
-                    Apply
+                <div className="space-y-4">
+                  <div>
+                    <p className="flex items-baseline gap-2">
+                      <span className="font-heading text-3xl font-bold">
+                        {formatPrice(cohort.pricePaise)}
+                      </span>
+                      {cohort.comparePaise && (
+                        <s className="text-muted-foreground">{formatPrice(cohort.comparePaise)}</s>
+                      )}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Paid once, only after we review your application
+                    </p>
+                  </div>
+                  <Button size="lg" className="w-full" onClick={() => setApplying(true)}>
+                    Apply for this cohort
                   </Button>
                 </div>
               ) : (
@@ -164,15 +239,94 @@ function TrackPanel({ track }: { track: TrackView }) {
             <ApplyDialog cohort={cohort} open={applying} onOpenChange={setApplying} />
           </>
         )}
-        {/* A full page load: see COHORTS_HREF. */}
-        <a
-          href={`${COHORTS_HREF}#${tier}`}
-          className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      </aside>
+      {cohort && (
+        <MobileAction
+          track={track}
+          cohort={cohort}
+          classLink={classLink}
+          onApply={() => setApplying(true)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The panel's next step as a bar floating at the bottom of a phone screen, above the dock. */
+function MobileAction({
+  track,
+  cohort,
+  classLink,
+  onApply,
+}: {
+  track: TrackView;
+  cohort: PublicCohort;
+  classLink: string | null;
+  onApply: () => void;
+}) {
+  const application = track.application;
+  let info: ReactNode;
+  let action: ReactNode = null;
+
+  if (!application) {
+    info = (
+      <>
+        <p className="font-heading text-xl font-bold">{formatPrice(cohort.pricePaise)}</p>
+        <p className="text-xs text-muted-foreground">Paid once, after we review</p>
+      </>
+    );
+    action = (
+      <Button size="lg" onClick={onApply}>
+        Apply
+      </Button>
+    );
+  } else {
+    const status = APPLICATION_STATUS_LABELS[application.status];
+    const line = {
+      applied: "We'll get in touch soon",
+      payment_pending: "Reviewed: pay to confirm your seat",
+      enrolled: cohort.startsAt ? `Starts ${formatDateTime(cohort.startsAt)}` : "Dates coming soon",
+      rejected: "You're welcome to apply next time",
+      cancelled: "Your fee was refunded",
+    }[application.status];
+    info = (
+      <>
+        <p className="font-medium">{status}</p>
+        <p className="truncate text-xs text-muted-foreground">{line}</p>
+      </>
+    );
+    if (application.status === "payment_pending") {
+      action = (
+        // Checkout runs outside the app's isolation: a full page load, see COHORTS_HREF.
+        <Button
+          size="lg"
+          nativeButton={false}
+          render={<a href={`${COHORTS_HREF}/pay/${application.id}`} />}
         >
-          What you&apos;ll learn in {plan.name}
-        </a>
+          Pay {formatPrice(cohort.pricePaise)}
+        </Button>
+      );
+    } else if (application.status === "enrolled" && classLink) {
+      action = (
+        <Button
+          size="lg"
+          nativeButton={false}
+          render={<a href={classLink} target="_blank" rel="noopener noreferrer" />}
+        >
+          <VideoCameraIcon weight="fill" />
+          Join class
+        </Button>
+      );
+    }
+  }
+
+  return (
+    <div className="sticky above-dock z-30 md:bottom-4 lg:hidden">
+      <div className="flex items-center gap-3 rounded-2xl border bg-card/95 p-3 pl-4 shadow-lg backdrop-blur-md">
+        <div className="min-w-0 flex-1">{info}</div>
+        {action}
       </div>
-    </article>
+    </div>
   );
 }
 

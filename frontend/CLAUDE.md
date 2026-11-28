@@ -13,7 +13,7 @@
   components. New colors go into `app/globals.css` as a token in **both** `:root` and `.dark`, then
   get mapped in `@theme inline`.
 - **Dark mode** is `next-themes` toggling the `.dark` class on `<html>` (`components/theme-provider.tsx`,
-  default `system`). Use `dark:` variants only when a token can't express it.
+  default `light`; the toggle can switch to dark or `system`). Use `dark:` variants only when a token can't express it.
 - **Fonts:** Hellix (`font-sans`, the default everywhere) and Geist Mono (`font-mono`) are defined
   once in `app/fonts.ts`. Never set `font-family` anywhere else.
 - **Supabase:** `lib/supabase/client.ts` (Client Components), `lib/supabase/server.ts` (server,
@@ -55,14 +55,13 @@
   TS worker (extended with `customWorkerPath`) for auto-imports. Python completions, hovers and
   signatures come from Jedi in Pyodide (`lib/editor/python.ts`).
 - **Plans and cohorts:** tier chips (`TierBadge`, ZS / SS), the 402 paywall
-  (`PlanRequired`/`requiredTier`, pointing at the track's cohort), `/pricing` (Free / ZS / SS cards
-  with each track's next batch) and `/app/purchases` (access, cohort fees, self-serve refunds)
+  (`PlanRequired`/`requiredTier`, pointing at the track's cohort) and `/app/purchases` (access, cohort fees, self-serve refunds)
   live in `components/billing/`, helpers in `lib/billing.ts`. Cohorts: the public `/cohorts` page,
   the learner's `/app/cohorts` (apply, status, Join class) and the payment page
   `/cohorts/pay/<application>` live in `components/cohorts/`; admin in
-  `components/admin/cohorts/`. `/pricing` and `/cohorts` are served without COOP/COEP (Razorpay
-  breaks under them), so every link to them, and back into `/app` from them, is a plain `<a>` (a
-  full page load).
+  `components/admin/cohorts/`. `/cohorts` is served without COOP/COEP (Razorpay breaks under
+  them), so every link to it, and back into `/app` from it, is a plain `<a>` (a full page load).
+  There's no pricing page: `/pricing` redirects to `/cohorts`.
 - **Course import:** `/app/admin/courses/import` (`components/admin/courses/course-import.tsx`)
   reads a CSV in the browser, shows the course, a lessons table and each lesson for review, lets
   staff pick exercises per lesson, and saves nothing until "Import course". The courses list has
@@ -70,6 +69,9 @@
 - **Forms:** the public form (`components/forms/public-form.tsx`, also the admin preview) is served
   at `/forms/<slug>` from a static shell; admin list, editor and responses inbox live in
   `components/admin/forms/` (`/app/admin/forms`).
+- **Phones** get a bottom dock (`components/mobile-dock.tsx`): `SiteDock` on public pages, `AppDock`
+  in the app shell (Menu opens the sidebar drawer; hidden in coding sessions). Leave room with
+  `pb-dock` / `h-dock` and float things above it with `above-dock` (utilities in `globals.css`).
 - **Coding sessions** (IDE, problem, lesson) call `useSessionSidebar()` (`components/app/app-shell.tsx`):
   the app sidebar tucks itself away once the session loads and comes back on main pages, unless the
   learner toggled it themselves.

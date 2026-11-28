@@ -10,12 +10,10 @@ import { apiFetch } from "@/lib/api";
 export { TIER_NAMES } from "@codefrnd/shared";
 
 /**
- * /pricing and /cohorts are served without cross-origin isolation: Razorpay's iframe and its UPI /
- * 3-D Secure windows don't work under it, and a cohort is paid for on /cohorts/pay. Link to them
- * with a plain <a> (a full page load), never next/link, or the page keeps the isolation of the one
- * before it.
+ * /cohorts is served without cross-origin isolation: Razorpay's iframe and its UPI / 3-D Secure
+ * windows don't work under it, and a cohort is paid for on /cohorts/pay. Link to it with a plain
+ * <a> (a full page load), never next/link, or the page keeps the isolation of the one before it.
  */
-export const PRICING_HREF = "/pricing";
 export const COHORTS_HREF = "/cohorts";
 
 /** Signed in, it carries the learner's own applications, so it's keyed by who's asking. */

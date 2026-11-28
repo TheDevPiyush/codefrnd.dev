@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { PRICING_HREF } from "@/lib/billing";
+import { COHORTS_HREF } from "@/lib/billing";
 import { site } from "@/lib/site";
 
 const LINKS = [
@@ -22,12 +22,12 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {/* A full page load: see PRICING_HREF. */}
+          {/* A full page load: see COHORTS_HREF. */}
           <a
-            href={PRICING_HREF}
+            href={COHORTS_HREF}
             className="text-muted-foreground transition-colors hover:text-foreground"
           >
-            Pricing
+            Cohorts
           </a>
           {LINKS.map((link) => (
             <Link
