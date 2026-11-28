@@ -11,3 +11,6 @@ frontend/node_modules
 
 docs
 CLAUDE.md
+.editorconfig
+.prettierignore
+.prettierrc.json
