@@ -8,3 +8,6 @@ dist
 backend/src/generated
 backend/node_modules
 frontend/node_modules
+
+docs
+CLAUDE.md
