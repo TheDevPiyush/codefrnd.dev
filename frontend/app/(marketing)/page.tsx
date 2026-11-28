@@ -38,6 +38,8 @@ import {
   LinkedinLogoIcon,
   PlugsConnectedIcon,
   ChalkboardTeacherIcon,
+  BarbellIcon,
+  RobotIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -133,6 +135,17 @@ export default function LandingPage() {
 const enter =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700 motion-safe:fill-mode-both";
 
+const OFFERS: { icon: Icon; text: string }[] = [
+  { icon: BrainIcon, text: "Logic building, from beginner to intermediate" },
+  { icon: CodeIcon, text: "Real syntax understanding, even in the AI era" },
+  {
+    icon: TerminalWindowIcon,
+    text: "A free, live coding environment in your browser, for all major languages",
+  },
+  { icon: BarbellIcon, text: "Key drills and DSA, free to learn and practise right here" },
+  { icon: RobotIcon, text: "How to use AI to your advantage, without getting replaced" },
+];
+
 function Hero() {
   return (
     <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 pt-16 pb-20 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16 lg:pb-28">
@@ -153,16 +166,20 @@ function Hero() {
         >
           Learn to code the way <span className="text-highlight">real apps</span> are built.
         </h1>
-        <p
-          className={cn(
-            enter,
-            "max-w-xl text-lg text-pretty text-muted-foreground motion-safe:delay-100",
-          )}
-        >
-          Most courses stop at variables and loops. {site.name} starts there, then teaches you what
-          real companies use to build their apps: frontend, backend, databases, caching, servers,
-          and putting it all live on the internet.
-        </p>
+        <ul className="grid gap-2.5">
+          {OFFERS.map(({ icon: OfferIcon, text }, i) => (
+            <li
+              key={text}
+              className={cn(enter, "flex items-center gap-3 font-medium")}
+              style={{ animationDelay: `${100 + i * 60}ms` }}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-highlight/10 text-highlight">
+                <OfferIcon className="size-4.5" />
+              </span>
+              {text}
+            </li>
+          ))}
+        </ul>
         <div className={cn(enter, "flex flex-wrap gap-3 motion-safe:delay-200")}>
           <StartCodingButton label="Start learning free" />
           <Button size="lg" variant="outline" nativeButton={false} render={<a href="#learn" />}>
@@ -175,14 +192,12 @@ function Hero() {
             "flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground motion-safe:delay-300",
           )}
         >
-          {["Beginner courses are free", "Nothing to install", "Live cohorts with Piyush"].map(
-            (item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircleIcon weight="fill" className="size-4 text-success" />
-                {item}
-              </li>
-            ),
-          )}
+          {["Beginner courses are free", "Live cohorts with Piyush"].map((item) => (
+            <li key={item} className="flex items-center gap-1.5">
+              <CheckCircleIcon weight="fill" className="size-4 text-success" />
+              {item}
+            </li>
+          ))}
         </ul>
       </div>
 
@@ -329,6 +344,8 @@ const USUAL = [
   "Theory to pass the exam",
   "Small programs in a single file",
   "Code that only runs on your own laptop",
+  "Barely a word about AI, or how to use it well",
+  "Code written in notebooks and on boards",
 ];
 
 const OURS = [
@@ -336,6 +353,8 @@ const OURS = [
   "How a real app is put together: sign-in, databases, caching and background jobs",
   "The tools teams use every day: Git, Linux, SSH and Docker",
   "Putting your app online with CI/CD and AWS, for anyone to use",
+  "How to use AI smartly and efficiently for coding",
+  "A real coding environment in your browser, with content to test your code on",
 ];
 
 function Difference() {
@@ -347,7 +366,7 @@ function Difference() {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div className="reveal rounded-3xl border bg-card p-6 sm:p-8">
-          <h3 className="mb-6 font-heading text-lg font-semibold text-muted-foreground">
+          <h3 className="mb-6 font-heading text-2xl font-bold tracking-tight text-muted-foreground sm:text-[1.75rem]">
             What most courses cover
           </h3>
           <ul className="space-y-4">
@@ -364,10 +383,16 @@ function Difference() {
           </ul>
         </div>
         <div className="reveal rounded-3xl border border-highlight/30 bg-card p-6 sm:p-8">
-          <h3 className="mb-6 font-heading text-lg font-semibold">What you learn on {site.name}</h3>
+          <h3 className="mb-6 font-heading text-2xl font-bold tracking-tight sm:text-[1.75rem]">
+            What you learn on {site.name}
+          </h3>
           <ul className="space-y-4">
             {OURS.map((item, i) => (
-              <li key={item} className="reveal-stagger flex items-start gap-3" style={stagger(i)}>
+              <li
+                key={item}
+                className="reveal-stagger flex items-start gap-3 font-semibold"
+                style={stagger(i)}
+              >
                 <CheckCircleIcon weight="fill" className="mt-0.5 size-5 shrink-0 text-success" />
                 {item}
               </li>
