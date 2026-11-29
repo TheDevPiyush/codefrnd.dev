@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "One customer's orders",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["keys", "where"],
+  "hints": [
+    "Each order stores its customer's id in `customer_id`.",
+    "`WHERE customer_id = 2` keeps only that customer's orders."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Chai', 2, 12), (2, 2, 'Samosa', 4, 15), (3, 2, 'Chai', 3, 12);",
+      "sample": true,
+      "explanation": "Orders 2 and 3 have customer_id 2."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Chai', 2, 12), (2, 3, 'Lassi', 1, 40);",
+      "sample": true,
+      "explanation": "Customer 2 has no orders here, so the result is empty."
+    },
+    { "input": "INSERT INTO orders VALUES (1, 2, 'Tea', 1, 10);" },
+    {
+      "input": "INSERT INTO orders VALUES (1, 20, 'Tea', 1, 10), (2, 12, 'Puff', 2, 25), (3, 2, 'Thali', 1, 120), (4, 2, 'Lassi', 2, 40), (5, 22, 'Chai', 1, 12);"
+    }
+  ]
+}

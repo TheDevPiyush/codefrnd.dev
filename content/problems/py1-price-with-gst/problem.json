@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Price with GST",
+  "difficulty": "easy",
+  "tags": ["functions", "return"],
+  "hints": [
+    "The GST is `price * rate / 100`. The final price is the price plus that.",
+    "`return` the final price from the function. Don't print inside it.",
+    "In the main program, print the returned value with `:.2f`."
+  ],
+  "tests": [
+    {
+      "input": "1000\n18\n",
+      "sample": true,
+      "explanation": "18% of 1000 is 180, so the final price is 1180.00."
+    },
+    {
+      "input": "250\n5\n",
+      "sample": true,
+      "explanation": "5% of 250 is 12.5, so the final price is 262.50."
+    },
+    { "input": "0\n18\n" },
+    { "input": "999\n0\n" },
+    { "input": "1\n28\n" },
+    { "input": "75000\n12\n" },
+    { "input": "333\n18\n" }
+  ]
+}

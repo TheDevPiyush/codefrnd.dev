@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Who passed?",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["where"],
+  "hints": [
+    "Select the two columns `name` and `marks`, then add a `WHERE`.",
+    "40 itself is a pass, so use `>=`, not `>`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'Pune', 91), (2, 'Rahul', 'Delhi', 34), (3, 'Priya', 'Pune', 78);",
+      "sample": true,
+      "explanation": "Asha and Priya have 40 or more. Rahul has 34."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Arjun', 'Jaipur', 40), (2, 'Kabir', 'Delhi', 39);",
+      "sample": true,
+      "explanation": "Exactly 40 is a pass, 39 is not."
+    },
+    { "input": "INSERT INTO students VALUES (1, 'A', 'X', 0), (2, 'B', 'Y', 10);" },
+    {
+      "input": "INSERT INTO students VALUES (1, 'A', 'X', 100), (2, 'B', 'Y', 40), (3, 'C', 'Z', 41), (4, 'D', 'X', 99);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Meera', 'Kochi', 55), (2, 'Dev', 'Patna', 12), (3, 'Isha', 'Pune', 40), (4, 'Om', 'Delhi', 3), (5, 'Ravi', 'Agra', 75);"
+    }
+  ]
+}

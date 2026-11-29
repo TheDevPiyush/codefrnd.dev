@@ -1,0 +1,33 @@
+{
+  "kind": "exercise",
+  "title": "Department report",
+  "difficulty": "medium",
+  "compare": "rows_ordered",
+  "tags": ["join", "group-by", "having"],
+  "hints": [
+    "Step 1: join `students` to `departments` on `s.dept_id = d.id` and look at the wide table.",
+    "Step 2: `GROUP BY` the department, with `COUNT(*)` and `ROUND(AVG(s.marks), 2)`.",
+    "Step 3: `HAVING COUNT(*) >= 2` drops small departments. Sort by `average DESC, d.name`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO departments VALUES (1, 'Computer Science', 'A'), (2, 'Mechanical', 'B'), (3, 'Civil', 'B'), (4, 'Electrical', 'C'); INSERT INTO students VALUES (1, 'Asha', 1, 91), (2, 'Rahul', 2, 64), (3, 'Priya', 1, 78), (4, 'Arjun', 3, 55), (5, 'Ananya', 2, 82);",
+      "sample": true,
+      "explanation": "Computer Science: (91 + 78) / 2 = 84.5. Mechanical: (64 + 82) / 2 = 73.0. Civil has only one student, so it's left out."
+    },
+    {
+      "input": "INSERT INTO departments VALUES (1, 'Computer Science', 'A'), (2, 'Mechanical', 'B'), (3, 'Civil', 'B'), (4, 'Electrical', 'C'); INSERT INTO students VALUES (1, 'Kabir', 4, 70), (2, 'Meera', 4, 71), (3, 'Dev', 4, 75);",
+      "sample": true,
+      "explanation": "Only Electrical has students: 3 of them, average 72.0."
+    },
+    {
+      "input": "INSERT INTO departments VALUES (1, 'Computer Science', 'A'), (2, 'Mechanical', 'B'), (3, 'Civil', 'B'), (4, 'Electrical', 'C'); INSERT INTO students VALUES (1, 'A', 1, 50), (2, 'B', 1, 60), (3, 'C', 2, 60), (4, 'D', 2, 50), (5, 'E', 3, 100);"
+    },
+    {
+      "input": "INSERT INTO departments VALUES (1, 'Computer Science', 'A'), (2, 'Mechanical', 'B'), (3, 'Civil', 'B'), (4, 'Electrical', 'C'); INSERT INTO students VALUES (1, 'A', 1, 10), (2, 'B', 2, 20), (3, 'C', 3, 30), (4, 'D', 4, 40);"
+    },
+    {
+      "input": "INSERT INTO departments VALUES (1, 'Computer Science', 'A'), (2, 'Mechanical', 'B'), (3, 'Civil', 'B'), (4, 'Electrical', 'C'); INSERT INTO students VALUES (1, 'A', 3, 33), (2, 'B', 3, 34), (3, 'C', 3, 34), (4, 'D', 1, 90), (5, 'E', 1, 0), (6, 'F', 2, 99), (7, 'G', 2, 98), (8, 'H', 2, 97);"
+    }
+  ]
+}

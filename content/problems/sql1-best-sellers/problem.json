@@ -1,0 +1,33 @@
+{
+  "kind": "exercise",
+  "title": "Best sellers",
+  "difficulty": "medium",
+  "compare": "rows_ordered",
+  "tags": ["group-by", "order-by", "limit"],
+  "hints": [
+    "One row per item: `GROUP BY item`, with `SUM(qty)` and `SUM(qty * price)`.",
+    "Sort by the revenue from high to low, with the item name as the tie-breaker.",
+    "`LIMIT 3` keeps the top three."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Chai', 2, 12), (2, 2, 'Samosa', 4, 15), (3, 1, 'Veg Thali', 1, 120), (4, 3, 'Chai', 3, 12), (5, 2, 'Lassi', 1, 40);",
+      "sample": true,
+      "explanation": "Veg Thali brought in 120, Chai 60, Samosa 60, Lassi 40. Chai and Samosa tie, so they're alphabetical. Lassi is fourth, so it's left out."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Tea', 5, 10);",
+      "sample": true,
+      "explanation": "Only one item has been sold."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'A', 1, 10), (2, 1, 'B', 1, 10), (3, 1, 'C', 1, 10), (4, 1, 'D', 1, 10);"
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Thali', 3, 120), (2, 2, 'Chai', 7, 12), (3, 3, 'Samosa', 2, 15), (4, 4, 'Chai', 1, 12), (5, 5, 'Thali', 1, 120), (6, 6, 'Puff', 4, 25), (7, 7, 'Lassi', 3, 40);"
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 1, 'Shake', 1, 60), (2, 2, 'Shake', 1, 60), (3, 3, 'Coffee', 2, 45);"
+    }
+  ]
+}

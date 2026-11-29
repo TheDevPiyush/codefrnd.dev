@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Greeting card",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "Print `BORDER` at the top and the bottom.",
+    "Build each middle line with `+`: `\"Dear \" + name + \",\"`.",
+    "`name.length()` gives the number of letters in the name."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The border, three lines built from the variables, the letter count, and the border again."
+    }
+  ]
+}

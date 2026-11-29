@@ -1,5 +1,6 @@
 import {
   ErrorCode,
+  type ContentBulkStatusResult,
   type ContentCourse,
   type ContentCoursesQuerySchema,
   type ContentCourseSummary,
@@ -31,6 +32,7 @@ import {
   statusData,
 } from "./content.history";
 import { assertCanChangeStatus, assertCanEdit } from "./content.policy";
+import { setProblemStatus } from "./problems.service";
 
 const PAGE_SIZE = 25;
 const reviewerInclude = { reviewedBy: { select: { id: true, username: true } } } as const;
@@ -38,7 +40,7 @@ const reviewerInclude = { reviewedBy: { select: { id: true, username: true } } }
 const lessonInclude = {
   ...authorInclude,
   ...reviewerInclude,
-  exercise: { select: { slug: true, status: true } },
+  exercise: { select: { id: true, slug: true, status: true } },
 } satisfies Prisma.LessonInclude;
 type LessonRow = Prisma.LessonGetPayload<{ include: typeof lessonInclude }>;
 
@@ -508,6 +510,44 @@ export async function setLessonStatus(actor: Actor, id: string, status: ContentS
     return updated;
   });
   return toContentLesson(row);
+}
+
+/**
+ * Lessons of one course, in course order. Publishing a lesson publishes its exercise first when
+ * that is still a draft, since a lesson can't go live before its exercise.
+ */
+export async function setLessonsStatus(
+  actor: Actor,
+  courseId: string,
+  ids: string[],
+  status: ContentStatus,
+): Promise<ContentBulkStatusResult> {
+  const course = await findCourse({ id: courseId });
+  const wanted = new Set(ids);
+  const lessons = course.lessons.filter((l) => wanted.has(l.id) && !l.deletedAt);
+  const result: ContentBulkStatusResult = { done: 0, failed: [] };
+  for (const id of wanted) {
+    if (!lessons.some((l) => l.id === id)) {
+      result.failed.push({ id, title: id, message: "Not a lesson of this course" });
+    }
+  }
+  for (const lesson of lessons) {
+    const { exercise } = lesson;
+    let step = "";
+    try {
+      if (status === "published" && exercise && exercise.status !== "PUBLISHED") {
+        step = `Its exercise "${exercise.slug}" can't be published: `;
+        await setProblemStatus(actor, exercise.id, "published");
+        step = "";
+      }
+      await setLessonStatus(actor, lesson.id, status);
+      result.done++;
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      result.failed.push({ id: lesson.id, title: lesson.title, message: step + err.message });
+    }
+  }
+  return result;
 }
 
 export async function setLessonDeleted(actor: Actor, id: string, deleted: boolean) {

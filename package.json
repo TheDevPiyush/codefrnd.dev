@@ -31,7 +31,9 @@
     "db:deploy": "bun --filter '@codefrnd/backend' db:deploy",
     "db:studio": "bun --filter '@codefrnd/backend' db:studio",
     "admin:set-role": "bun --filter @codefrnd/backend admin:set-role",
-    "dev:lab": "bun --filter @codefrnd/lab dev"
+    "dev:lab": "bun --filter @codefrnd/lab dev",
+    "content:check": "bun backend/scripts/content/check.ts",
+    "content:push": "bun backend/scripts/content/push.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

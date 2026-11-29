@@ -1,0 +1,26 @@
+{
+  "kind": "exercise",
+  "title": "First and last",
+  "difficulty": "easy",
+  "tags": ["lists"],
+  "hints": [
+    "`input().split()` gives you a list of the values.",
+    "The first item is at index `0`, the last at index `-1`, and `len()` gives the count."
+  ],
+  "tests": [
+    {
+      "input": "chai samosa vada pav\n",
+      "sample": true,
+      "explanation": "4 items: chai first, pav last."
+    },
+    {
+      "input": "42\n",
+      "sample": true,
+      "explanation": "With one item, it's both the first and the last."
+    },
+    { "input": "78 91 65 88\n" },
+    { "input": "a b\n" },
+    { "input": "Asha Rahul Priya Arjun Kabir Meera Dev\n" },
+    { "input": "  extra   spaces   here  \n" }
+  ]
+}

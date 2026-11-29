@@ -1,0 +1,17 @@
+{
+  "kind": "exercise",
+  "title": "Name badge",
+  "difficulty": "easy",
+  "tags": ["strings", "f-strings"],
+  "hints": [
+    "The line of stars is `\"*\" * 24`. Print it at the top and at the bottom.",
+    "Use an f-string for each middle line, like `f\"Name: {name}\"`."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "24 stars, the three lines, then 24 stars again."
+    }
+  ]
+}

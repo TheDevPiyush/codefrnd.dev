@@ -6,9 +6,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
+import { BulkStatusBar, useBulkStatus } from "@/components/admin/bulk-status";
 import { StatusBadge } from "@/components/admin/content-badges";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiFetch } from "@/lib/api";
 import { contentCourseQuery, contentErrorMessage } from "@/lib/content";
 import { cn } from "@/lib/utils";
@@ -23,6 +25,11 @@ export function LessonOutline({ course }: { course: ContentCourse }) {
   const live = course.lessons.filter((l) => l.deletedAt === null);
   const trashed = course.lessons.filter((l) => l.deletedAt !== null);
   const editable = course.deletedAt === null && can(role, "content:draft");
+  const canPublish = course.deletedAt === null && can(role, "content:publish");
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const bulk = useBulkStatus(`/content/courses/${course.id}/lessons/status`, "lessons", () =>
+    setSelected(new Set()),
+  );
   const [order, setOrder] = useState(() => live.map((l) => l.id));
   const [dragging, setDragging] = useState<string | null>(null);
   const lessons = order.flatMap((id) => live.find((l) => l.id === id) ?? []);
@@ -63,25 +70,54 @@ export function LessonOutline({ course }: { course: ContentCourse }) {
     commit(next);
   };
 
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const summary =
+    live.length === 0
+      ? "No lessons yet."
+      : `${live.length} lesson${live.length === 1 ? "" : "s"}. Learners see the published ones, in this order.`;
+  const addLesson = editable && (
+    <Button
+      size="sm"
+      variant="outline"
+      nativeButton={false}
+      render={<Link href={`/app/admin/courses/${course.id}/lessons/new`} />}
+    >
+      <PlusIcon weight="bold" />
+      Add lesson
+    </Button>
+  );
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {live.length === 0
-            ? "No lessons yet."
-            : `${live.length} lesson${live.length === 1 ? "" : "s"}. Learners see the published ones, in this order.`}
-        </p>
-        {editable && (
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={<Link href={`/app/admin/courses/${course.id}/lessons/new`} />}
-          >
-            <PlusIcon weight="bold" />
-            Add lesson
-          </Button>
-        )}
-      </div>
+      {canPublish && live.length > 0 ? (
+        <BulkStatusBar
+          selected={selected.size}
+          allSelected={selected.size === live.length}
+          onToggleAll={() =>
+            setSelected(selected.size === live.length ? new Set() : new Set(live.map((l) => l.id)))
+          }
+          onClear={() => setSelected(new Set())}
+          statuses={["published", "draft"]}
+          onApply={(status, scope) =>
+            bulk.mutate({ status, ids: scope === "all" ? live.map((l) => l.id) : [...selected] })
+          }
+          pending={bulk.isPending}
+          allLabel={`all ${live.length} lessons of this course`}
+          summary={summary}
+          publishNote="Exercises that are still drafts are published with their lessons."
+          extra={addLesson}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{summary}</p>
+          {addLesson}
+        </div>
+      )}
 
       {lessons.length > 0 && (
         <ol className={cn("overflow-hidden rounded-2xl border", save.isPending && "opacity-70")}>
@@ -112,6 +148,14 @@ export function LessonOutline({ course }: { course: ContentCourse }) {
                   </p>
                 )}
                 <div className="flex items-center gap-3 px-2 py-2.5 pr-4">
+                  {canPublish && (
+                    <Checkbox
+                      className="ml-2"
+                      checked={selected.has(lesson.id)}
+                      onCheckedChange={() => toggle(lesson.id)}
+                      aria-label={`Select ${lesson.title}`}
+                    />
+                  )}
                   {editable ? (
                     <button
                       type="button"

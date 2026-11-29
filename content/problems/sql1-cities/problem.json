@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Where customers live",
+  "difficulty": "easy",
+  "compare": "rows_ordered",
+  "tags": ["distinct", "order-by"],
+  "hints": [
+    "`SELECT DISTINCT city` shows each city once.",
+    "Add `ORDER BY city` for alphabetical order."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Pune');",
+      "sample": true,
+      "explanation": "Pune appears twice in the table but once in the answer."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Kabir', 'Mumbai');",
+      "sample": true,
+      "explanation": "One customer, one city."
+    },
+    { "input": "INSERT INTO customers VALUES (1, 'A', 'Goa'), (2, 'B', 'Goa'), (3, 'C', 'Goa');" },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'A', 'Surat'), (2, 'B', 'Agra'), (3, 'C', 'Kochi'), (4, 'D', 'Agra'), (5, 'E', 'Bhopal'), (6, 'F', 'Surat');"
+    },
+    { "input": "" }
+  ]
+}

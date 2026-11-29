@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Report card",
+  "difficulty": "easy",
+  "tags": ["functions", "loops", "project"],
+  "hints": [
+    "Plan first. Step 1: read each line and split it into a name and marks. Step 2: a `grade(marks)` function. Step 3: a running total and the best so far.",
+    "Keep `best_marks` and `best_name` together. Use `>` so that on a tie the first student stays the topper.",
+    "The class average is the total divided by `n`, printed with `:.2f`."
+  ],
+  "tests": [
+    {
+      "input": "3\nAsha 91\nRahul 64\nPriya 78\n",
+      "sample": true,
+      "explanation": "Each student with their grade, then (91 + 64 + 78) / 3 = 77.67, and Asha has the highest marks."
+    },
+    {
+      "input": "2\nArjun 80\nMeera 80\n",
+      "sample": true,
+      "explanation": "Arjun and Meera tie on 80. Arjun came first, so he's the topper."
+    },
+    { "input": "1\nKabir 39\n" },
+    { "input": "5\nA 90\nB 89\nC 75\nD 60\nE 40\n" },
+    { "input": "4\nRavi 0\nSita 0\nGita 1\nNeha 0\n" },
+    { "input": "3\nDev 100\nIsha 74\nOm 59\n" }
+  ]
+}

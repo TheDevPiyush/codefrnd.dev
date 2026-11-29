@@ -1,0 +1,21 @@
+{
+  "kind": "exercise",
+  "title": "Count the primes",
+  "difficulty": "easy",
+  "tags": ["functions", "loops"],
+  "hints": [
+    "A number below 2 is never prime, so `is_prime` can return `False` for those straight away.",
+    "For 2 and above: loop `d` from 2 to `n - 1`. If `n % d == 0`, you found a divisor, so return `False`. If the loop finishes, return `True`.",
+    "In the main program, loop from 1 to `n` and count the numbers where `is_prime` is `True`."
+  ],
+  "tests": [
+    { "input": "10\n", "sample": true, "explanation": "The primes up to 10 are 2, 3, 5 and 7." },
+    { "input": "1\n", "sample": true, "explanation": "1 is not a prime, so there are none." },
+    { "input": "2\n" },
+    { "input": "3\n" },
+    { "input": "20\n" },
+    { "input": "100\n" },
+    { "input": "997\n" },
+    { "input": "1000\n" }
+  ]
+}

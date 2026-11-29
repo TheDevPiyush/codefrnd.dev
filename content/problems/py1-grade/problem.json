@@ -1,0 +1,23 @@
+{
+  "kind": "exercise",
+  "title": "Grade",
+  "difficulty": "easy",
+  "tags": ["elif"],
+  "hints": [
+    "Start with the highest grade: check `marks >= 90` first.",
+    "Each `elif` only runs when the ones above were `False`, so `elif marks >= 75` already means \"75 to 89\".",
+    "You need `if`, three `elif`s and an `else`."
+  ],
+  "tests": [
+    { "input": "92\n", "sample": true, "explanation": "92 is 90 or more, so A." },
+    { "input": "61\n", "sample": true, "explanation": "61 is between 60 and 74, so C." },
+    { "input": "90\n" },
+    { "input": "89\n" },
+    { "input": "75\n" },
+    { "input": "74\n" },
+    { "input": "40\n" },
+    { "input": "39\n" },
+    { "input": "0\n" },
+    { "input": "100\n" }
+  ]
+}

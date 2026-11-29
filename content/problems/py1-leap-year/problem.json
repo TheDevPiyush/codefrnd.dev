@@ -1,0 +1,25 @@
+{
+  "kind": "exercise",
+  "title": "Leap year",
+  "difficulty": "easy",
+  "tags": ["and-or", "maths"],
+  "hints": [
+    "\"Divisible by 4\" means `year % 4 == 0`.",
+    "There are two ways to be a leap year: divisible by 4 but not by 100, or divisible by 400. Join them with `or`.",
+    "Use brackets to keep each part together: `(year % 4 == 0 and year % 100 != 0) or ...`."
+  ],
+  "tests": [
+    { "input": "2024\n", "sample": true, "explanation": "2024 is divisible by 4 and not by 100." },
+    {
+      "input": "1900\n",
+      "sample": true,
+      "explanation": "1900 is divisible by 100 but not by 400, so it's not a leap year."
+    },
+    { "input": "2000\n" },
+    { "input": "2023\n" },
+    { "input": "2100\n" },
+    { "input": "1600\n" },
+    { "input": "4\n" },
+    { "input": "1\n" }
+  ]
+}

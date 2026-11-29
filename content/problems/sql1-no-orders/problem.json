@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "Never ordered",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["left-join", "null"],
+  "hints": [
+    "Start from `customers` and `LEFT JOIN` the orders, so every customer stays.",
+    "Customers with no orders get `NULL` in the order columns. Keep them with `WHERE o.id IS NULL`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Mumbai'), (4, 'Kabir', 'Pune'); INSERT INTO orders VALUES (1, 1, 'Chai', 2, 12), (2, 2, 'Samosa', 4, 15), (3, 1, 'Samosa', 1, 15);",
+      "sample": true,
+      "explanation": "Priya (3) and Kabir (4) have no orders."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Mumbai'), (4, 'Kabir', 'Pune'); INSERT INTO orders VALUES (1, 1, 'Tea', 1, 10), (2, 2, 'Tea', 1, 10), (3, 3, 'Tea', 1, 10), (4, 4, 'Tea', 1, 10);",
+      "sample": true,
+      "explanation": "Everyone has ordered, so the result is empty."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Mumbai'), (4, 'Kabir', 'Pune');"
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Mumbai'), (4, 'Kabir', 'Pune'); INSERT INTO orders VALUES (1, 4, 'Tea', 1, 10), (2, 4, 'Puff', 2, 25), (3, 9, 'Chai', 1, 12);"
+    }
+  ]
+}

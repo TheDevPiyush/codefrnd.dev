@@ -1,0 +1,9 @@
+{
+  "title": "Python for Beginners",
+  "summary": "Your first programs, from zero. Print, store values, make decisions, repeat with loops, work with lists and text, and write your own functions, one small step at a time.",
+  "description": "## Who this is for\n\nYou have written little or no code. Maybe you tried a YouTube video and got lost. That's fine. This course starts at the very beginning and explains every new idea in simple English before using it.\n\n## How it works\n\nEach lesson sits next to an editor. You read a short idea, type the example, press **Run** and see what happens. Every lesson ends with a small exercise that checks your program for you. Solve it and the lesson is done.\n\n## What you'll be able to do\n\n- Write programs that read input and print answers\n- Use variables, numbers and text\n- Make decisions with `if`, `elif` and `else`\n- Repeat work with `while` and `for` loops\n- Store many values in a list and search through them\n- Split a problem into your own functions\n- Build two small programs from start to end: a report card and a bill splitter\n\nNothing to install. Everything runs in your browser.",
+  "language": "python",
+  "level": "easy",
+  "access": "free",
+  "freeLessons": 0
+}

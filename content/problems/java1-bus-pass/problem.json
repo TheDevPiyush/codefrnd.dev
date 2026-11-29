@@ -1,0 +1,11 @@
+{
+  "kind": "exercise",
+  "title": "Bus pass",
+  "difficulty": "easy",
+  "tags": ["print"],
+  "hints": [
+    "One `System.out.println` per line. `System.out.println()` gives the empty line.",
+    "For the total, let Java multiply: `\"Total: \" + (30 * 25)`. Without the brackets you'd get the `+` surprise."
+  ],
+  "tests": [{ "input": "", "sample": true, "explanation": "30 days at 25 rupees a day is 750." }]
+}

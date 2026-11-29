@@ -1,0 +1,23 @@
+{
+  "kind": "exercise",
+  "title": "Sum until zero",
+  "difficulty": "easy",
+  "tags": ["break-continue", "while-loops"],
+  "hints": [
+    "Use `while True:` and read one number each round.",
+    "If the number is 0, `break`. If it's negative, `continue`. Otherwise add it to the total.",
+    "Check for 0 before you check for negatives, and print the total after the loop."
+  ],
+  "tests": [
+    { "input": "5\n-2\n10\n0\n", "sample": true, "explanation": "-2 is skipped, so 5 + 10 is 15." },
+    {
+      "input": "0\n",
+      "sample": true,
+      "explanation": "The first number is 0, so nothing is added."
+    },
+    { "input": "-5\n-1\n0\n" },
+    { "input": "1\n2\n3\n4\n5\n0\n" },
+    { "input": "1000\n-1000\n1000\n0\n" },
+    { "input": "7\n0\n9\n" }
+  ]
+}

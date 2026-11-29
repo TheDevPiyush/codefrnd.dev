@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Seconds to time",
+  "difficulty": "easy",
+  "tags": ["maths", "input"],
+  "hints": [
+    "There are 3600 seconds in an hour. `seconds / 3600` gives the whole hours.",
+    "`seconds % 3600` is what's left after the hours. Split that into minutes (`/ 60`) and seconds (`% 60`).",
+    "Print with `+`: `hours + \" h \" + minutes + \" min \" + secs + \" s\"`."
+  ],
+  "tests": [
+    {
+      "input": "3725\n",
+      "sample": true,
+      "explanation": "3725 = 1 hour (3600) + 2 minutes (120) + 5 seconds."
+    },
+    {
+      "input": "59\n",
+      "sample": true,
+      "explanation": "Less than a minute: 0 hours, 0 minutes, 59 seconds."
+    },
+    { "input": "0\n" },
+    { "input": "3600\n" },
+    { "input": "86399\n" },
+    { "input": "61\n" },
+    { "input": "7322\n" }
+  ]
+}

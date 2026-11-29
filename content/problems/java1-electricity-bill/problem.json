@@ -1,0 +1,25 @@
+{
+  "kind": "exercise",
+  "title": "Electricity bill",
+  "difficulty": "medium",
+  "tags": ["methods", "if-else"],
+  "hints": [
+    "Start the bill at the fixed charge, 50.",
+    "The first 100 units cost 3.50 each: that's `Math.min(units, 100) * 3.5`. Units 101 to 200 are `Math.min(units, 200) - 100`, if that's more than 0.",
+    "Or use `if`/`else if` with three cases: up to 100 units, up to 200, and more than 200. Work out one case by hand first."
+  ],
+  "tests": [
+    {
+      "input": "150\n",
+      "sample": true,
+      "explanation": "50 + 100 x 3.50 + 50 x 5.00 = 50 + 350 + 250 = 650.00"
+    },
+    { "input": "0\n", "sample": true, "explanation": "No units used: only the fixed charge." },
+    { "input": "100\n" },
+    { "input": "101\n" },
+    { "input": "200\n" },
+    { "input": "250\n" },
+    { "input": "1\n" },
+    { "input": "1000\n" }
+  ]
+}

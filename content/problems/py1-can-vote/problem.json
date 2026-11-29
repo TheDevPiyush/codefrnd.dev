@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Can vote?",
+  "difficulty": "easy",
+  "tags": ["comparisons", "input"],
+  "hints": [
+    "Turn the input into a number with `int()` before you compare it.",
+    "You don't need `if` here. `print(age >= 18)` prints `True` or `False` by itself."
+  ],
+  "tests": [
+    { "input": "19\n", "sample": true, "explanation": "19 is 18 or more." },
+    { "input": "17\n", "sample": true, "explanation": "17 is less than 18." },
+    { "input": "18\n" },
+    { "input": "0\n" },
+    { "input": "65\n" },
+    { "input": "1\n" }
+  ]
+}

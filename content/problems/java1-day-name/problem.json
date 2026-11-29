@@ -1,0 +1,19 @@
+{
+  "kind": "exercise",
+  "title": "Day name",
+  "difficulty": "easy",
+  "tags": ["switch"],
+  "hints": [
+    "`switch (day)` with one `case` for each number from 1 to 7.",
+    "`default -> System.out.println(\"Invalid day\");` catches everything else."
+  ],
+  "tests": [
+    { "input": "1\n", "sample": true, "explanation": "Day 1 is Monday." },
+    { "input": "9\n", "sample": true, "explanation": "There's no day 9." },
+    { "input": "7\n" },
+    { "input": "3\n" },
+    { "input": "0\n" },
+    { "input": "-1\n" },
+    { "input": "5\n" }
+  ]
+}

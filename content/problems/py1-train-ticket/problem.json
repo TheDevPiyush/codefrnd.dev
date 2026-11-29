@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Train ticket",
+  "difficulty": "easy",
+  "tags": ["print"],
+  "hints": [
+    "Use one `print` for each line of the ticket.",
+    "`print()` with nothing inside gives you the empty line.",
+    "For the total, put the maths after a comma, like `print(\"Total fare:\", ...)`, and let Python multiply."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "Two passengers at 350 rupees each is 700."
+    }
+  ]
+}

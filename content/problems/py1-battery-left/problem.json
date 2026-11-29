@@ -1,0 +1,12 @@
+{
+  "kind": "exercise",
+  "title": "Battery left",
+  "difficulty": "easy",
+  "tags": ["variables"],
+  "hints": [
+    "Make one variable, `battery`, and start it at 80.",
+    "After printing the start, take 35 away from `battery` and store the result back in `battery`.",
+    "`battery = battery - 35` changes the value. Print, then do the same with 12."
+  ],
+  "tests": [{ "input": "", "sample": true, "explanation": "80 - 35 is 45, and 45 - 12 is 33." }]
+}

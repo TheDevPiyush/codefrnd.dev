@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Clean up a name",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "`.split()` with nothing inside breaks the name into words and throws away all the extra spaces.",
+    "For each word, `.capitalize()` gives a capital first letter and small letters after it. Collect the results in a list.",
+    "`\" \".join(...)` glues the words back together with one space between each."
+  ],
+  "tests": [
+    {
+      "input": "  aSHA   kumar \n",
+      "sample": true,
+      "explanation": "Extra spaces removed, each word starts with a capital."
+    },
+    {
+      "input": "RAHUL\n",
+      "sample": true,
+      "explanation": "One word: R stays capital, the rest become small."
+    },
+    { "input": "priya iyer\n" },
+    { "input": "   arjun    singh     rathore   \n" },
+    { "input": "m s dhoni\n" },
+    { "input": "MeErA\n" }
+  ]
+}

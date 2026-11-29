@@ -1,0 +1,25 @@
+{
+  "kind": "exercise",
+  "title": "Reverse order",
+  "difficulty": "easy",
+  "tags": ["arrays"],
+  "hints": [
+    "Make the array with `new int[n]` and fill it in a loop with `sc.nextInt()`.",
+    "To go backwards, start at the last index and count down: `for (int i = n - 1; i >= 0; i--)`."
+  ],
+  "tests": [
+    {
+      "input": "4\n78 91 65 88\n",
+      "sample": true,
+      "explanation": "The same four numbers, last one first."
+    },
+    {
+      "input": "1\n42\n",
+      "sample": true,
+      "explanation": "One number backwards is the same number."
+    },
+    { "input": "2\n1 2\n" },
+    { "input": "6\n5\n4\n3\n2\n1\n0\n" },
+    { "input": "5\n-3 0 -3 7 7\n" }
+  ]
+}

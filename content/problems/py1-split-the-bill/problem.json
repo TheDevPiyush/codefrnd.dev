@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Split the bill",
+  "difficulty": "medium",
+  "tags": ["lists", "loops", "project"],
+  "hints": [
+    "You need two passes: first read everyone and work out the share, then go through them again. Keep the names and the amounts in two lists.",
+    "For each friend, work out `difference = round(paid - share, 2)`. Rounding stops tiny decimal errors from making a settled friend owe `0.00`.",
+    "If the difference is above 0 they get money back, below 0 they owe (print `-difference`), and exactly 0 means settled."
+  ],
+  "tests": [
+    {
+      "input": "3\nAsha 600\nRahul 300\nPriya 0\n",
+      "sample": true,
+      "explanation": "The total is 900, so each share is 300. Asha paid 300 extra, Rahul paid exactly his share, and Priya paid nothing."
+    },
+    {
+      "input": "2\nArjun 150\nMeera 50\n",
+      "sample": true,
+      "explanation": "The total is 200, so each share is 100."
+    },
+    { "input": "1\nKabir 500\n" },
+    { "input": "3\nA 100\nB 0\nC 0\n" },
+    { "input": "4\nRavi 0\nSita 0\nGita 0\nNeha 0\n" },
+    { "input": "3\nDev 10\nIsha 10\nOm 11\n" },
+    { "input": "5\nP 1250\nQ 300\nR 300\nS 0\nT 75\n" }
+  ]
+}

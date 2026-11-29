@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Sales per item",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["group-by"],
+  "hints": [
+    "You want one row per item, so `GROUP BY item`.",
+    "In each group, `SUM(qty)` is how many were sold and `SUM(qty * price)` is the money."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Asha', 'Chai', 2, 12), (2, 'Rahul', 'Samosa', 4, 15), (3, 'Priya', 'Chai', 3, 12);",
+      "sample": true,
+      "explanation": "Chai: 2 + 3 = 5 sold, 60 rupees. Samosa: 4 sold, 60 rupees."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Kabir', 'Lassi', 1, 40);",
+      "sample": true,
+      "explanation": "One order, one item."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Tea', 1, 10), (2, 'B', 'Tea', 1, 10), (3, 'C', 'Tea', 1, 10);"
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Thali', 3, 120), (2, 'B', 'Chai', 7, 12), (3, 'C', 'Samosa', 2, 15), (4, 'D', 'Chai', 1, 12), (5, 'E', 'Thali', 1, 120), (6, 'F', 'Puff', 4, 25);"
+    },
+    { "input": "" }
+  ]
+}

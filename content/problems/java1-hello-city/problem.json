@@ -1,0 +1,25 @@
+{
+  "kind": "exercise",
+  "title": "Hello from the city",
+  "difficulty": "easy",
+  "tags": ["input", "strings"],
+  "hints": [
+    "Names and cities can have spaces, so read each with `sc.nextLine()`, not `sc.next()`.",
+    "Build the sentence with `+`. Mind the `!` at the end."
+  ],
+  "tests": [
+    {
+      "input": "Asha\nPune\n",
+      "sample": true,
+      "explanation": "The name, then from, then the city."
+    },
+    {
+      "input": "Arjun Mehta\nNew Delhi\n",
+      "sample": true,
+      "explanation": "Both have spaces, so read whole lines."
+    },
+    { "input": "Priya\nChennai\n" },
+    { "input": "Mohammed Irfan Khan\nNavi Mumbai\n" },
+    { "input": "Om\nGoa\n" }
+  ]
+}

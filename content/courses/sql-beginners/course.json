@@ -1,0 +1,9 @@
+{
+  "title": "SQL for Beginners",
+  "summary": "Ask questions of real data. Pick, filter, sort and count rows, summarise them in groups, join tables together and change data safely, all in SQL, one small step at a time.",
+  "description": "## Who this is for\n\nYou've never written SQL, or you've copied a few queries without really knowing why they work. No programming background is needed. Every idea is explained in simple English, with small tables you can read at a glance.\n\n## How it works\n\nEach lesson sits next to an editor. You run a short example, see the table it gives back, and change it to see what happens. Every lesson ends with a query to write, checked automatically against hidden data.\n\n## What you'll be able to do\n\n- Read data with `SELECT`, and pick exactly the columns you need\n- Filter rows with `WHERE`, `AND`, `OR`, `IN`, `BETWEEN` and `LIKE`, and handle missing values\n- Sort, limit and remove duplicates\n- Count, add up and average with `COUNT`, `SUM` and `AVG`, by group with `GROUP BY`\n- Combine tables with `JOIN` and find what's missing with `LEFT JOIN`\n- Create tables and add, change and delete rows\n- Answer real questions about a college and a shop from start to end\n\nNothing to install. Everything runs in your browser.",
+  "language": "sql",
+  "level": "easy",
+  "access": "free",
+  "freeLessons": 0
+}

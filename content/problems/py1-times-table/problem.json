@@ -1,0 +1,19 @@
+{
+  "kind": "exercise",
+  "title": "Times table",
+  "difficulty": "easy",
+  "tags": ["for-loops"],
+  "hints": [
+    "You need the numbers 1 to 10. That's `range(1, 11)`.",
+    "Each line is an f-string: `f\"{n} x {i} = {n * i}\"`."
+  ],
+  "tests": [
+    { "input": "7\n", "sample": true, "explanation": "The 7 times table, from 7 x 1 to 7 x 10." },
+    { "input": "2\n", "sample": true, "explanation": "The 2 times table." },
+    { "input": "1\n" },
+    { "input": "12\n" },
+    { "input": "0\n" },
+    { "input": "-3\n" },
+    { "input": "99\n" }
+  ]
+}

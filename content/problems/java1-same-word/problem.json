@@ -1,0 +1,23 @@
+{
+  "kind": "exercise",
+  "title": "Same word?",
+  "difficulty": "easy",
+  "tags": ["strings", "booleans"],
+  "hints": [
+    "Read each word with `sc.next()`.",
+    "Don't use `==` on Strings. `a.equalsIgnoreCase(b)` compares the text and ignores capitals, and gives `true` or `false`."
+  ],
+  "tests": [
+    {
+      "input": "Delhi\ndelhi\n",
+      "sample": true,
+      "explanation": "Same word, only the capital D differs."
+    },
+    { "input": "chai\ncoffee\n", "sample": true, "explanation": "Different words." },
+    { "input": "JAVA\nJava\n" },
+    { "input": "a\nA\n" },
+    { "input": "pune\npunE\n" },
+    { "input": "samosa\nsamosas\n" },
+    { "input": "Kochi\nKochi\n" }
+  ]
+}

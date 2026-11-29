@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Short codes",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["functions"],
+  "hints": [
+    "`SUBSTR(item, 1, 3)` gives the first three characters. Positions start at 1.",
+    "Wrap it in `UPPER(...)` to make it capital."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO menu VALUES ('Samosa', 'snack', 15, 'yes'), ('masala dosa', 'meal', 60, 'yes');",
+      "sample": true,
+      "explanation": "Samosa becomes SAM. masala dosa becomes MAS, in capitals even though the name is small."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Tea', 'drink', 10, 'yes'), ('Ox', 'snack', 5, 'no');",
+      "sample": true,
+      "explanation": "Tea is exactly three letters. Ox is shorter, so its code is just OX."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Chicken Roll', 'snack', 70, 'no'), ('Chai', 'drink', 12, 'yes'), ('Cold Coffee', 'drink', 45, 'yes');"
+    },
+    { "input": "INSERT INTO menu VALUES ('Veg Thali', 'meal', 120, 'yes');" }
+  ]
+}
