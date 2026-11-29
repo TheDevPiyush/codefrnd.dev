@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Fix the bugs",
+  "difficulty": "easy",
+  "tags": ["errors"],
+  "hints": [
+    "Press **Run** first and read the last line of the error. Fix that one mistake, then run again.",
+    "Look for a quote that is opened but never closed, a bracket that is never closed, and a word with a capital letter that should be small.",
+    "Line 1 is missing a closing quote, line 2 has a capital letter, and line 3 is missing something at the very end."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "Once the three mistakes are fixed, the program prints four lines."
+    }
+  ]
+}

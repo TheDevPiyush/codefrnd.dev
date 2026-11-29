@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "Cinema ticket",
+  "difficulty": "easy",
+  "tags": ["if-else"],
+  "hints": [
+    "First work out the normal price from the age with `if`, `else if` and `else`, and store it in a variable.",
+    "Then, separately, check the day: `if (day.equals(\"Tuesday\"))`, halve the price with `price = price / 2;`.",
+    "Print the price at the end."
+  ],
+  "tests": [
+    {
+      "input": "25\nFriday\n",
+      "sample": true,
+      "explanation": "An adult on a normal day pays 200."
+    },
+    {
+      "input": "8\nTuesday\n",
+      "sample": true,
+      "explanation": "A child pays 100, and Tuesday halves it to 50."
+    },
+    { "input": "12\nMonday\n" },
+    { "input": "11\nSunday\n" },
+    { "input": "60\nTuesday\n" },
+    { "input": "59\nTuesday\n" },
+    { "input": "75\nSaturday\n" },
+    { "input": "0\nWednesday\n" }
+  ]
+}

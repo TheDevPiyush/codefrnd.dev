@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Odd numbers",
+  "difficulty": "easy",
+  "tags": ["for-loops"],
+  "hints": [
+    "Start at 1 and step by 2: `for (int i = 1; i <= n; i += 2)`.",
+    "Use `System.out.print(i + \" \")` to stay on one line. A space at the end of the line is fine."
+  ],
+  "tests": [
+    { "input": "10\n", "sample": true, "explanation": "The odd numbers up to 10." },
+    { "input": "7\n", "sample": true, "explanation": "7 itself is odd, so it's included." },
+    { "input": "1\n" },
+    { "input": "2\n" },
+    { "input": "25\n" },
+    { "input": "100\n" }
+  ]
+}

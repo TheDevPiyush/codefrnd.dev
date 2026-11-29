@@ -1,0 +1,26 @@
+{
+  "kind": "exercise",
+  "title": "Box a word",
+  "difficulty": "easy",
+  "tags": ["functions", "strings"],
+  "hints": [
+    "The top and bottom lines have `len(word) + 4` stars: one star and one space on each side of the word.",
+    "The middle line is an f-string: `f\"* {word} *\"`.",
+    "Call `box` twice, once for each word you read."
+  ],
+  "tests": [
+    {
+      "input": "chai\nsamosa\n",
+      "sample": true,
+      "explanation": "chai has 4 letters, so its box is 8 stars wide. samosa's is 10."
+    },
+    {
+      "input": "a\nhello\n",
+      "sample": true,
+      "explanation": "A one-letter word gets a box 5 stars wide."
+    },
+    { "input": "Python\nis\n" },
+    { "input": "codefrnd\nx\n" },
+    { "input": "Mumbai\nDelhi\n" }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "Triangle check",
+  "difficulty": "easy",
+  "tags": ["and-or", "if-else"],
+  "hints": [
+    "First check the triangle rule: `a + b > c && a + c > b && b + c > a`. If it's false, print `not a triangle`.",
+    "All three equal is `a == b && b == c`. Exactly two equal means `a == b || b == c || a == c` once you know they aren't all equal.",
+    "Check equilateral before isosceles, or every equilateral triangle will be called isosceles."
+  ],
+  "tests": [
+    {
+      "input": "3\n4\n5\n",
+      "sample": true,
+      "explanation": "All sides different, and each pair adds up to more than the third."
+    },
+    {
+      "input": "1\n2\n3\n",
+      "sample": true,
+      "explanation": "1 + 2 is not more than 3, so these lines lie flat."
+    },
+    { "input": "5\n5\n5\n" },
+    { "input": "5\n5\n8\n" },
+    { "input": "8\n5\n5\n" },
+    { "input": "5\n8\n5\n" },
+    { "input": "0\n0\n0\n" },
+    { "input": "10\n1\n1\n" }
+  ]
+}

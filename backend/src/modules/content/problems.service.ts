@@ -1,5 +1,6 @@
 import {
   ErrorCode,
+  type ContentBulkStatusResult,
   type ContentProblem,
   type ContentProblemsQuerySchema,
   type ContentProblemSummary,
@@ -359,6 +360,38 @@ export async function setProblemStatus(actor: Actor, id: string, status: Content
   });
   await invalidate(problemViewCacheKey(row.slug));
   return toContentProblem(row);
+}
+
+/** Problems one by one, so one that can't change (not validated, deleted) doesn't stop the rest. */
+export async function setProblemsStatus(
+  actor: Actor,
+  ids: string[],
+  status: ContentStatus,
+): Promise<ContentBulkStatusResult> {
+  const titles = new Map(
+    (
+      await prisma.problem.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, title: true },
+      })
+    ).map((p) => [p.id, p.title]),
+  );
+  const result: ContentBulkStatusResult = { done: 0, failed: [] };
+  for (const id of ids) {
+    const title = titles.get(id);
+    if (!title) {
+      result.failed.push({ id, title: id, message: "Problem not found" });
+      continue;
+    }
+    try {
+      await setProblemStatus(actor, id, status);
+      result.done++;
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      result.failed.push({ id, title, message: err.message });
+    }
+  }
+  return result;
 }
 
 /** Runs the reference solutions again, e.g. after the code runner was offline. */

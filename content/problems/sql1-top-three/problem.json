@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Three most expensive",
+  "difficulty": "easy",
+  "compare": "rows_ordered",
+  "tags": ["order-by", "limit"],
+  "hints": [
+    "Sort by price from high to low, with the item name as the tie-breaker.",
+    "Then keep only the first three rows with `LIMIT 3`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO menu VALUES ('Samosa', 'snack', 15, 'yes'), ('Veg Thali', 'meal', 120, 'yes'), ('Chai', 'drink', 12, 'yes'), ('Chicken Roll', 'snack', 70, 'no'), ('Masala Dosa', 'meal', 60, 'yes');",
+      "sample": true,
+      "explanation": "The three highest prices are 120, 70 and 60."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Chai', 'drink', 12, 'yes'), ('Samosa', 'snack', 15, 'yes');",
+      "sample": true,
+      "explanation": "Only two items, so both are shown."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Poha', 'snack', 30, 'yes'), ('Idli', 'snack', 30, 'yes'), ('Upma', 'snack', 30, 'yes'), ('Dosa', 'meal', 30, 'yes');"
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Lassi', 'drink', 40, 'yes'), ('Thali', 'meal', 100, 'yes'), ('Biryani', 'meal', 100, 'no'), ('Paratha', 'meal', 50, 'yes'), ('Water', 'drink', 10, 'yes');"
+    },
+    { "input": "INSERT INTO menu VALUES ('Tea', 'drink', 10, 'yes');" }
+  ]
+}

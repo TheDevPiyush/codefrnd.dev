@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Hollow square",
+  "difficulty": "easy",
+  "tags": ["nested-loops", "patterns"],
+  "hints": [
+    "Two loops: rows from 1 to n, and inside, columns from 1 to n.",
+    "A spot is on the edge when `row == 1 || row == n || col == 1 || col == n`. Print `*` there, and a space everywhere else.",
+    "`System.out.println()` after the inner loop ends each row."
+  ],
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "The edges are stars and the inside is spaces."
+    },
+    {
+      "input": "2\n",
+      "sample": true,
+      "explanation": "A 2 by 2 square is all edge, so it's all stars."
+    },
+    { "input": "1\n" },
+    { "input": "3\n" },
+    { "input": "6\n" },
+    { "input": "10\n" }
+  ]
+}

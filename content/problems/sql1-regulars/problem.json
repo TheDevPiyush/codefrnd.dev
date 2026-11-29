@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "Regular customers",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["group-by", "having"],
+  "hints": [
+    "First count the orders per customer with `GROUP BY customer`.",
+    "Then keep only the groups you want with `HAVING COUNT(*) >= 3`. `WHERE` can't do this."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Asha', 'Chai', 2, 12), (2, 'Rahul', 'Samosa', 4, 15), (3, 'Asha', 'Samosa', 1, 15), (4, 'Asha', 'Lassi', 1, 40), (5, 'Rahul', 'Chai', 1, 12);",
+      "sample": true,
+      "explanation": "Asha has 3 orders. Rahul has only 2."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Priya', 'Chai', 1, 12);",
+      "sample": true,
+      "explanation": "Nobody has 3 orders, so the result is empty."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Tea', 1, 10), (2, 'A', 'Tea', 1, 10), (3, 'A', 'Tea', 1, 10), (4, 'B', 'Tea', 1, 10), (5, 'B', 'Tea', 1, 10), (6, 'B', 'Tea', 1, 10), (7, 'B', 'Tea', 1, 10);"
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Tea', 1, 10), (2, 'B', 'Tea', 1, 10), (3, 'A', 'Tea', 1, 10), (4, 'C', 'Tea', 1, 10), (5, 'C', 'Tea', 1, 10), (6, 'C', 'Tea', 1, 10);"
+    }
+  ]
+}

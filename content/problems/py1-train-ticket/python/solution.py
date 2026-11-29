@@ -1,0 +1,7 @@
+print("TRAIN TICKET")
+print()
+print("From: Pune")
+print("To: Mumbai")
+print("Passengers:", 2)
+print("Fare:", 350, "each")
+print("Total fare:", 2 * 350)

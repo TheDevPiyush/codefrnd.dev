@@ -1,0 +1,31 @@
+{
+  "kind": "exercise",
+  "title": "Menu card",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["select"],
+  "hints": [
+    "You need two columns, and neither of them is in the table as it is: you build both.",
+    "Join text with `||`: `item || ' - Rs ' || price`.",
+    "The second column is `price * 2`. Give each column its name with `AS`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO menu VALUES ('Samosa', 'snack', 15, 'yes'), ('Chai', 'drink', 12, 'yes');",
+      "sample": true,
+      "explanation": "Each item becomes one line of text, and its price is doubled."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Masala Dosa', 'meal', 60, 'yes');",
+      "sample": true,
+      "explanation": "One item: one row."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Chicken Roll', 'snack', 70, 'no'), ('Cold Coffee', 'drink', 45, 'yes'), ('Egg Puff', 'snack', 25, 'no'), ('Water', 'drink', 0, 'yes');"
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Veg Thali', 'meal', 120, 'yes'), ('Idli', 'snack', 30, 'yes');"
+    },
+    { "input": "" }
+  ]
+}

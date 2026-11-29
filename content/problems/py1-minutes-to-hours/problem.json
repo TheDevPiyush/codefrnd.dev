@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "Minutes to hours",
+  "difficulty": "easy",
+  "tags": ["maths", "input"],
+  "hints": [
+    "There are 60 minutes in an hour. How many whole hours fit in the minutes? That's `//`.",
+    "The minutes left over after the whole hours are the remainder, `%`.",
+    "Print with an f-string: `f\"{hours} h {mins} min\"`."
+  ],
+  "tests": [
+    {
+      "input": "125\n",
+      "sample": true,
+      "explanation": "125 minutes is 2 whole hours (120) with 5 minutes left."
+    },
+    {
+      "input": "45\n",
+      "sample": true,
+      "explanation": "Less than an hour: 0 hours and 45 minutes."
+    },
+    { "input": "60\n" },
+    { "input": "0\n" },
+    { "input": "59\n" },
+    { "input": "61\n" },
+    { "input": "1440\n" },
+    { "input": "3599\n" }
+  ]
+}

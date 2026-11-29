@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Class stats",
+  "difficulty": "easy",
+  "tags": ["loops", "input"],
+  "hints": [
+    "Read the first mark before the loop: it starts both the total and the lowest. Then loop `n - 1` more times.",
+    "Keep the lowest with `lowest = Math.min(lowest, marks);`.",
+    "For the average, cast first: `(double) total / n`, and print it with `System.out.printf(\"Average: %.2f%n\", ...)`."
+  ],
+  "tests": [
+    {
+      "input": "3\n78\n91\n65\n",
+      "sample": true,
+      "explanation": "78 + 91 + 65 = 234. 234 / 3 = 78.00. The lowest is 65."
+    },
+    {
+      "input": "1\n50\n",
+      "sample": true,
+      "explanation": "One mark is the total, the average and the lowest."
+    },
+    { "input": "4\n40\n40\n40\n40\n" },
+    { "input": "3\n10\n20\n25\n" },
+    { "input": "5\n100\n100\n100\n100\n0\n" },
+    { "input": "6\n55\n72\n38\n91\n64\n80\n" }
+  ]
+}

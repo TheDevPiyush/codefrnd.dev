@@ -145,6 +145,12 @@ export const ProblemPatchSchema = ProblemInputSchema.partial().extend({
 
 export const ContentStatusChangeSchema = z.object({ status: z.enum(CONTENT_STATUSES) });
 
+/** One status for many items at once. Each still goes through its own save path. */
+export const ContentBulkStatusSchema = z.object({
+  ids: z.array(z.string().min(1).max(64)).min(1).max(500),
+  status: z.enum(CONTENT_STATUSES),
+});
+
 export const ContentProblemsQuerySchema = z.object({
   status: z.enum(CONTENT_STATUSES).optional(),
   kind: z.enum(PROBLEM_KINDS).optional(),

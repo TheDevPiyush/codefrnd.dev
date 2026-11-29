@@ -1,0 +1,31 @@
+{
+  "kind": "exercise",
+  "title": "Shop summary",
+  "difficulty": "easy",
+  "compare": "rows_ordered",
+  "tags": ["sum", "avg", "min-max"],
+  "hints": [
+    "The value of one order is `qty * price`. Every column works on that.",
+    "`SUM(qty * price)` is the revenue. `MIN` and `MAX` work the same way.",
+    "Round the average with `ROUND(AVG(qty * price), 2)`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Asha', 'Chai', 2, 12), (2, 'Rahul', 'Samosa', 4, 15), (3, 'Asha', 'Veg Thali', 1, 120);",
+      "sample": true,
+      "explanation": "The orders are worth 24, 60 and 120. Total 204, average 68.0, smallest 24, largest 120."
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'Priya', 'Chai', 1, 12), (2, 'Kabir', 'Chai', 1, 12), (3, 'Meera', 'Samosa', 1, 15);",
+      "sample": true,
+      "explanation": "39 in total. 39 / 3 = 13.0."
+    },
+    { "input": "INSERT INTO orders VALUES (1, 'A', 'Tea', 1, 10);" },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Tea', 1, 10), (2, 'B', 'Tea', 2, 10), (3, 'C', 'Puff', 1, 25);"
+    },
+    {
+      "input": "INSERT INTO orders VALUES (1, 'A', 'Thali', 3, 120), (2, 'B', 'Chai', 7, 12), (3, 'C', 'Samosa', 2, 15), (4, 'D', 'Lassi', 1, 40), (5, 'E', 'Chai', 1, 12), (6, 'F', 'Puff', 4, 25);"
+    }
+  ]
+}

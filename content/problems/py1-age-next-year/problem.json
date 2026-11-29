@@ -1,0 +1,19 @@
+{
+  "kind": "exercise",
+  "title": "Age next year",
+  "difficulty": "easy",
+  "tags": ["input", "f-strings"],
+  "hints": [
+    "The starter already reads both lines. `age` is text, so turn it into a number with `int()`.",
+    "Use an f-string and do the `+ 1` inside the braces.",
+    "Mind the full stop at the end of the sentence."
+  ],
+  "tests": [
+    { "input": "Asha\n19\n", "sample": true, "explanation": "19 + 1 is 20." },
+    { "input": "Rahul\n0\n", "sample": true, "explanation": "A baby who is 0 will be 1." },
+    { "input": "Priya\n21\n" },
+    { "input": "Arjun Mehta\n45\n" },
+    { "input": "Dadi\n99\n" },
+    { "input": "Kabir\n1\n" }
+  ]
+}

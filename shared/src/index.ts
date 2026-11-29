@@ -16,5 +16,6 @@ export * from "./schemas/content";
 export * from "./schemas/practice";
 export * from "./schemas/user";
 export * from "./schemas/workspace";
+export * from "./sql-box";
 export * from "./types/api";
 export * from "./web";

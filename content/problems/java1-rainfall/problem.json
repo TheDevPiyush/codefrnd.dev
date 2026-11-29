@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Rainfall week",
+  "difficulty": "easy",
+  "tags": ["arrays"],
+  "hints": [
+    "Read the 7 values into an `int[7]`.",
+    "For the wettest day, keep the index of the biggest value so far. Use `>` so that a tie keeps the earlier day.",
+    "Days count from 1, so print the index + 1. Count the days where the value is 0."
+  ],
+  "tests": [
+    {
+      "input": "0 12 5 0 40 3 0\n",
+      "sample": true,
+      "explanation": "Day 5 had the most rain (40 mm). Days 1, 4 and 7 were dry."
+    },
+    {
+      "input": "8 8 2 8 1 1 1\n",
+      "sample": true,
+      "explanation": "Days 1, 2 and 4 tie on 8 mm, so the earliest, day 1, wins. No day was dry."
+    },
+    { "input": "0 0 0 0 0 0 0\n" },
+    { "input": "1 2 3 4 5 6 7\n" },
+    { "input": "100 0 0 0 0 0 99\n" },
+    { "input": "0 0 0 0 0 0 5\n" }
+  ]
+}

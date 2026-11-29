@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Above average",
+  "difficulty": "easy",
+  "tags": ["lists", "loops"],
+  "hints": [
+    "First turn the line into a list of numbers: split it, then `append(int(...))` in a loop.",
+    "The average is `sum(marks) / len(marks)`.",
+    "Loop over the marks and count the ones that are strictly greater than the average."
+  ],
+  "tests": [
+    {
+      "input": "78 91 65 88\n",
+      "sample": true,
+      "explanation": "The average is 80.5. 91 and 88 are above it."
+    },
+    {
+      "input": "50 50 50\n",
+      "sample": true,
+      "explanation": "Everyone is exactly at the average, so nobody is above it."
+    },
+    { "input": "100\n" },
+    { "input": "0 100\n" },
+    { "input": "10 20 30 40 50 60\n" },
+    { "input": "1 1 1 1 5\n" },
+    { "input": "99 98 97 96 0\n" }
+  ]
+}

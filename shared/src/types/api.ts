@@ -156,6 +156,12 @@ export interface ContentProblem extends ContentProblemSummary, ContentReview {
   validationReport: ValidationReport | null;
 }
 
+/** A bulk status change: how many items now have the status, and the ones that couldn't. */
+export interface ContentBulkStatusResult {
+  done: number;
+  failed: { id: string; title: string; message: string }[];
+}
+
 /** What every piece of content carries about its lifecycle. */
 interface ContentLifecycle {
   id: string;

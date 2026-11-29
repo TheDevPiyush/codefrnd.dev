@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Marksheet",
+  "difficulty": "medium",
+  "tags": ["methods", "loops", "project"],
+  "hints": [
+    "Step 1: read and echo each line (`sc.next()` for the name, `sc.nextInt()` three times). Step 2: total and percentage. Step 3: pass or fail. Step 4: the topper.",
+    "Pass means every subject is 35 or more: `a >= 35 && b >= 35 && c >= 35`.",
+    "Print each line with `System.out.printf(\"%s %d %.2f%% %s%n\", name, total, percent, result)`, where `%d` stands for a whole number. Keep the best total and its name; use `>` so the earlier student wins a tie."
+  ],
+  "tests": [
+    {
+      "input": "3\nAsha 80 75 85\nRahul 90 30 88\nPriya 70 70 72\n",
+      "sample": true,
+      "explanation": "Asha has 240, which is 80.00%. Rahul scored 30 in one subject, so he fails even though his other marks are high. Asha has the highest total, so she's the topper."
+    },
+    {
+      "input": "2\nArjun 60 60 60\nMeera 50 70 60\n",
+      "sample": true,
+      "explanation": "Both have 180. Arjun came first, so he's the topper."
+    },
+    {
+      "input": "1\nKabir 35 35 35\n"
+    },
+    {
+      "input": "4\nA 34 100 100\nB 100 34 100\nC 100 100 34\nD 35 35 35\n"
+    },
+    {
+      "input": "3\nOm 0 0 0\nIsha 99 98 100\nDev 100 100 97\n"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Star triangle",
+  "difficulty": "easy",
+  "tags": ["nested-loops", "patterns"],
+  "hints": [
+    "The outer loop goes over the rows: `for row in range(1, n + 1)`.",
+    "Row number `row` has `row` stars. The inner loop prints one `*` per round with `end=\"\"`.",
+    "After the inner loop, an empty `print()` moves to the next row."
+  ],
+  "tests": [
+    { "input": "4\n", "sample": true, "explanation": "4 rows: 1, 2, 3 and 4 stars." },
+    { "input": "1\n", "sample": true, "explanation": "One row with one star." },
+    { "input": "2\n" },
+    { "input": "6\n" },
+    { "input": "10\n" }
+  ]
+}

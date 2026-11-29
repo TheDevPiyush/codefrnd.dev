@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Perfect numbers",
+  "difficulty": "medium",
+  "tags": ["methods", "loops"],
+  "hints": [
+    "`sumOfDivisors(n)`: loop `d` from 1 to `n - 1`, and add `d` when `n % d == 0`.",
+    "A number is perfect when `sumOfDivisors(i) == i`. Be careful with 1: it has no divisors smaller than itself, so its sum is 0.",
+    "Count how many you print. If the count is 0 at the end, print `none`."
+  ],
+  "tests": [
+    {
+      "input": "30\n",
+      "sample": true,
+      "explanation": "6 = 1 + 2 + 3 and 28 = 1 + 2 + 4 + 7 + 14. No other number up to 30 is perfect."
+    },
+    {
+      "input": "5\n",
+      "sample": true,
+      "explanation": "The smallest perfect number is 6, so there are none up to 5."
+    },
+    { "input": "1\n" },
+    { "input": "6\n" },
+    { "input": "500\n" },
+    { "input": "10000\n" }
+  ]
+}

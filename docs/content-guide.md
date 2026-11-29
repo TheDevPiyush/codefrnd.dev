@@ -92,9 +92,12 @@ Rules for Try it blocks:
   └───────┴───────┘
   ```
 
-- **C**: a full program with `#include <stdio.h>` and `int main(void)`. Compiled as C17 with gcc.
-- **JavaScript**: plain JavaScript run by Bun (no browser, no DOM). Print with `console.log`.
 - **Python**: Python 3. Print with `print`, read with `input()`.
+- **Java**: a full program, `public class Main` with `public static void main(String[] args)`, in
+  `Main.java` (Java 17). Read with `Scanner`. Java runs only on the server (no browser runner), so a
+  Run takes a second or two; don't make a lesson depend on running something many times.
+- A Try it program must finish without an error. To show an error message, put it in a plain
+  `text` block outside the Try it.
 
 The last part of every lesson points to the exercise in one or two lines ("Now solve the exercise:
 …"). Don't explain the answer.
@@ -122,15 +125,13 @@ exercises should feel doable in 5 to 10 minutes. The program reads its input fro
 Starter code for each language (the reading is done for them in beginner courses; intermediate
 courses can leave more to the learner):
 
-| Language   | Entry file  | Read a number                                                     |
-| ---------- | ----------- | ----------------------------------------------------------------- |
-| python     | `main.py`   | `n = int(input())`                                                |
-| javascript | `index.js`  | `const n = Number(require("fs").readFileSync(0, "utf8").trim());` |
-| c          | `main.c`    | `int n; scanf("%d", &n);`                                         |
-| sql        | `query.sql` | (none: the tables are made by `setupSql` and each test)           |
+| Language | Entry file  | Read a number                                                             |
+| -------- | ----------- | ------------------------------------------------------------------------- |
+| python   | `main.py`   | `n = int(input())`                                                        |
+| java     | `Main.java` | `Scanner sc = new Scanner(System.in);` then `int n = sc.nextInt();`       |
+| sql      | `main.sql`  | (none: the tables are made by `setupSql` and each test)                   |
 
-JavaScript reads all of stdin at once. For several lines:
-`const lines = require("fs").readFileSync(0, "utf8").trim().split("\n");`
+Java starts a new JVM for every test, so keep Java problems to about 6 hidden tests.
 
 **SQL exercises** work differently:
 
@@ -143,20 +144,23 @@ JavaScript reads all of stdin at once. For several lines:
 
 ## The courses
 
-| Course                    | Slug                  | language     | level  | access | free_lessons |
-| ------------------------- | --------------------- | ------------ | ------ | ------ | ------------ |
-| Python for Beginners      | `python-beginners`    | `python`     | easy   | free   | 0            |
-| Python, the Next Step     | `python-intermediate` | `python`     | medium | gold   | 4            |
-| JavaScript for Beginners  | `js-beginners`        | `javascript` | easy   | free   | 0            |
-| JavaScript, the Next Step | `js-intermediate`     | `javascript` | medium | gold   | 4            |
-| SQL for Beginners         | `sql-beginners`       | `sql`        | easy   | free   | 0            |
-| SQL, the Next Step        | `sql-intermediate`    | `sql`        | medium | gold   | 4            |
-| C for Beginners           | `c-beginners`         | `c`          | easy   | free   | 0            |
-| C, the Next Step          | `c-intermediate`      | `c`          | medium | gold   | 4            |
+Built in this order, one course at a time:
+
+| Course                  | Slug                  | language | level  | access | freeLessons |
+| ----------------------- | --------------------- | -------- | ------ | ------ | ----------- |
+| Python for Beginners    | `python-beginners`    | `python` | easy   | free   | 0           |
+| SQL for Beginners       | `sql-beginners`       | `sql`    | easy   | free   | 0           |
+| Java for Beginners      | `java-beginners`      | `java`   | easy   | free   | 0           |
+| Python, the Next Step   | `python-intermediate` | `python` | medium | zs     | 4           |
+| SQL, the Next Step      | `sql-intermediate`    | `sql`    | medium | zs     | 4           |
+| Java, the Next Step     | `java-intermediate`   | `java`   | medium | zs     | 4           |
+
+`access` is `free`, `zs` (Zero to Syntax) or `ss` (Syntax to Server). Beginner courses are free:
+they're how people find us. JavaScript and C come later.
 
 Titles are placeholders; change them if better ones come up. Exercise slugs start with the course
-slug's short form so they never clash between courses: `py1-`, `py2-`, `js1-`, `js2-`, `sql1-`,
-`sql2-`, `c1-`, `c2-` (for example `py1-even-or-odd`).
+slug's short form so they never clash between courses: `py1-`, `py2-`, `sql1-`, `sql2-`, `java1-`,
+`java2-` (for example `py1-even-or-odd`).
 
 Beginner courses: about 20 to 30 lessons in 5 to 7 sections. Intermediate: about 20 to 30 lessons
 in 5 to 7 sections. Start each course by writing its outline (sections, lesson titles, one line on
@@ -166,30 +170,69 @@ Rough scope, to adjust in the outline:
 
 - **Beginner (any language)**: what a program is, printing, values and variables, numbers and
   text, input, decisions, loops, lists/arrays, functions, small programs that put it together.
-  C beginners also need `int`/`float`/`char` and `printf` formats early, and stop before pointers
-  get deep. SQL beginners: tables and rows, `SELECT`, `WHERE`, `ORDER BY`, `LIMIT`, functions like
+  Java beginners also need `int`/`double`/`boolean`/`char`/`String` and integer division early,
+  and stop before objects and classes (`class Main` is explained just enough to get going). SQL
+  beginners: tables and rows, `SELECT`, `WHERE`, `ORDER BY`, `LIMIT`, functions like
   `COUNT`/`SUM`/`AVG`, `GROUP BY`, a first simple `JOIN`.
-- **Intermediate**: the gaps people usually have (scope, mutability, references/pointers, string
-  handling), then dictionaries/objects/structs, sorting and searching, recursion, error handling,
+- **Intermediate**: the gaps people usually have (scope, mutability, references, string
+  handling), then dictionaries/maps/classes, sorting and searching, recursion, error handling,
   files or modules where they fit the language, and problem-solving patterns (counting,
   two pointers, prefix sums). SQL intermediate: joins of every kind, subqueries, `HAVING`,
   `CASE`, window functions, `NULL` traps, designing tables.
 - The first 4 lessons of an intermediate course are the free preview, so make them strong and
   self-contained: they decide whether someone pays.
 
-## The CSV
+## Practice problems
 
-Download the template from Admin → Courses → **CSV template**. Columns:
-`type, slug, title, summary, description, language, level, access, free_lessons, section, body,
-estimated_minutes, code, exercise`.
+Practice lives outside courses, on the Puzzles and Drills pages.
 
-- One `course` row first (title, slug, summary up to 300 characters, description in Markdown,
-  language, level, access, free_lessons). Then one `lesson` row per lesson, in order.
-- Lesson rows: title, slug, section (write it on the first lesson of each section; the rows below
-  keep it), body, estimated_minutes, code (only for a lesson without an exercise), exercise (the
-  exercise's slug).
-- Cells with commas, quotes or line breaks must be quoted, with `"` doubled inside. Write the CSV
-  with a real CSV library rather than by hand.
+- **Puzzles** (`kind: "puzzle"`, slugs `pz-…`): short logic and pattern problems. Star and number
+  patterns, digit tricks (sum, reverse, palindrome number), number logic (FizzBuzz, leap year,
+  primes, GCD), small simulations. Mostly easy, some medium.
+- **Drills** (`kind: "drill"`): DSA (slugs `dr-…`: arrays, strings, counting with dicts and maps,
+  binary search, two pointers, prefix sums, stacks; easy to hard) and SQL (slugs `sqd-…`, on a few
+  realistic schemas such as a college, a shop's orders, train bookings).
+- Puzzles and DSA drills come in **Python and Java**, with a starter and a reference solution in
+  each. SQL drills are SQL only. All are `access: "free"` for now.
+- Tags use course topic names (`loops`, `lists`, `strings`, `functions`, `group-by`…) so a lesson
+  can end with "More practice" links to two or three matching problems.
+- Same statement voice, hints and test rules as exercises. Hard drills still say plainly what to do.
+
+## Where content lives
+
+Everything is written in the repo, under `content/`, and checked before it's sent:
+
+```
+content/
+  courses/python-beginners/
+    outline.md              the approved outline
+    course.json             title, summary, description, language, level, access, freeLessons
+    lessons/01-what-is-a-program.md
+  problems/py1-even-or-odd/
+    problem.json            kind, title, difficulty, access, tags, hints, compare, tests, timeLimitMs
+    statement.md
+    python/main.py          starter        python/solution.py    reference solution
+    java/Main.java          starter        java/Solution.java    reference solution (class Main)
+    sql/main.sql            starter        sql/solution.sql      (with setup.sql next to problem.json)
+```
+
+Lesson files are read in name order (`01-`, `02-`, …), which sets their order. Each starts with
+frontmatter:
+
+```markdown
+---
+slug: printing-and-variables
+title: Printing and variables
+section: Getting started
+minutes: 12
+exercise: py1-print-your-name # or, for a lesson without one: code: "print('hi')"
+---
+```
+
+`bun run content:check [folder]` (from the repo root, no network) runs every Try it block and
+compares its output with the lesson, runs every reference solution on every test (and makes sure
+Python and Java agree), and flags the phrases and habits listed above. Nothing is pushed until it
+passes.
 
 ## Getting it into the platform
 
@@ -199,17 +242,21 @@ Content goes to the production site as drafts. Learners never see drafts.
    git and chat logs; revoke it when the work is done.
 2. `GET https://api.codefrnd.dev/api/content/schema` (header `Authorization: Bearer cfk_…`) returns
    the exact JSON schemas. Trust them over this guide if they differ.
-3. Each exercise: `PUT /api/content/problems/by-slug/<slug>` with the problem JSON
-   (`kind: "exercise"`). It creates or updates it. Then `POST /api/content/problems/<id>/validate`
-   runs the reference solution on every test; fix anything that fails.
-4. Write the course CSV, with each lesson's `exercise` set to its slug.
-5. Admin → Courses → **Import CSV**: review the course, every lesson and the exercises, then
-   **Import course**.
-6. Read it on the site as a learner would. Publish the exercises, then the lessons and the course.
+3. `CODEFRND_API_KEY=cfk_… bun run content:push content/courses/python-beginners` sends the
+   course's exercises (and waits for the lab to validate each), then the course and its lessons.
+   Point it at a problem folder, or at `content/problems`, to send practice problems. It's safe to
+   run again: everything is matched by slug and unchanged content is left alone.
+4. Read it on the site as a learner would. Publish the exercises, then the lessons and the course
+   (Admin). Puzzles and drills publish on their own.
+5. Once something is published, changing it goes live at once, so a push that changes it needs a
+   key with `content:publish` too.
+
+The CSV import (Admin → Courses → **Import CSV**, template under **CSV template**) still works for
+small courses made by hand.
 
 ## Before you hand a course over
 
-- Every Try it block runs as is and its output is exactly right.
+- `bun run content:check` passes: every Try it runs as is and its output is exactly right.
 - Every exercise validates and uses only what earlier lessons taught.
 - Paragraphs are short, with space around every block. No robotic phrases (see the list above).
 - Read one lesson out loud. If it sounds like a person talking, it's right.

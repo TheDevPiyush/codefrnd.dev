@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Add two students",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["insert", "create-table"],
+  "hints": [
+    "One `INSERT INTO students VALUES (...), (...);` can add both rows.",
+    "The values go in the same order as the columns: id, name, city, marks. Text goes in single quotes.",
+    "After the `INSERT`, write `SELECT * FROM students;` to show the whole table."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'Pune', 91), (2, 'Rahul', 'Delhi', 64);",
+      "sample": true,
+      "explanation": "The two students already there, plus Meera and Dev."
+    },
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The table starts empty, so only your two students show."
+    },
+    { "input": "INSERT INTO students VALUES (3, 'Priya', 'Chennai', 78);" },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'Pune', 91), (2, 'Rahul', 'Delhi', 64), (3, 'Priya', 'Chennai', 78), (4, 'Arjun', 'Jaipur', 55), (5, 'Kabir', 'Delhi', 67);"
+    }
+  ]
+}

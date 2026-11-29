@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Fix the bugs",
+  "difficulty": "easy",
+  "tags": ["errors"],
+  "hints": [
+    "Press **Run** and read the first error. Go to its line number and fix that one thing, then run again.",
+    "Look for a quote that never closes, a word with the wrong capital letter, and a line that doesn't end with `;`.",
+    "Line 3 is missing a closing quote, line 4 has `system` with a small s, and line 5 is missing its `;`."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "Once the three mistakes are fixed, the program prints four lines."
+    }
+  ]
+}

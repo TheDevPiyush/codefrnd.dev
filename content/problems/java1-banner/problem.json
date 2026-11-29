@@ -1,0 +1,22 @@
+{
+  "kind": "exercise",
+  "title": "Banner",
+  "difficulty": "easy",
+  "tags": ["methods", "loops"],
+  "hints": [
+    "The border line is `+`, then `word.length() + 2` dashes, then `+`. Build it with a loop, or with a `StringBuilder`.",
+    "The middle line is `\"| \" + word + \" |\"`.",
+    "Print the border, the middle line and the border again, all inside the method."
+  ],
+  "tests": [
+    {
+      "input": "chai\nsamosa\n",
+      "sample": true,
+      "explanation": "chai has 4 letters, so its border has 6 dashes. samosa's has 8."
+    },
+    { "input": "a\nhello\n", "sample": true, "explanation": "A one-letter word gets 3 dashes." },
+    { "input": "Java\nis\n" },
+    { "input": "codefrnd\nx\n" },
+    { "input": "Mumbai\nDelhi\n" }
+  ]
+}

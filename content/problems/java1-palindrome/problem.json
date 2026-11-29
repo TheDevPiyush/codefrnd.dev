@@ -1,0 +1,20 @@
+{
+  "kind": "exercise",
+  "title": "Palindrome",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "Make the word small first with `toLowerCase()`, so capitals don't matter.",
+    "`new StringBuilder(word).reverse().toString()` gives the word backwards.",
+    "Compare the two Strings with `.equals()`, not `==`."
+  ],
+  "tests": [
+    { "input": "Madam\n", "sample": true, "explanation": "madam backwards is madam." },
+    { "input": "chai\n", "sample": true, "explanation": "chai backwards is iahc." },
+    { "input": "a\n" },
+    { "input": "Noon\n" },
+    { "input": "abca\n" },
+    { "input": "MALAYALAM\n" },
+    { "input": "ab\n" }
+  ]
+}

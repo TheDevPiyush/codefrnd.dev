@@ -1,0 +1,29 @@
+{
+  "kind": "exercise",
+  "title": "ATM notes",
+  "difficulty": "medium",
+  "tags": ["arrays", "loops", "project"],
+  "hints": [
+    "Check the bad amounts first: `amount <= 0 || amount % 10 != 0` means `Invalid amount`.",
+    "Put the notes in an array, biggest first: `{500, 200, 100, 50, 20, 10}`. For each note, `amount / note` is how many to give, and `amount % note` is what's left.",
+    "Only print a note when its count is more than 0. Keep a running total of the notes for the last line."
+  ],
+  "tests": [
+    {
+      "input": "1880\n",
+      "sample": true,
+      "explanation": "3 x 500 = 1500, then 1 x 200, 1 x 100, 1 x 50, 1 x 20 and 1 x 10: 1880 in 8 notes."
+    },
+    {
+      "input": "255\n",
+      "sample": true,
+      "explanation": "The machine has no 5 rupee notes, so 255 can't be paid."
+    },
+    { "input": "10\n" },
+    { "input": "0\n" },
+    { "input": "-500\n" },
+    { "input": "500\n" },
+    { "input": "990\n" },
+    { "input": "100000\n" }
+  ]
+}

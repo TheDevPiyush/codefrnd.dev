@@ -1,4 +1,5 @@
 import {
+  ContentBulkStatusSchema,
   ContentCoursesQuerySchema,
   ContentProblemsQuerySchema,
   ContentStatusChangeSchema,
@@ -26,6 +27,7 @@ import {
   patchProblem,
   restoreProblemRevision,
   setProblemDeleted,
+  setProblemsStatus,
   setProblemStatus,
   upsertProblem,
   validateProblem,
@@ -45,6 +47,7 @@ import {
   setCourseDeleted,
   setCourseStatus,
   setLessonDeleted,
+  setLessonsStatus,
   setLessonStatus,
   upsertCourse,
   upsertLesson,
@@ -66,6 +69,7 @@ const INPUT_SCHEMAS = {
   lesson: z.toJSONSchema(LessonInputSchema, { io: "input" }),
   lessonPatch: z.toJSONSchema(LessonPatchSchema, { io: "input" }),
   status: z.toJSONSchema(ContentStatusChangeSchema, { io: "input" }),
+  bulkStatus: z.toJSONSchema(ContentBulkStatusSchema, { io: "input" }),
 };
 
 contentRouter.get("/schema", requireScope("content:read"), (_req, res) => {
@@ -74,6 +78,11 @@ contentRouter.get("/schema", requireScope("content:read"), (_req, res) => {
 
 contentRouter.get("/problems", requireScope("content:read"), async (req, res) => {
   res.json(await listProblems(ContentProblemsQuerySchema.parse(req.query)));
+});
+
+contentRouter.post("/problems/status", requireScope("content:publish"), async (req, res) => {
+  const { ids, status } = ContentBulkStatusSchema.parse(req.body);
+  res.json(await setProblemsStatus(actorOf(req), ids, status));
 });
 
 contentRouter.get("/problems/by-slug/:slug", requireScope("content:read"), async (req, res) => {
@@ -203,6 +212,15 @@ contentRouter.put(
     const input = LessonInputSchema.parse(req.body);
     const { lesson, created } = await upsertLesson(actorOf(req), courseId, slug, input);
     res.status(created ? 201 : 200).json(lesson);
+  },
+);
+
+contentRouter.post(
+  "/courses/:id/lessons/status",
+  requireScope("content:publish"),
+  async (req, res) => {
+    const { ids, status } = ContentBulkStatusSchema.parse(req.body);
+    res.json(await setLessonsStatus(actorOf(req), IdSchema.parse(req.params.id), ids, status));
   },
 );
 

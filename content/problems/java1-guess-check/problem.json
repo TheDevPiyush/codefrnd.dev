@@ -1,0 +1,22 @@
+{
+  "kind": "exercise",
+  "title": "Guess check",
+  "difficulty": "easy",
+  "tags": ["break-continue", "while-loops"],
+  "hints": [
+    "Read the secret first. Then `while (true)`: read a guess and add 1 to a `tries` counter.",
+    "If the guess equals the secret, `break`. Otherwise print `higher` when the secret is bigger, or `lower` when it's smaller.",
+    "After the loop, print `\"Got it in \" + tries + \" tries\"`."
+  ],
+  "tests": [
+    {
+      "input": "42\n50\n30\n42\n",
+      "sample": true,
+      "explanation": "50 is too big (lower), 30 is too small (higher), and 42 is right on the 3rd try."
+    },
+    { "input": "7\n7\n", "sample": true, "explanation": "Right first time." },
+    { "input": "1\n100\n50\n25\n12\n6\n3\n2\n1\n" },
+    { "input": "100\n1\n99\n100\n" },
+    { "input": "55\n60\n50\n58\n52\n55\n" }
+  ]
+}

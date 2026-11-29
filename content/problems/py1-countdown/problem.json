@@ -1,0 +1,19 @@
+{
+  "kind": "exercise",
+  "title": "Countdown",
+  "difficulty": "easy",
+  "tags": ["while-loops"],
+  "hints": [
+    "Start a counter at `n`. Keep looping while it's greater than 0.",
+    "Inside the loop, print the counter, then take 1 away from it with `-= 1`.",
+    "Print `Go!` after the loop, not inside it. With `n` = 0 the loop never runs, and only `Go!` prints."
+  ],
+  "tests": [
+    { "input": "3\n", "sample": true, "explanation": "Count down 3, 2, 1, then Go!" },
+    { "input": "1\n", "sample": true, "explanation": "Just 1, then Go!" },
+    { "input": "0\n" },
+    { "input": "5\n" },
+    { "input": "10\n" },
+    { "input": "2\n" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Water tank",
+  "difficulty": "easy",
+  "tags": ["variables"],
+  "hints": [
+    "Make one `int` variable, `water`, and start it at 500.",
+    "After each use, take the litres away with `water -= 120;` (and so on), then print.",
+    "Print with text and the variable: `\"After morning: \" + water`."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "500 - 120 = 380, 380 - 85 = 295, 295 - 140 = 155."
+    }
+  ]
+}

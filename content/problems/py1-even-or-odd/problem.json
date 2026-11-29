@@ -1,0 +1,19 @@
+{
+  "kind": "exercise",
+  "title": "Even or odd",
+  "difficulty": "easy",
+  "tags": ["if-else", "maths"],
+  "hints": [
+    "A number is even when dividing it by 2 leaves nothing over.",
+    "`n % 2 == 0` is `True` for even numbers. Use it as the question in your `if`."
+  ],
+  "tests": [
+    { "input": "4\n", "sample": true, "explanation": "4 % 2 is 0, so 4 is even." },
+    { "input": "7\n", "sample": true, "explanation": "7 % 2 is 1, so 7 is odd." },
+    { "input": "0\n" },
+    { "input": "-3\n" },
+    { "input": "-8\n" },
+    { "input": "1\n" },
+    { "input": "1000001\n" }
+  ]
+}

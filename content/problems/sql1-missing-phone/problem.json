@@ -1,0 +1,28 @@
+{
+  "kind": "exercise",
+  "title": "Missing phone numbers",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["null"],
+  "hints": [
+    "`phone = NULL` never matches anything. You need a special check for missing values.",
+    "Use `WHERE phone IS NULL`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', '98765 43210'), (2, 'Rahul', NULL), (3, 'Kabir', NULL);",
+      "sample": true,
+      "explanation": "Rahul and Kabir have no phone number."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Priya', '91234 56789');",
+      "sample": true,
+      "explanation": "Everyone has a phone, so the result is empty."
+    },
+    { "input": "INSERT INTO customers VALUES (1, 'A', NULL), (2, 'B', NULL), (3, 'C', NULL);" },
+    {
+      "input": "INSERT INTO customers VALUES (7, 'Meera', NULL), (8, 'Dev', '90000 00000'), (9, 'Isha', NULL), (10, 'Om', '0');"
+    },
+    { "input": "" }
+  ]
+}

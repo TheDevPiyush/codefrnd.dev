@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Cheap veg, or a drink",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["where", "and-or"],
+  "hints": [
+    "There are two ways for a row to be kept. Write each one, then join them with `OR`.",
+    "The first way has two parts that must both be true: `veg = 'yes' AND price < 50`. Put it in brackets."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO menu VALUES ('Samosa', 'snack', 15, 'yes'), ('Masala Dosa', 'meal', 60, 'yes'), ('Egg Puff', 'snack', 25, 'no'), ('Mango Shake', 'drink', 80, 'yes');",
+      "sample": true,
+      "explanation": "Samosa is veg and under 50. Mango Shake is a drink, so its price doesn't matter. Masala Dosa costs too much and Egg Puff isn't veg."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Paneer Roll', 'snack', 50, 'yes'), ('Lassi', 'drink', 40, 'yes');",
+      "sample": true,
+      "explanation": "50 is not under 50, so the Paneer Roll is out. The Lassi is a drink."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Chicken Roll', 'snack', 70, 'no'), ('Fish Fry', 'meal', 30, 'no');"
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Chai', 'drink', 12, 'yes'), ('Idli', 'snack', 30, 'yes'), ('Veg Thali', 'meal', 120, 'yes'), ('Egg Shake', 'drink', 60, 'no'), ('Poha', 'snack', 49, 'yes');"
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Water', 'drink', 0, 'yes'), ('Vada Pav', 'snack', 0, 'yes'), ('Omelette', 'snack', 0, 'no');"
+    }
+  ]
+}

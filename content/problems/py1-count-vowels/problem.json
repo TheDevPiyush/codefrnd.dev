@@ -1,0 +1,23 @@
+{
+  "kind": "exercise",
+  "title": "Count the vowels",
+  "difficulty": "easy",
+  "tags": ["strings", "loops"],
+  "hints": [
+    "Loop over the characters of the line with `for ch in line`.",
+    "`ch in \"aeiouAEIOU\"` is `True` for any vowel, capital or small."
+  ],
+  "tests": [
+    { "input": "Good morning\n", "sample": true, "explanation": "o, o, o, i: 4 vowels." },
+    {
+      "input": "AEIOU aeiou\n",
+      "sample": true,
+      "explanation": "Capital and small vowels both count: 10."
+    },
+    { "input": "rhythm\n" },
+    { "input": "a\n" },
+    { "input": "Programming in Python is fun!\n" },
+    { "input": "12345 !@#\n" },
+    { "input": "Asha and Arjun ate idli at eight\n" }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Find the students",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["in", "like"],
+  "hints": [
+    "`city IN ('Pune', 'Mumbai', 'Nagpur')` checks the city in one go.",
+    "`name LIKE 'A%'` matches names that start with A. Join the two conditions with `AND`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'Pune', 91), (2, 'Ananya', 'Delhi', 82), (3, 'Priya', 'Mumbai', 78), (4, 'Arjun', 'Nagpur', 55);",
+      "sample": true,
+      "explanation": "Asha and Arjun match both. Ananya's city isn't in the list, and Priya's name doesn't start with A."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Kabir', 'Pune', 67);",
+      "sample": true,
+      "explanation": "Nobody matches, so the result is empty."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Aman', 'Mumbai', 40), (2, 'Alia', 'Nagpur', 99), (3, 'Arya', 'Pune', 0), (4, 'Aditi', 'Chennai', 70);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Bina', 'Pune', 50), (2, 'Abhay', 'Indore', 60), (3, 'Akash', 'Mumbai', 61), (4, 'Raj', 'Nagpur', 62);"
+    },
+    { "input": "INSERT INTO students VALUES (1, 'A', 'Pune', 1), (2, 'Ali', 'Pune City', 2);" }
+  ]
+}

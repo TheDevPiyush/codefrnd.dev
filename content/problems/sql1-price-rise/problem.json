@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Price rise",
+  "difficulty": "easy",
+  "compare": "rows_unordered",
+  "tags": ["update", "delete"],
+  "hints": [
+    "`UPDATE menu SET price = price + 5 WHERE category = 'drink';`",
+    "Then `DELETE FROM menu WHERE sold_out = 'yes';`. Don't forget the `WHERE`.",
+    "End with `SELECT * FROM menu;` so the result shows the menu after both changes."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO menu VALUES ('Samosa', 'snack', 15, 'no'), ('Chai', 'drink', 12, 'no'), ('Lassi', 'drink', 40, 'yes');",
+      "sample": true,
+      "explanation": "Chai goes up to 17. The Lassi is sold out, so it's removed. The Samosa is not a drink, so it stays at 15."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Poha', 'snack', 30, 'yes');",
+      "sample": true,
+      "explanation": "The only item is sold out, so the menu ends up empty."
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Coffee', 'drink', 25, 'no'), ('Tea', 'drink', 10, 'no'), ('Water', 'drink', 0, 'no');"
+    },
+    {
+      "input": "INSERT INTO menu VALUES ('Thali', 'meal', 120, 'no'), ('Shake', 'drink', 60, 'yes'), ('Puff', 'snack', 25, 'no'), ('Chai', 'drink', 12, 'no'), ('Idli', 'snack', 30, 'yes');"
+    }
+  ]
+}

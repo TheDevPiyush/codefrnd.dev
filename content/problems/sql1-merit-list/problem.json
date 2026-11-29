@@ -1,0 +1,30 @@
+{
+  "kind": "exercise",
+  "title": "Merit list",
+  "difficulty": "easy",
+  "compare": "rows_ordered",
+  "tags": ["order-by"],
+  "hints": [
+    "Sort by `marks` from high to low with `DESC`.",
+    "Add a second column to `ORDER BY` for ties: `ORDER BY marks DESC, name`."
+  ],
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Rahul', 'Delhi', 64), (2, 'Asha', 'Pune', 91), (3, 'Priya', 'Mumbai', 78);",
+      "sample": true,
+      "explanation": "Highest marks first: 91, 78, 64."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Kabir', 'Delhi', 91), (2, 'Asha', 'Pune', 91), (3, 'Arjun', 'Pune', 55);",
+      "sample": true,
+      "explanation": "Asha and Kabir tie on 91, so they're in alphabetical order."
+    },
+    { "input": "INSERT INTO students VALUES (1, 'Om', 'X', 50);" },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Dev', 'X', 70), (2, 'Bina', 'Y', 70), (3, 'Chetan', 'Z', 70), (4, 'Anil', 'X', 70);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Meera', 'Kochi', 0), (2, 'Isha', 'Pune', 100), (3, 'Ravi', 'Agra', 45), (4, 'Gita', 'Goa', 45), (5, 'Neha', 'Delhi', 99);"
+    }
+  ]
+}

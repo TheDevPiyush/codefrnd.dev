@@ -1,0 +1,27 @@
+{
+  "kind": "exercise",
+  "title": "Initials",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "Read the name with `sc.nextLine()`, then `trim()` it and `split(\" +\")` to get the words, however many spaces there are.",
+    "For each word, take `word.charAt(0)` and make it capital with `Character.toUpperCase(...)`.",
+    "Print each initial followed by a dot, all on one line."
+  ],
+  "tests": [
+    {
+      "input": "Asha Kumari Rao\n",
+      "sample": true,
+      "explanation": "The first letter of each word, with a dot after each."
+    },
+    {
+      "input": "rahul sharma\n",
+      "sample": true,
+      "explanation": "Initials are always capital letters."
+    },
+    { "input": "Priya\n" },
+    { "input": "  arjun   singh   rathore  \n" },
+    { "input": "Mohandas Karamchand Gandhi\n" },
+    { "input": "a b c d e\n" }
+  ]
+}

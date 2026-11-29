@@ -1,0 +1,20 @@
+{
+  "kind": "exercise",
+  "title": "Digit sum",
+  "difficulty": "easy",
+  "tags": ["while-loops", "maths"],
+  "hints": [
+    "`n % 10` is the last digit and `n / 10` removes it.",
+    "Loop `while (n > 0)`: add `n % 10` to a total, then do `n = n / 10;`.",
+    "For 0, the loop never runs, and the total stays 0, which is the right answer."
+  ],
+  "tests": [
+    { "input": "4729\n", "sample": true, "explanation": "4 + 7 + 2 + 9 = 22." },
+    { "input": "0\n", "sample": true, "explanation": "The only digit is 0." },
+    { "input": "7\n" },
+    { "input": "1000\n" },
+    { "input": "99999\n" },
+    { "input": "2147483647\n" },
+    { "input": "101\n" }
+  ]
+}
