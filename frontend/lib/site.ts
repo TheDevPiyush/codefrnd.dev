@@ -2,7 +2,7 @@
 export const site = {
   name: "CodeFrnd",
   /** Canonical origin. Override with NEXT_PUBLIC_SITE_URL (e.g. a preview deployment). */
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://codefrnd.dev").replace(/\/+$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.codefrnd.dev").replace(/\/+$/, ""),
   tagline: "Learn to code the way real apps are built.",
   description:
     "Learn to code from zero in simple English, then how real apps are built: frontend, backend, OAuth, SQL and NoSQL, caching, background jobs, Docker, Linux, AWS and mobile apps.",

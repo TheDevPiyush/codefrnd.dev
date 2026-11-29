@@ -39,7 +39,7 @@ const EnvSchema = z.object({
   RESEND_API_KEY: optional,
   EMAIL_FROM: optional.transform((value) => value ?? "CodeFrnd <hello@codefrnd.dev>"),
   /** Where links in emails point. */
-  SITE_URL: optional.pipe(z.url().default("https://codefrnd.dev")),
+  SITE_URL: optional.pipe(z.url().default("https://www.codefrnd.dev")),
 });
 
 const parsed = EnvSchema.safeParse(process.env);
