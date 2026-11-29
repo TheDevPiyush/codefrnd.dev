@@ -118,12 +118,12 @@ Read by the lab container (`docker-compose.yml` sets `REDIS_URL` to the compose 
 
 **frontend/.env.local**
 
-| Var                                    | Default                 | Notes                                                               |
-| -------------------------------------- | ----------------------- | ------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                 | `https://codefrnd.dev`  | canonical origin for SEO (canonical URLs, sitemap, social previews) |
-| `NEXT_PUBLIC_API_URL`                  | `http://localhost:4000` | Express API origin                                                  |
-| `NEXT_PUBLIC_SUPABASE_URL`             | —                       | Supabase project URL                                                |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | —                       | Supabase publishable (anon) key                                     |
+| Var                                    | Default                    | Notes                                                               |
+| -------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                 | `https://www.codefrnd.dev` | canonical origin for SEO (canonical URLs, sitemap, social previews) |
+| `NEXT_PUBLIC_API_URL`                  | `http://localhost:4000`    | Express API origin                                                  |
+| `NEXT_PUBLIC_SUPABASE_URL`             | —                          | Supabase project URL                                                |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | —                          | Supabase publishable (anon) key                                     |
 
 ## Scripts (from the repo root)
 
@@ -180,13 +180,15 @@ online. To change a setting, edit it in GitHub and re-run the workflow.
 
 **Frontend on Vercel, auth on Supabase:**
 
-- Frontend env: `NEXT_PUBLIC_SITE_URL=https://codefrnd.dev` (also the default), `NEXT_PUBLIC_API_URL`
-  = the deployed API origin.
-- Backend: the `CORS_ORIGINS` variable in the `production` environment includes `https://codefrnd.dev`.
-- Supabase → Authentication → URL Configuration: Site URL `https://codefrnd.dev`, Redirect URLs
-  `https://codefrnd.dev/**` (keep the localhost entry for development).
+- The site's one address is `https://www.codefrnd.dev`: Vercel redirects `codefrnd.dev` to it, so
+  canonical URLs, the sitemap and emails use www too.
+- Frontend env: `NEXT_PUBLIC_SITE_URL=https://www.codefrnd.dev` (also the default),
+  `NEXT_PUBLIC_API_URL` = the deployed API origin.
+- Backend: the `CORS_ORIGINS` variable in the `production` environment includes `https://www.codefrnd.dev`.
+- Supabase → Authentication → URL Configuration: Site URL `https://www.codefrnd.dev`, Redirect
+  URLs `https://www.codefrnd.dev/**` (keep the localhost entry for development).
 - Register the site in Google Search Console and Bing Webmaster Tools and submit
-  `https://codefrnd.dev/sitemap.xml`.
+  `https://www.codefrnd.dev/sitemap.xml`.
 - SEO is built in: static HTML for every public page, per-page canonical + Open Graph/Twitter tags,
   generated social image (`/opengraph-image`), favicon/app icons, `robots.txt`, `sitemap.xml`,
   web manifest and schema.org JSON-LD (Organization, WebSite, WebApplication, FAQPage).
