@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Star Pyramid",
+  "difficulty": "easy",
+  "tags": ["Patterns", "Loops"],
+  "hints": [
+    "Row `i` starts with `n - i` spaces.",
+    "After the spaces come `2 * i - 1` stars, and nothing else."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "3\n",
+      "sample": true,
+      "explanation": "Rows of 1, 3 and 5 stars, with 2, 1 and 0 spaces in front."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "A single star."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "10\n"
+    }
+  ]
+}

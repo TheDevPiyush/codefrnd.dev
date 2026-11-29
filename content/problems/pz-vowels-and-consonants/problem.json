@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Vowels and Consonants",
+  "difficulty": "easy",
+  "tags": ["Strings", "Loops"],
+  "hints": [
+    "Check each character. First: is it a letter at all? (`isalpha()` in Python, `Character.isLetter` in Java.)",
+    "If it's a letter, is its small form one of `aeiou`?"
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "Hello World\n",
+      "sample": true,
+      "explanation": "e, o, o are vowels. H, l, l, W, r, l, d are consonants."
+    },
+    {
+      "input": "2024!\n",
+      "sample": true,
+      "explanation": "No letters at all."
+    },
+    {
+      "input": "AEIOU\n"
+    },
+    {
+      "input": "rhythm\n"
+    },
+    {
+      "input": "Chai and Samosa at 5 PM\n"
+    }
+  ]
+}

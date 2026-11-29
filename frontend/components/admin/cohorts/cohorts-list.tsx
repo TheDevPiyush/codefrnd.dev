@@ -10,7 +10,6 @@ import {
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Choice } from "@/components/admin/form-parts";
@@ -41,6 +40,7 @@ import {
 } from "@/components/ui/table";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatDate, TIER_NAMES } from "@/lib/billing";
+import { useRouter } from "@/components/route-progress";
 
 export const COHORTS_KEY = ["admin", "cohorts"] as const;
 

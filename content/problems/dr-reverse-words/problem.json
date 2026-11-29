@@ -1,0 +1,32 @@
+{
+  "kind": "drill",
+  "title": "Reverse the Words",
+  "difficulty": "easy",
+  "tags": ["Strings"],
+  "hints": [
+    "Split the line into words (splitting on any amount of space drops the extra spaces).",
+    "Then join them back in reverse order."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "chai is ready\n",
+      "sample": true,
+      "explanation": "The last word comes first."
+    },
+    {
+      "input": "  hello    world  \n",
+      "sample": true,
+      "explanation": "Extra spaces disappear."
+    },
+    {
+      "input": "single\n"
+    },
+    {
+      "input": "a b c d e\n"
+    },
+    {
+      "input": "the quick brown fox jumps over the lazy dog\n"
+    }
+  ]
+}

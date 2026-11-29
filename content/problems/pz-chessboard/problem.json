@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Chessboard",
+  "difficulty": "easy",
+  "tags": ["Patterns", "Loops"],
+  "hints": [
+    "Think of each square as row `r`, column `c`, both starting at 0.",
+    "A square is `#` when `r + c` is even."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "Each row starts with the opposite character of the row above."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "One square, and it's #."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "8\n"
+    }
+  ]
+}

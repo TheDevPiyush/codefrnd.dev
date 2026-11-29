@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Swap the Case",
+  "difficulty": "easy",
+  "tags": ["Strings"],
+  "hints": [
+    "Go through the characters one by one and build a new string.",
+    "In Java, `Character.isUpperCase`, `toLowerCase` and `toUpperCase` do the work."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "Hello World\n",
+      "sample": true,
+      "explanation": "H becomes h, e becomes E, and so on."
+    },
+    {
+      "input": "123 ABC xyz!\n",
+      "sample": true,
+      "explanation": "Digits, spaces and ! don't change."
+    },
+    {
+      "input": "a\n"
+    },
+    {
+      "input": "CODEFRND\n"
+    },
+    {
+      "input": "Chai @ 5 PM, Samosa @ 6 pm\n"
+    }
+  ]
+}

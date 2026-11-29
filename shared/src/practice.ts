@@ -104,6 +104,8 @@ export interface TestOutcome {
   verdict: Verdict;
   timeMs: number;
   actual?: string;
+  /** Samples only: what the program wrote to stderr, such as a traceback. */
+  error?: string;
 }
 
 export type GradingMode = "samples" | "all";

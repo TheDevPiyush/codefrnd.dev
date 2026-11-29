@@ -1,0 +1,41 @@
+{
+  "kind": "puzzle",
+  "title": "Roman Numerals",
+  "difficulty": "medium",
+  "tags": ["Strings", "Greedy"],
+  "hints": [
+    "Make a list of all 13 values, biggest first, including the subtraction pairs: 1000, 900, 500, 400, 100, …",
+    "Go down the list. While `n` is at least the value, add its symbol and take the value away."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "1994\n",
+      "sample": true,
+      "explanation": "M (1000) + CM (900) + XC (90) + IV (4)."
+    },
+    {
+      "input": "58\n",
+      "sample": true,
+      "explanation": "L (50) + V (5) + III (3)."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "4\n"
+    },
+    {
+      "input": "9\n"
+    },
+    {
+      "input": "40\n"
+    },
+    {
+      "input": "3999\n"
+    },
+    {
+      "input": "2024\n"
+    }
+  ]
+}

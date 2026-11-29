@@ -1,0 +1,35 @@
+{
+  "kind": "puzzle",
+  "title": "FizzBuzz",
+  "difficulty": "easy",
+  "tags": ["Loops", "Conditions"],
+  "hints": [
+    "Use `%` to check for multiples: `i % 3 == 0`.",
+    "Check for multiples of both 3 and 5 (that is, of 15) first, before checking 3 or 5 on their own."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "15\n",
+      "sample": true,
+      "explanation": "15 is a multiple of both 3 and 5, so the last line is FizzBuzz."
+    },
+    {
+      "input": "2\n",
+      "sample": true,
+      "explanation": "Neither 1 nor 2 is a multiple of 3 or 5."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "30\n"
+    },
+    {
+      "input": "100\n"
+    }
+  ]
+}

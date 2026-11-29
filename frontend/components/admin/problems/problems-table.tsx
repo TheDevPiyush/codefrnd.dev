@@ -2,7 +2,6 @@
 
 import { can, PROBLEM_KINDS, type ContentProblemSummary } from "@codefrnd/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { TierBadge } from "@/components/billing/tier-badge";
@@ -32,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "@/components/route-progress";
 
 const KIND_ITEMS = [
   { value: ALL, label: "All kinds" },

@@ -1,0 +1,36 @@
+{
+  "kind": "puzzle",
+  "title": "Look and Say",
+  "difficulty": "hard",
+  "tags": ["Strings", "Simulation"],
+  "hints": [
+    "Write a function that turns one term into the next: walk along the string, counting how many times the current digit repeats.",
+    "When the digit changes, write the count, then the digit.",
+    "In Java, build the next term with a `StringBuilder`: the terms get long."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "5\n",
+      "sample": true,
+      "explanation": "1 → 11 → 21 → 1211 → 111221."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "The first term is 1."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "8\n"
+    },
+    {
+      "input": "20\n"
+    },
+    {
+      "input": "30\n"
+    }
+  ]
+}

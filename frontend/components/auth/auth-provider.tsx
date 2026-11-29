@@ -2,7 +2,6 @@
 
 import type { MeResponse, PublicUser, Role } from "@codefrnd/shared";
 import type { User } from "@supabase/supabase-js";
-import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -18,6 +17,7 @@ import { AuthDialog } from "@/components/auth/auth-dialog";
 import { apiFetch } from "@/lib/api";
 import { currentUrl, safeReturnTo } from "@/lib/return-to";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "@/components/route-progress";
 
 export type AuthStatus = "loading" | "anonymous" | "needs-profile" | "authenticated";
 

@@ -1,0 +1,42 @@
+{
+  "kind": "puzzle",
+  "title": "Is It Prime?",
+  "difficulty": "easy",
+  "tags": ["Maths", "Loops"],
+  "hints": [
+    "If `n` has a divisor bigger than its square root, it also has one smaller than it. So stop when `d * d > n`.",
+    "1 is not prime.",
+    "In Java, `d * d` can overflow an `int` near two billion. Use `long`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "97\n",
+      "sample": true,
+      "explanation": "No number from 2 to 9 divides 97."
+    },
+    {
+      "input": "91\n",
+      "sample": true,
+      "explanation": "91 = 7 × 13."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "4\n"
+    },
+    {
+      "input": "1999999973\n"
+    },
+    {
+      "input": "2000000000\n"
+    },
+    {
+      "input": "999999937\n"
+    }
+  ]
+}

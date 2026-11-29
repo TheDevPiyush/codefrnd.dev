@@ -1,0 +1,27 @@
+{
+  "kind": "drill",
+  "title": "Customers from Pune",
+  "difficulty": "easy",
+  "tags": ["SQL", "Where", "Order By"],
+  "hints": ["`WHERE city = 'Pune'`, then `ORDER BY name`."],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Pune'), (4, 'Kabir', 'Mumbai'); INSERT INTO orders VALUES (1, 1, '2026-01-05', 500), (2, 2, '2026-01-20', 1200), (3, 1, '2026-02-11', 300), (4, 3, '2026-02-14', 800), (5, 1, '2026-03-02', 150);",
+      "sample": true,
+      "explanation": "Asha and Priya are from Pune."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Om', 'Goa');",
+      "sample": true,
+      "explanation": "Nobody from Pune."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Chennai'), (2, 'Rahul', 'Jaipur'), (3, 'Priya', 'Jaipur'), (4, 'Arjun', 'Kochi'), (5, 'Meera', 'Pune'), (6, 'Kabir', 'Delhi'), (7, 'Ananya', 'Chennai'), (8, 'Dev', 'Delhi'), (9, 'Isha', 'Mumbai'), (10, 'Om', 'Pune'), (11, 'Neha', 'Delhi'), (12, 'Ravi', 'Pune'), (13, 'Sara', 'Jaipur'), (14, 'Vikram', 'Pune'), (15, 'Zoya', 'Pune'), (16, 'Tara', 'Delhi'), (17, 'Kiran', 'Jaipur'), (18, 'Nikhil', 'Kochi'), (19, 'Pooja', 'Mumbai'), (20, 'Aman', 'Kochi');"
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Kochi'), (2, 'Rahul', 'Chennai'), (3, 'Priya', 'Jaipur'), (4, 'Arjun', 'Chennai'), (5, 'Meera', 'Kochi'), (6, 'Kabir', 'Kochi'), (7, 'Ananya', 'Mumbai'), (8, 'Dev', 'Mumbai'), (9, 'Isha', 'Pune'), (10, 'Om', 'Mumbai'), (11, 'Neha', 'Mumbai'), (12, 'Ravi', 'Jaipur'), (13, 'Sara', 'Delhi'), (14, 'Vikram', 'Pune'), (15, 'Zoya', 'Jaipur'), (16, 'Tara', 'Pune'), (17, 'Kiran', 'Jaipur'), (18, 'Nikhil', 'Pune'), (19, 'Pooja', 'Mumbai'), (20, 'Aman', 'Mumbai'), (21, 'Asha20', 'Pune'), (22, 'Rahul21', 'Kochi'), (23, 'Priya22', 'Mumbai'), (24, 'Arjun23', 'Pune'), (25, 'Meera24', 'Mumbai'), (26, 'Kabir25', 'Chennai'), (27, 'Ananya26', 'Pune'), (28, 'Dev27', 'Chennai'), (29, 'Isha28', 'Chennai'), (30, 'Om29', 'Delhi'), (31, 'Neha30', 'Delhi'), (32, 'Ravi31', 'Delhi'), (33, 'Sara32', 'Mumbai'), (34, 'Vikram33', 'Kochi'), (35, 'Zoya34', 'Delhi'), (36, 'Tara35', 'Pune'), (37, 'Kiran36', 'Pune'), (38, 'Nikhil37', 'Kochi'), (39, 'Pooja38', 'Kochi'), (40, 'Aman39', 'Chennai');"
+    }
+  ]
+}

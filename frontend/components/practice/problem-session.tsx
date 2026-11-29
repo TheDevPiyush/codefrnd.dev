@@ -9,7 +9,14 @@ import {
   SquareIcon,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { toast } from "sonner";
 import { CodeEditor } from "@/components/ide/code-editor";
 import { TerminalPanel, type TerminalHandle } from "@/components/ide/terminal";
@@ -19,6 +26,7 @@ import { PanelTabs } from "@/components/practice/panel-tabs";
 import { TestPanel, type GradingState } from "@/components/practice/test-panel";
 import { useDraftSaver } from "@/components/practice/use-draft-saver";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -42,10 +50,16 @@ export function useProblemSession(
   {
     onOutput,
     onSolved,
+    freeRun = false,
   }: {
     /** A run or grading started: the output pane should be in view. */
     onOutput: () => void;
     onSolved?: () => void;
+    /**
+     * Lessons: a Run button and a terminal for trying the lesson's examples. Practice problems
+     * only check: running means running the examples.
+     */
+    freeRun?: boolean;
   },
 ) {
   const queryClient = useQueryClient();
@@ -165,6 +179,9 @@ export function useProblemSession(
     saveState: draft.state,
     lab,
     run,
+    freeRun,
+    /** Ctrl/Cmd+Enter: a free run in lessons, the examples check in practice. */
+    quickRun: freeRun ? run : () => void startGrading("samples"),
     grading,
     gradingRun,
     startGrading,
@@ -177,34 +194,59 @@ export function useProblemSession(
 
 export type ProblemSession = ReturnType<typeof useProblemSession>;
 
+/** A button with a short explanation on hover, for actions whose labels shrink on small screens. */
+export function ActionTip({ tip, children }: { tip: string; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent side="bottom" className="max-w-60 text-center">
+        {tip}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+export const RUN_TIP = "Runs your code without checking it.";
+
+/**
+ * Run & Check tries the examples and shows the output next to what's expected; Submit grades
+ * every test. Lessons also get a plain Run, for the examples written in the lesson.
+ */
 export function ProblemActions({ session }: { session: ProblemSession }) {
-  const { lab, busy } = session;
+  const { lab, busy, freeRun } = session;
   return (
     <div className="flex shrink-0 items-center gap-2">
-      {lab.isRunning ? (
-        <Button variant="outline" onClick={lab.stop}>
-          <SquareIcon weight="fill" />
-          <span className="hidden sm:inline">Stop</span>
+      {freeRun &&
+        (lab.isRunning ? (
+          <Button variant="outline" onClick={lab.stop}>
+            <SquareIcon weight="fill" />
+            <span className="hidden sm:inline">Stop</span>
+          </Button>
+        ) : (
+          <ActionTip tip={RUN_TIP}>
+            <Button variant="ghost" onClick={session.run} disabled={busy} aria-label="Run">
+              <PlayIcon weight="fill" />
+              <span className="hidden sm:inline">Run</span>
+            </Button>
+          </ActionTip>
+        ))}
+      <ActionTip tip="Checks your code against the expected output.">
+        <Button
+          variant="outline"
+          onClick={() => void session.startGrading("samples")}
+          disabled={busy}
+          aria-label="Run & Check"
+        >
+          <ListChecksIcon />
+          <span className={freeRun ? "hidden lg:inline" : "hidden sm:inline"}>Run & Check</span>
         </Button>
-      ) : (
-        <Button variant="ghost" onClick={session.run} disabled={busy} aria-label="Run">
-          <PlayIcon weight="fill" />
-          <span className="hidden sm:inline">Run</span>
+      </ActionTip>
+      <ActionTip tip="Counts as your final answer to the problem.">
+        <Button onClick={() => void session.startGrading("all")} disabled={busy}>
+          <PaperPlaneTiltIcon weight="fill" />
+          Submit
         </Button>
-      )}
-      <Button
-        variant="outline"
-        onClick={() => void session.startGrading("samples")}
-        disabled={busy}
-        aria-label="Run examples"
-      >
-        <ListChecksIcon />
-        <span className="hidden lg:inline">Run examples</span>
-      </Button>
-      <Button onClick={() => void session.startGrading("all")} disabled={busy}>
-        <PaperPlaneTiltIcon weight="fill" />
-        Submit
-      </Button>
+      </ActionTip>
     </div>
   );
 }
@@ -258,7 +300,7 @@ export function ProblemEditor({ session }: { session: ProblemSession }) {
             path={`${language}/${setup.entryPath}`}
             value={session.source}
             onChange={session.edit}
-            onRun={session.run}
+            onRun={session.quickRun}
           />
         )}
       </div>
@@ -266,7 +308,10 @@ export function ProblemEditor({ session }: { session: ProblemSession }) {
   );
 }
 
-/** Tests and terminal. The terminal stays mounted while hidden, so a running program's output isn't lost. */
+/**
+ * Tests, plus a terminal when the session has free runs. The terminal stays mounted while hidden,
+ * so a running program's output isn't lost.
+ */
 export function ProblemOutput({
   session,
   terminal,
@@ -287,7 +332,7 @@ export function ProblemOutput({
       size="sm"
       tabs={[
         { value: "tests", label: "Tests" },
-        { value: "terminal", label: "Terminal" },
+        ...(session.freeRun ? [{ value: "terminal" as const, label: "Terminal" }] : []),
       ]}
     />
   );
@@ -307,17 +352,19 @@ export function ProblemOutput({
           />
         </div>
       </div>
-      <div className={cn("h-full", outputTab === "terminal" ? "block" : "hidden")}>
-        <TerminalPanel
-          ref={terminal}
-          title={tabs}
-          status={lab.status}
-          onInput={lab.sendInput}
-          onEndInput={lab.endInput}
-          onInterrupt={lab.stop}
-          onRun={session.run}
-        />
-      </div>
+      {session.freeRun && (
+        <div className={cn("h-full", outputTab === "terminal" ? "block" : "hidden")}>
+          <TerminalPanel
+            ref={terminal}
+            title={tabs}
+            status={lab.status}
+            onInput={lab.sendInput}
+            onEndInput={lab.endInput}
+            onInterrupt={lab.stop}
+            onRun={session.run}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,33 @@
+{
+  "kind": "drill",
+  "title": "Missing Results",
+  "difficulty": "easy",
+  "tags": ["SQL", "Left Join", "NULL"],
+  "hints": [
+    "`LEFT JOIN results` keeps every student, with `NULL` where there's no result.",
+    "Keep the rows `WHERE r.student_id IS NULL`."
+  ],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'CSE', 2), (2, 'Rahul', 'ECE', 1), (3, 'Priya', 'CSE', 3), (4, 'Arjun', 'MECH', 2); INSERT INTO results VALUES (1, 'Maths', 91), (1, 'Physics', 78), (2, 'Maths', 30), (2, 'Physics', 55), (3, 'Maths', 85), (3, 'Physics', 84);",
+      "sample": true,
+      "explanation": "Arjun has no rows in results."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Om', 'CIVIL', 1); INSERT INTO results VALUES (1, 'Maths', 40);",
+      "sample": true,
+      "explanation": "Everyone has results, so the answer is empty."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'ECE', 3), (2, 'Rahul', 'CIVIL', 2), (3, 'Priya', 'CSE', 1), (4, 'Arjun', 'CIVIL', 1), (5, 'Meera', 'CSE', 1), (6, 'Kabir', 'ECE', 4), (7, 'Ananya', 'CIVIL', 4), (8, 'Dev', 'MECH', 3), (9, 'Isha', 'CSE', 4), (10, 'Om', 'CIVIL', 3), (11, 'Neha', 'MECH', 2), (12, 'Ravi', 'MECH', 1), (13, 'Sara', 'ECE', 3), (14, 'Vikram', 'CSE', 2), (15, 'Zoya', 'CSE', 1), (16, 'Tara', 'ECE', 4), (17, 'Kiran', 'ECE', 3), (18, 'Nikhil', 'MECH', 3), (19, 'Pooja', 'MECH', 1), (20, 'Aman', 'CIVIL', 1); INSERT INTO results VALUES (1, 'English', 87), (1, 'Maths', 91), (1, 'Physics', 14), (1, 'Programming', 55), (2, 'Programming', 70), (2, 'Maths', 77), (2, 'Physics', 20), (2, 'English', 35), (3, 'English', 62), (3, 'Programming', 18), (3, 'Physics', 58), (3, 'Maths', 61), (4, 'English', 24), (4, 'Physics', 14), (4, 'Maths', 97), (4, 'Programming', 16), (5, 'English', 91), (5, 'Programming', 98), (5, 'Maths', 61), (5, 'Physics', 81), (6, 'Physics', 95), (6, 'English', 80), (6, 'Maths', 19), (6, 'Programming', 79), (7, 'English', 93), (7, 'Physics', 76), (7, 'Maths', 53), (7, 'Programming', 84), (8, 'Programming', 63), (8, 'Maths', 38), (8, 'English', 17), (8, 'Physics', 74), (9, 'Physics', 48), (9, 'Maths', 91), (9, 'English', 64), (9, 'Programming', 45), (10, 'Physics', 46), (10, 'Maths', 73), (10, 'English', 25), (10, 'Programming', 95), (11, 'Maths', 47), (11, 'Physics', 77), (11, 'English', 63), (11, 'Programming', 19), (12, 'English', 23), (12, 'Maths', 100), (12, 'Physics', 19), (12, 'Programming', 72), (13, 'English', 17), (13, 'Physics', 78), (13, 'Maths', 98), (13, 'Programming', 11), (14, 'Programming', 72), (14, 'Physics', 93), (14, 'English', 77), (14, 'Maths', 83), (15, 'Maths', 73), (15, 'Physics', 65), (15, 'English', 25), (15, 'Programming', 38), (16, 'Programming', 13), (16, 'Maths', 98), (16, 'Physics', 22), (16, 'English', 99);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'CIVIL', 2), (2, 'Rahul', 'MECH', 4), (3, 'Priya', 'CSE', 1), (4, 'Arjun', 'CIVIL', 2), (5, 'Meera', 'CIVIL', 1), (6, 'Kabir', 'ECE', 3), (7, 'Ananya', 'ECE', 4), (8, 'Dev', 'CSE', 3), (9, 'Isha', 'CIVIL', 1), (10, 'Om', 'MECH', 2);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'CIVIL', 3), (2, 'Rahul', 'CSE', 4), (3, 'Priya', 'CIVIL', 1), (4, 'Arjun', 'CSE', 1), (5, 'Meera', 'CIVIL', 4), (6, 'Kabir', 'ECE', 3), (7, 'Ananya', 'ECE', 1), (8, 'Dev', 'CIVIL', 4), (9, 'Isha', 'CSE', 4), (10, 'Om', 'ECE', 3), (11, 'Neha', 'CSE', 2), (12, 'Ravi', 'MECH', 4), (13, 'Sara', 'CIVIL', 4), (14, 'Vikram', 'CIVIL', 2), (15, 'Zoya', 'MECH', 1), (16, 'Tara', 'ECE', 2), (17, 'Kiran', 'ECE', 4), (18, 'Nikhil', 'CIVIL', 3), (19, 'Pooja', 'MECH', 3), (20, 'Aman', 'CSE', 2), (21, 'Asha20', 'CSE', 2), (22, 'Rahul21', 'CSE', 2), (23, 'Priya22', 'CSE', 2), (24, 'Arjun23', 'CSE', 1), (25, 'Meera24', 'MECH', 1), (26, 'Kabir25', 'CIVIL', 3), (27, 'Ananya26', 'CIVIL', 2), (28, 'Dev27', 'MECH', 3), (29, 'Isha28', 'MECH', 2), (30, 'Om29', 'ECE', 3); INSERT INTO results VALUES (1, 'Physics', 87), (1, 'Maths', 77), (1, 'Programming', 44), (1, 'English', 42), (2, 'Maths', 28), (2, 'Physics', 92), (2, 'English', 60), (2, 'Programming', 90), (3, 'Programming', 86), (3, 'Maths', 61), (3, 'English', 24), (3, 'Physics', 48), (4, 'Physics', 52), (4, 'Maths', 88), (4, 'English', 52), (4, 'Programming', 37), (5, 'Physics', 78), (5, 'Programming', 79), (5, 'English', 41), (5, 'Maths', 41), (6, 'English', 94), (6, 'Programming', 36), (6, 'Physics', 56), (6, 'Maths', 81), (7, 'Programming', 97), (7, 'Maths', 39), (7, 'English', 61), (7, 'Physics', 85), (8, 'Maths', 28), (8, 'Programming', 70), (8, 'Physics', 13), (8, 'English', 85), (9, 'Maths', 78), (9, 'English', 60), (9, 'Physics', 73), (9, 'Programming', 36), (10, 'Programming', 69), (10, 'Physics', 80), (10, 'English', 21), (10, 'Maths', 52), (11, 'Programming', 66), (11, 'English', 55), (11, 'Physics', 48), (11, 'Maths', 94), (12, 'Physics', 24), (12, 'English', 43), (12, 'Programming', 37), (12, 'Maths', 62), (13, 'Physics', 61), (13, 'English', 67), (13, 'Programming', 80), (13, 'Maths', 28), (14, 'Maths', 35), (14, 'Physics', 51), (14, 'English', 34), (14, 'Programming', 98), (15, 'English', 40), (15, 'Physics', 35), (15, 'Maths', 49), (15, 'Programming', 57), (16, 'English', 70), (16, 'Physics', 72), (16, 'Maths', 85), (16, 'Programming', 59), (17, 'Maths', 15), (17, 'English', 77), (17, 'Programming', 72), (17, 'Physics', 45), (18, 'Physics', 88), (18, 'Maths', 75), (18, 'Programming', 59), (18, 'English', 48), (19, 'English', 51), (19, 'Maths', 60), (19, 'Physics', 54), (19, 'Programming', 98), (20, 'Maths', 62), (20, 'English', 19), (20, 'Physics', 35), (20, 'Programming', 80), (21, 'Maths', 65), (21, 'Physics', 63), (21, 'English', 27), (21, 'Programming', 51), (22, 'English', 66), (22, 'Maths', 68), (22, 'Physics', 27), (22, 'Programming', 65), (23, 'English', 50), (23, 'Maths', 71), (23, 'Physics', 46), (23, 'Programming', 79), (24, 'English', 94), (24, 'Maths', 84), (24, 'Programming', 65), (24, 'Physics', 92), (25, 'Physics', 79), (25, 'Maths', 95), (25, 'Programming', 36), (25, 'English', 14), (26, 'Maths', 92), (26, 'Programming', 25), (26, 'Physics', 55), (26, 'English', 97), (27, 'Physics', 42), (27, 'English', 93), (27, 'Maths', 52), (27, 'Programming', 90), (28, 'Programming', 43), (28, 'Maths', 99), (28, 'Physics', 43), (28, 'English', 45), (29, 'English', 93), (29, 'Physics', 42), (29, 'Maths', 50), (29, 'Programming', 87), (30, 'Physics', 26), (30, 'Programming', 23), (30, 'English', 13), (30, 'Maths', 44);"
+    }
+  ]
+}

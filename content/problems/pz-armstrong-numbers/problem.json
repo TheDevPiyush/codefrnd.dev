@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Armstrong Numbers",
+  "difficulty": "medium",
+  "tags": ["Digits", "Loops"],
+  "hints": [
+    "Every number from 1 to 9 is an Armstrong number: a single digit to the power 1 is itself.",
+    "Count the digits first (or use the length of the number as text), then add up each digit to that power.",
+    "Write a function `is_armstrong(x)` and test every number up to `n`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "500\n",
+      "sample": true,
+      "explanation": "1 to 9, then 153, 370, 371 and 407."
+    },
+    {
+      "input": "5\n",
+      "sample": true,
+      "explanation": "Every single-digit number counts."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "9\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "10000\n"
+    },
+    {
+      "input": "100000\n"
+    }
+  ]
+}

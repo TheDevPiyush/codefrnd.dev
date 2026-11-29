@@ -1,0 +1,5 @@
+input()
+a = set(map(int, input().split()))
+input()
+common = sorted(a & set(map(int, input().split())))
+print(" ".join(map(str, common)) if common else "none")

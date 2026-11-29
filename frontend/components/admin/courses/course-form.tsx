@@ -9,7 +9,6 @@ import {
   type CourseInput,
 } from "@codefrnd/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -28,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { TIER_NAMES } from "@/lib/billing";
 import { contentCourseQuery, contentErrorMessage } from "@/lib/content";
+import { useRouter } from "@/components/route-progress";
 
 type FormState = CourseInput & { slug: string };
 

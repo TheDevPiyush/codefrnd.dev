@@ -15,7 +15,6 @@ import {
 } from "@codefrnd/shared";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -46,6 +45,7 @@ import { apiFetch } from "@/lib/api";
 import { contentErrorMessage, contentProblemQuery } from "@/lib/content";
 import { TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
+import { useRouter } from "@/components/route-progress";
 
 type Language = ProblemInput["languages"][number];
 

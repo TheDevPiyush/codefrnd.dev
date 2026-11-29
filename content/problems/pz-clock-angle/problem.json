@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Clock Angle",
+  "difficulty": "medium",
+  "tags": ["Maths"],
+  "hints": [
+    "Use `H % 12`: the hands are in the same place at 15:00 as at 3:00.",
+    "Hour hand: `30 * h + 0.5 * m`. Minute hand: `6 * m`. Take the difference.",
+    "If the difference is more than 180, the smaller angle is `360` minus it."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "3:30\n",
+      "sample": true,
+      "explanation": "Hour hand at 105°, minute hand at 180°: 75 degrees apart."
+    },
+    {
+      "input": "12:00\n",
+      "sample": true,
+      "explanation": "Both hands point straight up."
+    },
+    {
+      "input": "9:00\n"
+    },
+    {
+      "input": "6:00\n"
+    },
+    {
+      "input": "23:59\n"
+    },
+    {
+      "input": "0:01\n"
+    },
+    {
+      "input": "15:45\n"
+    }
+  ]
+}

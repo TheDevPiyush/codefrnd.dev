@@ -23,7 +23,6 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Section } from "@/components/admin/form-parts";
@@ -45,6 +44,7 @@ import {
 import { apiFetch, ApiError } from "@/lib/api";
 import { TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
+import { useRouter } from "@/components/route-progress";
 
 export function downloadCourseTemplate() {
   const url = URL.createObjectURL(new Blob([courseCsvTemplate()], { type: "text/csv" }));

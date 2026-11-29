@@ -4,7 +4,7 @@ import { LearnerCohorts } from "@/components/cohorts/learner-cohorts";
 export const metadata: Metadata = { title: "Live cohorts" };
 
 export default async function CohortsPage({ searchParams }: PageProps<"/app/cohorts">) {
-  const { enrolled } = await searchParams;
+  const { enrolled, track } = await searchParams;
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="space-y-1">
@@ -14,7 +14,10 @@ export default async function CohortsPage({ searchParams }: PageProps<"/app/coho
           in touch, and once you pay you get the class link and the track&apos;s premium content.
         </p>
       </header>
-      <LearnerCohorts enrolled={enrolled === "1"} />
+      <LearnerCohorts
+        enrolled={enrolled === "1"}
+        track={track === "zs" || track === "ss" ? track : null}
+      />
     </div>
   );
 }

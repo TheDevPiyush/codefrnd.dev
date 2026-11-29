@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { Suspense } from "react";
 import { geistMono, hellix } from "@/app/fonts";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { RouteProgress } from "@/components/route-progress";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -61,6 +63,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn(hellix.variable, geistMono.variable, "h-full antialiased")}
     >
       <body className="flex min-h-full flex-col">
+        <Suspense>
+          <RouteProgress />
+        </Suspense>
         <ThemeProvider>
           <TooltipProvider>
             <AuthProvider>{children}</AuthProvider>

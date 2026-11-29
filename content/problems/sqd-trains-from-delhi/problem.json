@@ -1,0 +1,27 @@
+{
+  "kind": "drill",
+  "title": "Trains from Delhi",
+  "difficulty": "easy",
+  "tags": ["SQL", "Where", "Order By"],
+  "hints": ["`WHERE source = 'Delhi'`, then `ORDER BY name`."],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'); INSERT INTO bookings VALUES (1, 1, 'Asha', '2026-12-01', 2, 450), (2, 2, 'Rahul', '2026-12-01', 1, 2100), (3, 1, 'Priya', '2026-12-02', 4, 450), (4, 3, 'Dev', '2026-12-02', 3, 1200);",
+      "sample": true,
+      "explanation": "Rajdhani and Duronto both start from Delhi."
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru');",
+      "sample": true,
+      "explanation": "Neither train starts from Delhi."
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'), (5, 'Vande Bharat', 'Delhi', 'Varanasi'), (6, 'Garib Rath', 'Mumbai', 'Delhi');"
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'), (5, 'Vande Bharat', 'Delhi', 'Varanasi'), (6, 'Garib Rath', 'Mumbai', 'Delhi'); INSERT INTO bookings VALUES (1, 1, 'Asha', '2026-12-01', 1, 450), (2, 5, 'Ananya', '2026-12-02', 2, 800), (3, 2, 'Zoya', '2026-12-05', 2, 1200), (4, 2, 'Isha', '2026-12-03', 1, 800), (5, 5, 'Priya', '2026-12-01', 4, 1200);"
+    }
+  ]
+}

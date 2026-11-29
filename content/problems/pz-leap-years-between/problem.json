@@ -1,0 +1,35 @@
+{
+  "kind": "puzzle",
+  "title": "Leap Years in a Range",
+  "difficulty": "easy",
+  "tags": ["Conditions", "Loops"],
+  "hints": [
+    "Write the leap-year check as a function, then loop over every year in the range.",
+    "The check: `(y % 4 == 0 and y % 100 != 0) or y % 400 == 0`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "2000 2024\n",
+      "sample": true,
+      "explanation": "2000, 2004, …, 2024: seven leap years."
+    },
+    {
+      "input": "1900 1903\n",
+      "sample": true,
+      "explanation": "1900 is divisible by 100 but not by 400, so there are none."
+    },
+    {
+      "input": "2024 2024\n"
+    },
+    {
+      "input": "2023 2023\n"
+    },
+    {
+      "input": "1 10000\n"
+    },
+    {
+      "input": "1896 1904\n"
+    }
+  ]
+}

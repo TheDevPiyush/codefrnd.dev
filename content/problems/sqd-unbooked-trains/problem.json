@@ -1,0 +1,30 @@
+{
+  "kind": "drill",
+  "title": "Empty Trains",
+  "difficulty": "easy",
+  "tags": ["SQL", "Left Join", "NULL"],
+  "hints": ["`LEFT JOIN bookings` and keep the rows where the booking side is `NULL`."],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'); INSERT INTO bookings VALUES (1, 1, 'Asha', '2026-12-01', 2, 450), (2, 2, 'Rahul', '2026-12-01', 1, 2100), (3, 1, 'Priya', '2026-12-02', 4, 450), (4, 3, 'Dev', '2026-12-02', 3, 1200);",
+      "sample": true,
+      "explanation": "Duronto is the only train without a booking."
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'); INSERT INTO bookings VALUES (1, 1, 'Om', '2026-12-01', 1, 450), (2, 2, 'Isha', '2026-12-01', 1, 450);",
+      "sample": true,
+      "explanation": "Both trains have bookings, so the answer is empty."
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'), (5, 'Vande Bharat', 'Delhi', 'Varanasi'), (6, 'Garib Rath', 'Mumbai', 'Delhi'); INSERT INTO bookings VALUES (1, 2, 'Tara', '2026-12-04', 3, 1200), (2, 2, 'Rahul', '2026-12-02', 6, 2100), (3, 1, 'Priya', '2026-12-04', 2, 1200), (4, 1, 'Ravi', '2026-12-01', 5, 1200), (5, 1, 'Sara', '2026-12-01', 1, 450);"
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'), (5, 'Vande Bharat', 'Delhi', 'Varanasi'), (6, 'Garib Rath', 'Mumbai', 'Delhi'); INSERT INTO bookings VALUES (1, 4, 'Ravi', '2026-12-05', 1, 2100), (2, 3, 'Om', '2026-12-05', 1, 800), (3, 4, 'Kabir', '2026-12-01', 6, 450), (4, 1, 'Kabir', '2026-12-03', 2, 450), (5, 4, 'Arjun', '2026-12-04', 2, 1200), (6, 2, 'Nikhil', '2026-12-04', 2, 2100), (7, 1, 'Ravi', '2026-12-04', 3, 800), (8, 6, 'Arjun', '2026-12-05', 6, 2100), (9, 6, 'Asha', '2026-12-03', 4, 2100), (10, 6, 'Neha', '2026-12-02', 5, 450), (11, 2, 'Dev', '2026-12-02', 3, 800), (12, 3, 'Nikhil', '2026-12-03', 3, 1200), (13, 3, 'Pooja', '2026-12-01', 3, 450), (14, 3, 'Tara', '2026-12-03', 4, 1200), (15, 5, 'Asha', '2026-12-04', 1, 450), (16, 1, 'Kiran', '2026-12-05', 1, 450), (17, 6, 'Ravi', '2026-12-01', 2, 2100), (18, 5, 'Neha', '2026-12-05', 5, 800), (19, 5, 'Zoya', '2026-12-02', 5, 800), (20, 3, 'Dev', '2026-12-03', 3, 2100), (21, 5, 'Vikram', '2026-12-03', 6, 800), (22, 2, 'Om', '2026-12-05', 2, 1200), (23, 3, 'Ananya', '2026-12-04', 1, 450), (24, 2, 'Nikhil', '2026-12-01', 2, 450), (25, 2, 'Kiran', '2026-12-02', 4, 450), (26, 5, 'Meera', '2026-12-03', 6, 450), (27, 2, 'Asha', '2026-12-01', 3, 800), (28, 3, 'Meera', '2026-12-01', 2, 1200), (29, 3, 'Priya', '2026-12-05', 2, 2100), (30, 6, 'Arjun', '2026-12-05', 5, 450), (31, 4, 'Neha', '2026-12-02', 3, 2100), (32, 4, 'Ananya', '2026-12-03', 3, 2100), (33, 3, 'Ravi', '2026-12-04', 4, 2100), (34, 5, 'Rahul', '2026-12-05', 2, 2100), (35, 3, 'Asha', '2026-12-01', 4, 800), (36, 2, 'Ravi', '2026-12-03', 2, 2100), (37, 4, 'Nikhil', '2026-12-01', 6, 1200), (38, 5, 'Isha', '2026-12-02', 4, 2100), (39, 1, 'Ravi', '2026-12-04', 4, 1200), (40, 2, 'Vikram', '2026-12-04', 1, 450), (41, 4, 'Kiran', '2026-12-03', 5, 450), (42, 5, 'Sara', '2026-12-04', 4, 450), (43, 4, 'Aman', '2026-12-02', 6, 450), (44, 3, 'Om', '2026-12-02', 1, 2100), (45, 3, 'Sara', '2026-12-05', 6, 800), (46, 5, 'Meera', '2026-12-01', 4, 1200), (47, 1, 'Zoya', '2026-12-05', 5, 450), (48, 6, 'Vikram', '2026-12-05', 3, 2100), (49, 6, 'Zoya', '2026-12-02', 5, 450), (50, 3, 'Ananya', '2026-12-04', 5, 800);"
+    },
+    {
+      "input": "INSERT INTO trains VALUES (1, 'Deccan Queen', 'Pune', 'Mumbai'), (2, 'Rajdhani', 'Delhi', 'Mumbai'), (3, 'Shatabdi', 'Chennai', 'Mysuru'), (4, 'Duronto', 'Delhi', 'Kolkata'), (5, 'Vande Bharat', 'Delhi', 'Varanasi'), (6, 'Garib Rath', 'Mumbai', 'Delhi');"
+    }
+  ]
+}

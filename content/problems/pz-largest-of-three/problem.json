@@ -1,0 +1,35 @@
+{
+  "kind": "puzzle",
+  "title": "Largest of Three",
+  "difficulty": "easy",
+  "tags": ["Conditions"],
+  "hints": [
+    "Compare the first two, keep the bigger, then compare it with the third.",
+    "Or use `max(a, b, c)` in Python and `Math.max(a, Math.max(b, c))` in Java."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "3 9 4\n",
+      "sample": true,
+      "explanation": "9 is bigger than 3 and 4."
+    },
+    {
+      "input": "-5 -2 -9\n",
+      "sample": true,
+      "explanation": "With negatives, the largest is the one closest to zero."
+    },
+    {
+      "input": "7 7 7\n"
+    },
+    {
+      "input": "1 2 3\n"
+    },
+    {
+      "input": "3 2 1\n"
+    },
+    {
+      "input": "-1000000000 1000000000 0\n"
+    }
+  ]
+}

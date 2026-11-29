@@ -1,0 +1,38 @@
+{
+  "kind": "drill",
+  "title": "Palindrome Sentence",
+  "difficulty": "easy",
+  "tags": ["Strings", "Two Pointers"],
+  "hints": [
+    "Build a cleaned-up string: only letters and digits, all small.",
+    "Then compare it with its reverse, or walk two pointers in from both ends."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "A man, a plan, a canal: Panama\n",
+      "sample": true,
+      "explanation": "Cleaned up, it's amanaplanacanalpanama, the same both ways."
+    },
+    {
+      "input": "race a car\n",
+      "sample": true,
+      "explanation": "raceacar backwards is racaecar."
+    },
+    {
+      "input": "!!!\n"
+    },
+    {
+      "input": "a\n"
+    },
+    {
+      "input": "No lemon, no melon\n"
+    },
+    {
+      "input": "Was it a car or a cat I saw?\n"
+    },
+    {
+      "input": "12321 is 12321\n"
+    }
+  ]
+}

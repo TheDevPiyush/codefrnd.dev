@@ -1,0 +1,30 @@
+{
+  "kind": "drill",
+  "title": "Subject Averages",
+  "difficulty": "easy",
+  "tags": ["SQL", "Group By", "Aggregates"],
+  "hints": [
+    "Everything you need is in `results`: `GROUP BY subject`.",
+    "`ROUND(AVG(marks), 2) AS average`, then `ORDER BY average DESC, subject`."
+  ],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'CSE', 2), (2, 'Rahul', 'ECE', 1), (3, 'Priya', 'CSE', 3), (4, 'Arjun', 'MECH', 2); INSERT INTO results VALUES (1, 'Maths', 91), (1, 'Physics', 78), (2, 'Maths', 30), (2, 'Physics', 55), (3, 'Maths', 85), (3, 'Physics', 84);",
+      "sample": true,
+      "explanation": "Maths: (91 + 30 + 85) / 3 = 68.67. Physics: (78 + 55 + 84) / 3 = 72.33."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Om', 'CIVIL', 1); INSERT INTO results VALUES (1, 'English', 70), (1, 'Maths', 70);",
+      "sample": true,
+      "explanation": "A tie on 70.0, so English comes before Maths."
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'CIVIL', 1), (2, 'Rahul', 'CSE', 4), (3, 'Priya', 'MECH', 1), (4, 'Arjun', 'CIVIL', 1), (5, 'Meera', 'CIVIL', 1), (6, 'Kabir', 'MECH', 1), (7, 'Ananya', 'CSE', 4), (8, 'Dev', 'CIVIL', 2), (9, 'Isha', 'ECE', 2), (10, 'Om', 'CIVIL', 2), (11, 'Neha', 'MECH', 2), (12, 'Ravi', 'CIVIL', 4), (13, 'Sara', 'MECH', 3), (14, 'Vikram', 'CSE', 4), (15, 'Zoya', 'MECH', 1); INSERT INTO results VALUES (1, 'Programming', 93), (1, 'English', 25), (1, 'Maths', 39), (1, 'Physics', 60), (2, 'Physics', 95), (2, 'English', 63), (2, 'Maths', 70), (2, 'Programming', 74), (3, 'English', 78), (3, 'Physics', 46), (3, 'Programming', 63), (3, 'Maths', 62), (4, 'Physics', 65), (4, 'English', 95), (4, 'Programming', 92), (4, 'Maths', 88), (5, 'Physics', 26), (5, 'English', 33), (5, 'Maths', 69), (5, 'Programming', 41), (6, 'Physics', 54), (6, 'Programming', 45), (6, 'Maths', 47), (6, 'English', 94), (7, 'Maths', 88), (7, 'Programming', 46), (7, 'Physics', 91), (7, 'English', 87), (8, 'English', 44), (8, 'Maths', 94), (8, 'Physics', 43), (8, 'Programming', 52), (9, 'Maths', 50), (9, 'Programming', 36), (9, 'Physics', 95), (9, 'English', 49), (10, 'English', 83), (10, 'Maths', 73), (10, 'Programming', 85), (10, 'Physics', 46), (11, 'Programming', 77), (11, 'Maths', 70), (11, 'English', 77), (11, 'Physics', 83), (12, 'Maths', 30), (12, 'English', 58), (12, 'Programming', 39), (12, 'Physics', 46), (13, 'Maths', 90), (13, 'English', 44), (13, 'Programming', 89), (13, 'Physics', 52), (14, 'Physics', 87), (14, 'Maths', 86), (14, 'English', 75), (14, 'Programming', 66), (15, 'Maths', 91), (15, 'Physics', 22), (15, 'Programming', 77), (15, 'English', 48);"
+    },
+    {
+      "input": "INSERT INTO students VALUES (1, 'Asha', 'ECE', 3), (2, 'Rahul', 'MECH', 2), (3, 'Priya', 'MECH', 2), (4, 'Arjun', 'ECE', 2), (5, 'Meera', 'CSE', 2), (6, 'Kabir', 'CSE', 2), (7, 'Ananya', 'ECE', 4), (8, 'Dev', 'CIVIL', 3), (9, 'Isha', 'MECH', 1), (10, 'Om', 'MECH', 3), (11, 'Neha', 'CIVIL', 1), (12, 'Ravi', 'CIVIL', 2), (13, 'Sara', 'ECE', 1), (14, 'Vikram', 'MECH', 2), (15, 'Zoya', 'MECH', 2), (16, 'Tara', 'CSE', 1), (17, 'Kiran', 'MECH', 3), (18, 'Nikhil', 'ECE', 3), (19, 'Pooja', 'ECE', 2), (20, 'Aman', 'CSE', 4), (21, 'Asha20', 'CSE', 4), (22, 'Rahul21', 'ECE', 2), (23, 'Priya22', 'MECH', 4), (24, 'Arjun23', 'CSE', 2), (25, 'Meera24', 'ECE', 4), (26, 'Kabir25', 'CIVIL', 1), (27, 'Ananya26', 'ECE', 4), (28, 'Dev27', 'CSE', 4), (29, 'Isha28', 'ECE', 3), (30, 'Om29', 'ECE', 3), (31, 'Neha30', 'ECE', 3), (32, 'Ravi31', 'CSE', 1), (33, 'Sara32', 'ECE', 4), (34, 'Vikram33', 'CIVIL', 1), (35, 'Zoya34', 'CIVIL', 3), (36, 'Tara35', 'CIVIL', 4), (37, 'Kiran36', 'MECH', 4), (38, 'Nikhil37', 'CIVIL', 4), (39, 'Pooja38', 'CIVIL', 1), (40, 'Aman39', 'CSE', 3); INSERT INTO results VALUES (1, 'English', 76), (1, 'Physics', 72), (2, 'English', 76), (2, 'Programming', 74), (3, 'Maths', 24), (3, 'English', 85), (4, 'Maths', 65), (4, 'Physics', 85), (5, 'Physics', 82), (5, 'Maths', 88), (6, 'Physics', 88), (6, 'Maths', 44), (7, 'Maths', 50), (7, 'Programming', 93), (8, 'Maths', 73), (8, 'Physics', 15), (9, 'Maths', 85), (9, 'Physics', 32), (10, 'Physics', 93), (10, 'Maths', 74), (11, 'Programming', 34), (11, 'Physics', 95), (12, 'Physics', 42), (12, 'Maths', 80), (13, 'English', 60), (13, 'Maths', 65), (14, 'Physics', 74), (14, 'Maths', 75), (15, 'Programming', 52), (15, 'Physics', 91), (16, 'English', 74), (16, 'Maths', 32), (17, 'Physics', 65), (17, 'English', 72), (18, 'Programming', 49), (18, 'Physics', 64), (19, 'Programming', 70), (19, 'Maths', 31), (20, 'Maths', 91), (20, 'Physics', 44), (21, 'Maths', 71), (21, 'English', 89), (22, 'Maths', 59), (22, 'English', 70), (23, 'Maths', 54), (23, 'English', 39), (24, 'English', 98), (24, 'Programming', 12), (25, 'Programming', 39), (25, 'Physics', 99), (26, 'Physics', 56), (26, 'Programming', 23), (27, 'Physics', 67), (27, 'Programming', 65), (28, 'Programming', 98), (28, 'Physics', 60), (29, 'Maths', 58), (29, 'Programming', 37), (30, 'English', 68), (30, 'Physics', 38), (31, 'Maths', 65), (31, 'English', 41), (32, 'Programming', 20), (32, 'Physics', 68), (33, 'English', 100), (33, 'Maths', 67), (34, 'Physics', 93), (34, 'Maths', 23), (35, 'English', 40), (35, 'Physics', 34), (36, 'Physics', 40), (36, 'Maths', 23), (37, 'Physics', 73), (37, 'Maths', 44), (38, 'Maths', 64), (38, 'Programming', 50), (39, 'Physics', 64), (39, 'English', 78), (40, 'Physics', 42), (40, 'Maths', 57);"
+    }
+  ]
+}

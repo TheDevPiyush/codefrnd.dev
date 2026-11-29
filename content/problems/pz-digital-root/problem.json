@@ -1,0 +1,38 @@
+{
+  "kind": "puzzle",
+  "title": "Digital Root",
+  "difficulty": "easy",
+  "tags": ["Digits", "Loops"],
+  "hints": [
+    "Write the digit-sum loop first, then repeat it while the number is 10 or more.",
+    "In Java, `n` can be bigger than an `int`: read it as a `long`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "9875\n",
+      "sample": true,
+      "explanation": "9875 → 29 → 11 → 2."
+    },
+    {
+      "input": "0\n",
+      "sample": true,
+      "explanation": "0 is already a single digit."
+    },
+    {
+      "input": "9\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "999999999999999999\n"
+    },
+    {
+      "input": "1000000000000000000\n"
+    },
+    {
+      "input": "38\n"
+    }
+  ]
+}
