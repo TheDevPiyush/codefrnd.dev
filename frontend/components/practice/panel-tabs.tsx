@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /**
  * A segmented tab switcher (shadcn Tabs on Base UI) with a pill that slides to the chosen tab.
  * `className` styles the bar around it (borders, padding); panels stay mounted, this only picks
- * one. `sm` fits a 40px panel header; `fill` stretches the tabs across the bar.
+ * one. `sm` fits a 40px panel header, `lg` is for a page's main switch; `fill` stretches the tabs
+ * across the bar.
  */
 export function PanelTabs<T extends string>({
   value,
@@ -22,21 +23,21 @@ export function PanelTabs<T extends string>({
   onChange: (value: T) => void;
   tabs: { value: T; label: ReactNode }[];
   className?: string;
-  size?: "default" | "sm";
+  size?: "default" | "sm" | "lg";
   fill?: boolean;
 }) {
   return (
     <Tabs
       value={value}
       onValueChange={(next) => onChange(next as T)}
-      className={cn("flex-row items-center gap-0", size === "default" && "py-2", className)}
+      className={cn("flex-row items-center gap-0", size !== "sm" && "py-2", className)}
     >
       <TabsList
         className={cn(
           "relative isolate",
           // Base UI marks orientation as data-orientation, which the generated
           // group-data-horizontal heights don't match, so the height is set here.
-          size === "sm" ? "h-8" : "h-10",
+          { sm: "h-8", default: "h-10", lg: "h-auto p-1" }[size],
           fill && "w-full",
         )}
       >
@@ -47,7 +48,11 @@ export function PanelTabs<T extends string>({
             value={tab.value}
             className={cn(
               "bg-transparent! after:hidden data-active:text-primary-foreground data-active:hover:text-primary-foreground dark:data-active:border-transparent dark:data-active:text-primary-foreground",
-              size === "sm" ? "px-2.5 text-xs" : "px-4",
+              {
+                sm: "px-2.5 text-xs",
+                default: "px-4",
+                lg: "h-11 px-5 text-base font-semibold sm:px-7",
+              }[size],
               !fill && "flex-none",
             )}
           >

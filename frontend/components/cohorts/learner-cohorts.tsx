@@ -43,10 +43,26 @@ import { apiFetch, ApiError } from "@/lib/api";
 import { cohortsQuery, COHORTS_HREF, formatDateTime, formatPrice } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
-export function LearnerCohorts({ enrolled }: { enrolled: boolean }) {
+export function LearnerCohorts({
+  enrolled,
+  track: linkedTrack,
+}: {
+  enrolled: boolean;
+  /** From `?track=`, so a link can open a particular cohort. */
+  track: PaidTier | null;
+}) {
   const { user } = useAuth();
   const cohorts = useQuery(cohortsQuery(user?.id ?? null));
-  const [chosen, setChosen] = useState<PaidTier | null>(null);
+  const [chosen, setChosen] = useState<PaidTier | null>(linkedTrack);
+
+  // The chosen track goes in the URL, so the address bar always links to the open tab.
+  function choose(next: PaidTier) {
+    setChosen(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set("track", next);
+    params.delete("enrolled");
+    window.history.replaceState(null, "", `?${params}`);
+  }
 
   useEffect(() => {
     if (enrolled) toast.success("You're enrolled! See you in class.");
@@ -79,8 +95,9 @@ export function LearnerCohorts({ enrolled }: { enrolled: boolean }) {
   return (
     <div className="space-y-6">
       <PanelTabs
+        size="lg"
         value={tier === "free" ? "zs" : tier}
-        onChange={setChosen}
+        onChange={choose}
         className="border-b"
         tabs={tracks.map(({ plan, application }) => ({
           value: plan.tier === "free" ? "zs" : plan.tier,
@@ -215,19 +232,10 @@ function TrackPanel({ track }: { track: TrackView }) {
             <div className="hidden border-t pt-5 lg:block">
               {!application ? (
                 <div className="space-y-4">
-                  <div>
-                    <p className="flex items-baseline gap-2">
-                      <span className="font-heading text-3xl font-bold">
-                        {formatPrice(cohort.pricePaise)}
-                      </span>
-                      {cohort.comparePaise && (
-                        <s className="text-muted-foreground">{formatPrice(cohort.comparePaise)}</s>
-                      )}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Paid once, only after we review your application
-                    </p>
-                  </div>
+                  <p className="text-sm text-pretty text-muted-foreground">
+                    Applying is free. We read every application and get back to you, usually within
+                    a couple of days.
+                  </p>
                   <Button size="lg" className="w-full" onClick={() => setApplying(true)}>
                     Apply for this cohort
                   </Button>
@@ -271,8 +279,8 @@ function MobileAction({
   if (!application) {
     info = (
       <>
-        <p className="font-heading text-xl font-bold">{formatPrice(cohort.pricePaise)}</p>
-        <p className="text-xs text-muted-foreground">Paid once, after we review</p>
+        <p className="font-medium">Applying is free</p>
+        <p className="text-xs text-muted-foreground">We review every application</p>
       </>
     );
     action = (
@@ -346,10 +354,17 @@ function ApplicationState({
   switch (application.status) {
     case "applied":
       return (
-        <Status icon={HourglassMediumIcon} tone="text-warning" label={label}>
-          We&apos;ve got your application and will get in touch soon, usually within a couple of
-          days.
-        </Status>
+        <div className="space-y-3">
+          <Status icon={HourglassMediumIcon} tone="text-warning" label={label}>
+            We&apos;ve got your application and will get in touch soon, usually within a couple of
+            days.
+          </Status>
+          <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-pretty text-muted-foreground">
+            The fee for this cohort is{" "}
+            <span className="font-medium text-foreground">{formatPrice(cohort.pricePaise)}</span>,
+            payable only once your application is approved.
+          </p>
+        </div>
       );
     case "payment_pending":
       return (
@@ -506,8 +521,8 @@ function ApplyDialog({
           <DialogHeader>
             <DialogTitle>Apply for {cohort.title}</DialogTitle>
             <DialogDescription>
-              Nothing to pay yet. We read every application and contact you, then you pay to confirm
-              your seat.
+              Applying is free. We read every application and get back to you, usually within a
+              couple of days.
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={errors.name ? true : undefined}>

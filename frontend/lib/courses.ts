@@ -23,3 +23,7 @@ export const lessonQuery = (course: string, lesson: string) =>
   });
 
 export const lessonHref = (course: string, lesson: string) => `/app/courses/${course}/${lesson}`;
+
+/** The course levels as they appear in the URL (`/app/courses?level=…`). */
+export const LEVEL_SLUGS = ["beginner", "intermediate", "advanced"] as const;
+export type LevelSlug = (typeof LEVEL_SLUGS)[number];

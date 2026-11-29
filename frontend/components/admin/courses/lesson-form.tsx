@@ -11,7 +11,6 @@ import {
 import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -33,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api";
 import { contentErrorMessage, contentLessonQuery } from "@/lib/content";
+import { useRouter } from "@/components/route-progress";
 
 const NO_EXERCISE = "none";
 

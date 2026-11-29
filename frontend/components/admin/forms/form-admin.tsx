@@ -22,7 +22,6 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { Choice, Section, SaveBar, useSyncedForm } from "@/components/admin/form-parts";
@@ -62,6 +61,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useRouter } from "@/components/route-progress";
 
 export const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   short_text: "Short answer",

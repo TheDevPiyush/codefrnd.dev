@@ -6,10 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/auth-provider";
-import { UserAvatar } from "@/components/auth/user-avatar";
 import { UsernameField, useUsernameCheck } from "@/components/auth/username-field";
 import { DeleteAccountRequest } from "@/components/delete-account-request";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -28,28 +26,14 @@ import { ApiError, apiFetch } from "@/lib/api";
 const SIGN_IN_METHODS: Record<string, string> = { email: "Email code", github: "GitHub" };
 
 export function ProfileSettings() {
-  const { profile, user, role, signOut } = useAuth();
+  const { profile, user, signOut } = useAuth();
   // The app shell renders pages only once signed in with a profile.
   if (!profile) return null;
 
-  const name = profile.displayName ?? profile.username;
   const provider = user?.app_metadata.provider;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-5 rounded-4xl bg-card p-6 shadow-md ring-1 ring-foreground/5 dark:ring-foreground/10">
-        <UserAvatar profile={profile} className="size-20 text-2xl" />
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate font-heading text-xl font-bold">{name}</p>
-            {role !== "USER" && (
-              <Badge variant="secondary">{role === "ADMIN" ? "Admin" : "Mod"}</Badge>
-            )}
-          </div>
-          <p className="truncate text-muted-foreground">@{profile.username}</p>
-        </div>
-      </div>
-
       {/* Keyed so the form starts over from what was saved. */}
       <ProfileForm key={`${profile.username}:${profile.displayName}`} profile={profile} />
 

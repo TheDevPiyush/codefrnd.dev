@@ -10,7 +10,7 @@ export function SubmissionList({ submissions }: { submissions: SubmissionSummary
       <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
         <p className="font-heading font-semibold">No submissions yet</p>
         <p className="max-w-xs text-sm text-muted-foreground">
-          Submit to check your code against every test, including the hidden ones.
+          Press Submit to check your code against every test, including the hidden ones.
         </p>
       </div>
     );

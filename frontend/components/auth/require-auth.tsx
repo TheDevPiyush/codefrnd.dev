@@ -1,12 +1,12 @@
 "use client";
 
 import { can, type Permission } from "@codefrnd/shared";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SignInButton } from "@/components/auth/sign-in-button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useRouter } from "@/components/route-progress";
 
 /** `guard(save)` runs `save` now when signed in, otherwise after sign-in completes. */
 export function useRequireAuth() {

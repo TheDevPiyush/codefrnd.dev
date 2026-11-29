@@ -8,7 +8,6 @@ import {
   type WebTemplateId,
 } from "@codefrnd/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactElement } from "react";
 import { LanguageIcon } from "@/components/language-icon";
 import { Button } from "@/components/ui/button";
@@ -27,6 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
 import { projectsQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useRouter } from "@/components/route-progress";
 
 interface Starter {
   id: string;

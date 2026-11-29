@@ -3,7 +3,6 @@
 import { LANGUAGES, type ContentCourseSummary } from "@codefrnd/shared";
 import { DownloadSimpleIcon, FileCsvIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { TierBadge } from "@/components/billing/tier-badge";
 import { AuthorLabel, StatusBadge } from "@/components/admin/content-badges";
 import {
@@ -25,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "@/components/route-progress";
 
 export function CoursesTable() {
   const router = useRouter();

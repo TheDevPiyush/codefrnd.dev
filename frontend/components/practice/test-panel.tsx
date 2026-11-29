@@ -162,7 +162,7 @@ function ExampleCases({
         )}
       </div>
 
-      {compileError && <CompileError message={compileError} />}
+      {compileError && <ErrorBlock title="Your code didn't compile." message={compileError} />}
 
       {sample && (
         <div className="space-y-3">
@@ -185,6 +185,9 @@ function ExampleCases({
               />
             )}
           </div>
+          {outcome?.error && outcome.verdict !== "accepted" && (
+            <ErrorBlock title="Your program stopped with an error." message={outcome.error} />
+          )}
         </div>
       )}
     </div>
@@ -318,7 +321,9 @@ function FailureDetail({
   compare: OutputCompare;
   timeLimitMs: number;
 }) {
-  if (verdict === "compile_error") return <CompileError message={failed.message ?? ""} />;
+  if (verdict === "compile_error") {
+    return <ErrorBlock title="Your code didn't compile." message={failed.message ?? ""} />;
+  }
 
   const where = failed.sample ? `example ${failed.index + 1}` : `hidden test ${failed.index + 1}`;
   const help =
@@ -364,10 +369,10 @@ function FailureDetail({
   );
 }
 
-function CompileError({ message }: { message: string }) {
+function ErrorBlock({ title, message }: { title: string; message: string }) {
   return (
     <div className={cn("space-y-2 rounded-2xl p-4", TONE_SOFT.destructive)}>
-      <p className="text-sm font-medium">Your code didn&apos;t compile.</p>
+      <p className="text-sm font-medium">{title}</p>
       <pre className="overflow-x-auto font-mono text-sm whitespace-pre-wrap">{message}</pre>
     </div>
   );

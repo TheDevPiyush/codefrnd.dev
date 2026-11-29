@@ -323,7 +323,10 @@ export function execute(job: RunJob, io: RunIo): Execution {
           sample: test.sample,
           verdict: testVerdict,
           timeMs: report.usage.cpuMs,
-          ...(test.sample && { actual: output.stdout }),
+          ...(test.sample && {
+            actual: output.stdout,
+            ...(output.stderr && { error: output.stderr.slice(0, MAX_MESSAGE_CHARS) }),
+          }),
         },
         output.stdout,
       );

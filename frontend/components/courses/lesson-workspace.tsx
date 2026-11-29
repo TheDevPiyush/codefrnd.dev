@@ -25,9 +25,11 @@ import { LanguageIcon } from "@/components/language-icon";
 import { Markdown } from "@/components/markdown";
 import { PanelTabs } from "@/components/practice/panel-tabs";
 import {
+  ActionTip,
   ProblemActions,
   ProblemEditor,
   ProblemOutput,
+  RUN_TIP,
   useProblemSession,
 } from "@/components/practice/problem-session";
 import { ProblemStatement } from "@/components/practice/problem-statement";
@@ -39,6 +41,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { apiFetch, ApiError } from "@/lib/api";
 import { lessonHref } from "@/lib/courses";
 import { activityQuery } from "@/lib/queries";
+import { useRouter } from "@/components/route-progress";
 
 /** A lesson beside the editor: its exercise to solve, or a playground to try things in. */
 export function LessonWorkspace({ lesson }: { lesson: LessonView }) {
@@ -65,6 +68,7 @@ function ExerciseLesson({
   const [completed, setCompleted] = useState(lesson.completed);
   const terminal = useRef<TerminalHandle>(null);
   const session = useProblemSession(exercise, terminal, {
+    freeRun: true,
     onOutput: () => setPane("output"),
     onSolved: () => {
       setCompleted(true);
@@ -144,6 +148,7 @@ function ExerciseLesson({
 /** A lesson without an exercise: the editor is a scratchpad in the course's language. */
 function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { language } = lesson.course;
   const entryPath = LANGUAGES[language].entryFile;
   const starter = lesson.code ?? LANGUAGES[language].template;
@@ -160,9 +165,15 @@ function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
       }),
     onSuccess: () => {
       setCompleted(true);
-      toast.success("Lesson complete");
       void queryClient.invalidateQueries({ queryKey: ["learn"] });
       void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
+      // Nothing left to do on a lesson without an exercise, so carry straight on.
+      if (lesson.next) {
+        toast.success("Lesson complete. On to the next one.");
+        router.push(lessonHref(lesson.course.slug, lesson.next.slug));
+      } else {
+        toast.success("Lesson complete");
+      }
     },
     onError: (err) =>
       toast.error(err instanceof ApiError ? err.message : "Couldn't save your progress"),
@@ -182,10 +193,12 @@ function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
           <span className="hidden sm:inline">Stop</span>
         </Button>
       ) : (
-        <Button variant="outline" onClick={run} aria-label="Run">
-          <PlayIcon weight="fill" />
-          <span className="hidden sm:inline">Run</span>
-        </Button>
+        <ActionTip tip={RUN_TIP}>
+          <Button variant="outline" onClick={run} aria-label="Run">
+            <PlayIcon weight="fill" />
+            <span className="hidden sm:inline">Run</span>
+          </Button>
+        </ActionTip>
       )}
       {!completed && (
         <Button onClick={() => complete.mutate()} disabled={complete.isPending}>

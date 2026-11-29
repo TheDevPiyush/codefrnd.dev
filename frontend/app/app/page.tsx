@@ -1,21 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ActivityHeatmap } from "@/components/activity/activity-heatmap";
-import { StreakCard } from "@/components/activity/streak-card";
+import { ActivityOverview } from "@/components/activity/activity-overview";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ContinueLearning } from "@/components/courses/continue-learning";
+import { ProgressOverview } from "@/components/progress/progress-overview";
 import { RecentProjects } from "@/components/projects/recent-projects";
-import { Skeleton } from "@/components/ui/skeleton";
-import { activityQuery } from "@/lib/queries";
-
-const STREAK_GRID = "grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]";
 
 export default function AppHomePage() {
   const { profile } = useAuth();
-  // Coming back to the tab refreshes the streak if it is more than 10s old, so runs made
-  // elsewhere (another tab, another device) show up and animate here.
-  const activity = useQuery({ ...activityQuery, staleTime: 10_000, refetchOnWindowFocus: true });
 
   return (
     <div className="mx-auto max-w-6xl space-y-10">
@@ -39,19 +31,14 @@ export default function AppHomePage() {
         <h2 id="home-streak" className="font-heading text-xl font-semibold">
           Your streak
         </h2>
-        {activity.data && profile ? (
-          <div className={STREAK_GRID}>
-            <StreakCard userId={profile.id} streak={activity.data.streak} />
-            <ActivityHeatmap days={activity.data.days} today={activity.data.streak.today} />
-          </div>
-        ) : activity.isError ? (
-          <p className="text-muted-foreground">Couldn&apos;t load your activity.</p>
-        ) : (
-          <div className={STREAK_GRID}>
-            <Skeleton className="h-80 rounded-4xl" />
-            <Skeleton className="h-80 rounded-4xl" />
-          </div>
-        )}
+        <ActivityOverview />
+      </section>
+
+      <section aria-labelledby="home-progress" className="space-y-4">
+        <h2 id="home-progress" className="font-heading text-xl font-semibold">
+          Your progress
+        </h2>
+        <ProgressOverview />
       </section>
     </div>
   );

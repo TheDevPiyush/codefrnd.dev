@@ -4,7 +4,6 @@ import type { AdminForm, AdminFormSummary, FormStatus } from "@codefrnd/shared";
 import { CopyIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { slugify } from "@/components/admin/form-parts";
@@ -35,6 +34,7 @@ import {
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/billing";
 import { site } from "@/lib/site";
+import { useRouter } from "@/components/route-progress";
 
 export const FORMS_KEY = ["admin", "forms"] as const;
 
