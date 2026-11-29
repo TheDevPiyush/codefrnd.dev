@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Tower of Hanoi",
+  "difficulty": "hard",
+  "tags": ["Recursion"],
+  "hints": [
+    "To move `n` disks from A to C: move `n - 1` disks from A to B, move disk `n` from A to C, then move the `n - 1` disks from B to C.",
+    "Write it as a function `hanoi(n, from, to, spare)` that calls itself with `n - 1`."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "2\n",
+      "sample": true,
+      "explanation": "The small disk steps aside, the big one moves, then the small one goes on top."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "One move."
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "10\n"
+    }
+  ]
+}

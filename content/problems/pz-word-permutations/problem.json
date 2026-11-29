@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Every Arrangement",
+  "difficulty": "hard",
+  "tags": ["Recursion", "Backtracking", "Strings"],
+  "hints": [
+    "Sort the letters first. Then build arrangements letter by letter, trying the remaining letters in order.",
+    "To skip repeats: at each position, don't try the same letter twice.",
+    "Count the letters left, and pick from the counts: that skips repeats for free."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "abc\n",
+      "sample": true,
+      "explanation": "All 6 arrangements, in dictionary order."
+    },
+    {
+      "input": "aab\n",
+      "sample": true,
+      "explanation": "Swapping the two a's gives nothing new, so only 3."
+    },
+    {
+      "input": "a\n"
+    },
+    {
+      "input": "zz\n"
+    },
+    {
+      "input": "bca\n"
+    },
+    {
+      "input": "banana\n"
+    },
+    {
+      "input": "abcdefg\n"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Decimal to Binary",
+  "difficulty": "easy",
+  "tags": ["Maths", "Loops"],
+  "hints": [
+    "`n % 2` is the last binary digit, and `n // 2` (Java: `n / 2`) drops it.",
+    "The digits come out in reverse order. Build the text by putting each new digit in front.",
+    "Handle 0 on its own."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "13\n",
+      "sample": true,
+      "explanation": "13 = 8 + 4 + 1, so 1101."
+    },
+    {
+      "input": "0\n",
+      "sample": true,
+      "explanation": "Zero is just 0."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "255\n"
+    },
+    {
+      "input": "1024\n"
+    },
+    {
+      "input": "1000000000\n"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "kind": "puzzle",
+  "title": "Factorial",
+  "difficulty": "easy",
+  "tags": ["Maths", "Loops"],
+  "hints": [
+    "Start with 1 and multiply by every number from 1 to `n`.",
+    "With `n = 0`, the loop never runs and the answer stays 1."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "5\n",
+      "sample": true,
+      "explanation": "1 × 2 × 3 × 4 × 5 = 120."
+    },
+    {
+      "input": "0\n",
+      "sample": true,
+      "explanation": "0! is 1."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "13\n"
+    },
+    {
+      "input": "20\n"
+    }
+  ]
+}

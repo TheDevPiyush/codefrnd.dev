@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Pascal's Triangle",
+  "difficulty": "medium",
+  "tags": ["Patterns", "Maths"],
+  "hints": [
+    "Build each row from the row before it. Keep the previous row in a list or array.",
+    "In the new row, the number at position `j` (not the first or last) is `prev[j - 1] + prev[j]`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "5\n",
+      "sample": true,
+      "explanation": "Each inside number is the sum of the two above it: 3 = 1 + 2, 6 = 3 + 3."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "The first row is just 1."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "30\n"
+    }
+  ]
+}

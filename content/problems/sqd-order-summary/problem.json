@@ -1,0 +1,30 @@
+{
+  "kind": "drill",
+  "title": "Order Summary",
+  "difficulty": "easy",
+  "tags": ["SQL", "Aggregates"],
+  "hints": [
+    "`COUNT(*)` counts the rows.",
+    "`SUM(amount)` is `NULL` when there are no rows. `IFNULL(SUM(amount), 0)` turns that into 0."
+  ],
+  "access": "free",
+  "compare": "rows_ordered",
+  "tests": [
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Pune'), (2, 'Rahul', 'Delhi'), (3, 'Priya', 'Pune'), (4, 'Kabir', 'Mumbai'); INSERT INTO orders VALUES (1, 1, '2026-01-05', 500), (2, 2, '2026-01-20', 1200), (3, 1, '2026-02-11', 300), (4, 3, '2026-02-14', 800), (5, 1, '2026-03-02', 150);",
+      "sample": true,
+      "explanation": "5 orders: 500 + 1200 + 300 + 800 + 150 = 2950."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Om', 'Goa');",
+      "sample": true,
+      "explanation": "No orders yet."
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Kochi'), (2, 'Rahul', 'Pune'), (3, 'Priya', 'Kochi'), (4, 'Arjun', 'Kochi'), (5, 'Meera', 'Kochi'), (6, 'Kabir', 'Kochi'), (7, 'Ananya', 'Kochi'), (8, 'Dev', 'Mumbai'), (9, 'Isha', 'Mumbai'), (10, 'Om', 'Chennai'); INSERT INTO orders VALUES (1, 8, '2026-10-26', 1750), (2, 3, '2026-04-16', 1500), (3, 6, '2026-10-27', 2700), (4, 1, '2026-05-06', 50), (5, 4, '2026-01-19', 2450), (6, 10, '2026-11-18', 1750), (7, 5, '2026-06-19', 650), (8, 7, '2026-02-12', 1100), (9, 2, '2026-04-20', 2300), (10, 1, '2026-07-25', 200), (11, 10, '2026-08-04', 500), (12, 3, '2026-11-24', 2700), (13, 1, '2026-10-21', 950), (14, 2, '2026-05-03', 50), (15, 7, '2026-05-06', 2250), (16, 9, '2026-11-22', 650), (17, 1, '2026-05-16', 850), (18, 2, '2026-09-25', 2800), (19, 10, '2026-06-18', 2600), (20, 8, '2026-02-10', 1600), (21, 5, '2026-07-13', 1000), (22, 9, '2026-08-03', 1050), (23, 5, '2026-03-05', 2150), (24, 3, '2026-02-15', 1300), (25, 6, '2026-08-03', 900), (26, 10, '2026-03-09', 2400), (27, 9, '2026-09-27', 1200), (28, 4, '2026-01-23', 750), (29, 9, '2026-08-03', 1650), (30, 5, '2026-07-23', 450);"
+    },
+    {
+      "input": "INSERT INTO customers VALUES (1, 'Asha', 'Chennai'), (2, 'Rahul', 'Mumbai'), (3, 'Priya', 'Delhi'), (4, 'Arjun', 'Delhi'), (5, 'Meera', 'Jaipur'), (6, 'Kabir', 'Mumbai'), (7, 'Ananya', 'Jaipur'), (8, 'Dev', 'Pune'), (9, 'Isha', 'Mumbai'), (10, 'Om', 'Mumbai'); INSERT INTO orders VALUES (1, 8, '2026-03-01', 300);"
+    }
+  ]
+}

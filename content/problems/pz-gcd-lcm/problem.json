@@ -1,0 +1,35 @@
+{
+  "kind": "puzzle",
+  "title": "GCD and LCM",
+  "difficulty": "easy",
+  "tags": ["Maths"],
+  "hints": [
+    "Loop `while b != 0: a, b = b, a % b`.",
+    "Work out the LCM as `a // gcd * b` (divide first, so the numbers stay small). In Java, use `long` for it."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "18 24\n",
+      "sample": true,
+      "explanation": "6 divides both, and 72 is the first number both divide."
+    },
+    {
+      "input": "7 13\n",
+      "sample": true,
+      "explanation": "Two primes share only 1, so the LCM is their product."
+    },
+    {
+      "input": "1 1\n"
+    },
+    {
+      "input": "5 5\n"
+    },
+    {
+      "input": "1000000 999999\n"
+    },
+    {
+      "input": "12 36\n"
+    }
+  ]
+}

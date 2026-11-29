@@ -1,0 +1,33 @@
+{
+  "kind": "puzzle",
+  "title": "Sudoku Solver",
+  "difficulty": "hard",
+  "tags": ["Recursion", "Backtracking"],
+  "hints": [
+    "Backtracking: find an empty cell, try each digit that doesn't clash with its row, column and box, and recurse. If nothing fits, undo and go back.",
+    "The box of cell (r, c) starts at row `r / 3 * 3` and column `c / 3 * 3`.",
+    "To go much faster, always fill the empty cell with the fewest possible digits first."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "728.56...\n43.7..5.1\n1564.9287\n.4.973.28\n....1..5.\n.1.6..73.\n....9.8.3\n.94.87612\n38..619.5\n",
+      "sample": true,
+      "explanation": "Each empty cell is filled so no row, column or box repeats a digit."
+    },
+    {
+      "input": "861947532\n9472.5168\n235861749\n183796425\n52.1.3697\n7.6524381\n312678954\n6784592.3\n459312876\n",
+      "sample": true,
+      "explanation": "Only five cells to fill."
+    },
+    {
+      "input": "3.24.68..\n981.3....\n.....8...\n.4376...8\n..79824..\n82.35.17.\n475.1...2\n....4.9..\n1.6....5.\n"
+    },
+    {
+      "input": "35..217..\n........2\n.1.78.3..\n84..5....\n.3.8..9..\n..5..38.6\n.93.42...\n6...7...3\n...1.9.24\n"
+    },
+    {
+      "input": ".9.3..17.\n.1..2..3.\n....8...2\n57.21....\n1........\n93.8..42.\n.2.94...3\n.85..2..4\n.........\n"
+    }
+  ]
+}

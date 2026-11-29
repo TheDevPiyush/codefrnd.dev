@@ -1,0 +1,36 @@
+{
+  "kind": "drill",
+  "title": "Edit Distance",
+  "difficulty": "hard",
+  "tags": ["Dynamic Programming", "Strings"],
+  "hints": [
+    "Let `d[i][j]` be the edits to turn the first `i` letters of word 1 into the first `j` letters of word 2.",
+    "If the letters `i` and `j` match, `d[i][j] = d[i-1][j-1]`. Otherwise it's 1 + the smallest of `d[i-1][j]` (delete), `d[i][j-1]` (insert) and `d[i-1][j-1]` (replace).",
+    "`d[i][0] = i` and `d[0][j] = j`."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "horse\nros\n",
+      "sample": true,
+      "explanation": "Replace h, delete r, delete e."
+    },
+    {
+      "input": "chai\nchai\n",
+      "sample": true,
+      "explanation": "Same word: no edits."
+    },
+    {
+      "input": "a\nb\n"
+    },
+    {
+      "input": "abc\nyabd\n"
+    },
+    {
+      "input": "intention\nexecution\n"
+    },
+    {
+      "input": "dbddccdadbdcbccbacdadcaccadabbccdabcdaacabbddcaaadddabaababcbabdacabdabcbaabdbcadadbbbcbcbbaabaabdabcdaccbabddccdbdaccaaccbbbaadbacbdcdbdbcbabadaadbbbdcaacbaddcadabcccdbdabcbdbacbaaadbbdabdadabbacababacdadcdccbbdbadadbddabdcbddcdacdbdcaacadcbcccabdacbbccdabcdbdbccbbcaabbbacbcddbadccbabbdddbacbabbcaabddbcaaccdabbcabbdbcbcddcdcaabbdabbcbccddcbbcbbdaddabdbcdccacdddabadadadcaadddbdbcdabcdcdcbadcacaccccdddbbdddddcbccaccdaaadacddabddabbaddbbbadaadbbacdabbcdbcbcbabbcdddccbdccdbdadbacacddcbacbbadabaaabd\ncbbcbbdccbcccbaccacbccaabbdcbadbdabddbadbdccdabdcdcbabddcdabacdaddbadcaacbccbcabbabdbbaabadadadcbdbddccadcdabbddbdadaabbbdcaccbbbabadbccadcabbdabbabdddbcacbbddaaabdcbcbcddcacbddbdcdaaadbbbababcbbbcaabddbbcddbadbdbdbbabcaacdaddbbcbcbbddacbdcacadcabbcacabcdbaacddbdcbbddaabbbdacaadacdddabdadddaaccbacddadaadbbaabacddcbadadbcaacababbbadbabbbbcacaadbddddbaabcadbadbccbccbabdaaacaabdbaccdcaadcadbaccdcbbabdcabcbdbbabbacabccadbaccdcadadddccacbdbbabdaadabdbadcbcadbddbbabbabccccdabbbbdcc\n"
+    }
+  ]
+}

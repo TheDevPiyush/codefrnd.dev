@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Alphabet Triangle",
+  "difficulty": "easy",
+  "tags": ["Patterns", "Strings"],
+  "hints": [
+    "The `j`-th letter (from 0) is the character with code `'A' + j`. In Python: `chr(ord('A') + j)`.",
+    "Row `i` has the first `i` letters."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "Each row adds the next letter."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "Only A."
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "26\n"
+    }
+  ]
+}

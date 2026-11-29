@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Fibonacci Numbers",
+  "difficulty": "easy",
+  "tags": ["Maths", "Loops"],
+  "hints": [
+    "Keep the last two numbers, `a` and `b`. Each step, the next one is `a + b`.",
+    "Then move along: `a, b = b, a + b`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "8\n",
+      "sample": true,
+      "explanation": "Each number is the sum of the two before it: 5 + 8 = 13."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "Only the first number, 0."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "20\n"
+    },
+    {
+      "input": "90\n"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "N Queens",
+  "difficulty": "hard",
+  "tags": ["Recursion", "Backtracking"],
+  "hints": [
+    "Place one queen per row, row by row. For each row, try every column that isn't attacked.",
+    "Keep three sets: used columns, used `row - col` diagonals and used `row + col` diagonals.",
+    "When a row has no safe column, go back and move the queen in the row above (that's backtracking)."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "There are exactly 2 ways to place 4 queens on a 4 × 4 board."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "One queen on one square."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "6\n"
+    },
+    {
+      "input": "8\n"
+    },
+    {
+      "input": "10\n"
+    }
+  ]
+}

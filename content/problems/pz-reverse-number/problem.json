@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Reverse a Number",
+  "difficulty": "easy",
+  "tags": ["Digits", "Maths"],
+  "hints": [
+    "Work with the number without its sign, and put the minus back at the end.",
+    "Take digits off the end with `% 10` and `/ 10` (or `//` in Python), building the new number with `rev = rev * 10 + digit`.",
+    "In Java, the reversed number can be bigger than an `int` holds: use `long`."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "1234\n",
+      "sample": true,
+      "explanation": "The digits in the opposite order."
+    },
+    {
+      "input": "-1200\n",
+      "sample": true,
+      "explanation": "Reversed it's -0021, and the leading zeros disappear."
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "7\n"
+    },
+    {
+      "input": "1000000000\n"
+    },
+    {
+      "input": "1000000009\n"
+    },
+    {
+      "input": "-1\n"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "kind": "puzzle",
+  "title": "Perfect Square?",
+  "difficulty": "easy",
+  "tags": ["Maths"],
+  "hints": [
+    "Find the whole-number square root `r`, then check whether `r * r == n`.",
+    "Floating-point square roots can be slightly off for huge numbers. After `r = (long) Math.sqrt(n)`, nudge `r` down while `r * r > n` and up while `(r + 1) * (r + 1) <= n`. In Python, `math.isqrt(n)` is exact."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "49\n",
+      "sample": true,
+      "explanation": "7 × 7 = 49."
+    },
+    {
+      "input": "50\n",
+      "sample": true,
+      "explanation": "7 × 7 = 49 and 8 × 8 = 64, so 50 sits between squares."
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "999999999999\n"
+    },
+    {
+      "input": "1000000000000\n"
+    },
+    {
+      "input": "999998000001\n"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Digits to Words",
+  "difficulty": "easy",
+  "tags": ["Strings", "Digits"],
+  "hints": [
+    "Read it as text, not as a number, so leading zeros stay.",
+    "Keep a list of the ten words, `zero` to `nine`, and look each digit up by its value."
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "407\n",
+      "sample": true,
+      "explanation": "Each digit becomes its word."
+    },
+    {
+      "input": "0\n",
+      "sample": true,
+      "explanation": "Just zero."
+    },
+    {
+      "input": "0091\n"
+    },
+    {
+      "input": "1234567890\n"
+    },
+    {
+      "input": "999999999999999999\n"
+    }
+  ]
+}

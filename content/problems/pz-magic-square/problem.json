@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Magic Square",
+  "difficulty": "hard",
+  "tags": ["Patterns", "Simulation"],
+  "hints": [
+    "Keep the current position `(r, c)`. The next try is `((r - 1 + n) % n, (c + 1) % n)`.",
+    "If that cell is taken, go to `((r + 1) % n, c)` instead: one below the previous number."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "3\n",
+      "sample": true,
+      "explanation": "Every row, column and diagonal adds up to 15."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "A 1 × 1 square is just 1."
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "7\n"
+    },
+    {
+      "input": "15\n"
+    }
+  ]
+}

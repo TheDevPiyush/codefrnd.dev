@@ -1,0 +1,29 @@
+{
+  "kind": "puzzle",
+  "title": "Inverted Triangle",
+  "difficulty": "easy",
+  "tags": ["Patterns", "Loops"],
+  "hints": ["Count down: the row number goes from `n` to 1.", "Row `i` has `i` stars."],
+  "access": "free",
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "4 stars, then 3, 2 and 1."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "Just one star."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "6\n"
+    },
+    {
+      "input": "20\n"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "puzzle",
+  "title": "Open Doors",
+  "difficulty": "medium",
+  "tags": ["Logic", "Simulation"],
+  "hints": [
+    "Simulating it works: an array of `n` booleans, and two loops.",
+    "Or look for the pattern: door `d` is toggled once for each divisor of `d`. Which numbers have an odd number of divisors?"
+  ],
+  "access": "free",
+  "tests": [
+    {
+      "input": "10\n",
+      "sample": true,
+      "explanation": "After all 10 walks, doors 1, 4 and 9 are open."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "One door, opened on the first walk."
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "100\n"
+    },
+    {
+      "input": "10000\n"
+    }
+  ]
+}

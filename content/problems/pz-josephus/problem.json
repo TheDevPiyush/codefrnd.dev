@@ -1,0 +1,39 @@
+{
+  "kind": "puzzle",
+  "title": "Last One Standing",
+  "difficulty": "hard",
+  "tags": ["Maths", "Recursion"],
+  "hints": [
+    "Number the friends from 0 instead. With one friend, the survivor is position 0.",
+    "If you know the survivor's position `s` in a circle of `i - 1`, then in a circle of `i` it's `(s + k) % i`.",
+    "Build up from 1 to `n`, then add 1 to turn the 0-based position back into a friend's number."
+  ],
+  "access": "zs",
+  "tests": [
+    {
+      "input": "5 2\n",
+      "sample": true,
+      "explanation": "Friends leave in the order 2, 4, 1, 5."
+    },
+    {
+      "input": "1 7\n",
+      "sample": true,
+      "explanation": "One friend is always the last."
+    },
+    {
+      "input": "7 3\n"
+    },
+    {
+      "input": "10 1\n"
+    },
+    {
+      "input": "41 3\n"
+    },
+    {
+      "input": "1000000 1000000\n"
+    },
+    {
+      "input": "999983 2\n"
+    }
+  ]
+}
