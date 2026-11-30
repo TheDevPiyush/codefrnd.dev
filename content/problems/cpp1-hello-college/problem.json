@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Hello from college",
+  "difficulty": "easy",
+  "tags": ["input", "strings"],
+  "hints": [
+    "Both lines can have spaces, so read each with `getline(cin, ...)`, not `cin >>`.",
+    "Two `getline`s in a row work fine: the trap only happens after `cin >>`.",
+    "Build the line with `<<`: the name, `\" from \"`, the college, then `\" says hello!\"`."
+  ],
+  "tests": [
+    {
+      "input": "Asha Kumari\nIIT Madras\n",
+      "sample": true,
+      "explanation": "Both lines have spaces, and both are read in full."
+    },
+    {
+      "input": "Rahul\nDelhi University\n",
+      "sample": true,
+      "explanation": "A one-word name works the same way."
+    },
+    {
+      "input": "Priya\nVIT\n"
+    },
+    {
+      "input": "Mohammed Irfan Khan\nNational Institute of Technology Calicut\n"
+    },
+    {
+      "input": "Li\nBITS\n"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Word banner",
+  "difficulty": "easy",
+  "tags": ["functions"],
+  "hints": [
+    "Fill in `banner` first. The border is `string(word.size() + 4, '*')`.",
+    "The middle line is `\"* \" + word + \" *\"`.",
+    "In `main`, call `banner(first)` and then `banner(second)`."
+  ],
+  "tests": [
+    {
+      "input": "WELCOME\nfreshers\n",
+      "sample": true,
+      "explanation": "Each word gets its own banner, sized to fit."
+    },
+    {
+      "input": "Hi\nthere\n",
+      "sample": true,
+      "explanation": "Short words get small banners."
+    },
+    {
+      "input": "A\nB\n"
+    },
+    {
+      "input": "CodeFrnd\nC++\n"
+    },
+    {
+      "input": "Placement\nSeason2026\n"
+    }
+  ]
+}

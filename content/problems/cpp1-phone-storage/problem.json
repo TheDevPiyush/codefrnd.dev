@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Phone storage",
+  "difficulty": "easy",
+  "tags": ["variables"],
+  "hints": [
+    "Start with `int free_mb = 12000;` and print it.",
+    "After each app, take its size away: `free_mb -= 1850;`, then print again.",
+    "Use the same variable all the way through. Don't work out the answers yourself."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "12000 MB free, then three apps of 1850, 720 and 2430 MB."
+    }
+  ]
+}

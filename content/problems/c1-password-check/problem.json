@@ -1,0 +1,41 @@
+{
+  "kind": "exercise",
+  "title": "Password check",
+  "difficulty": "easy",
+  "tags": ["strings", "characters"],
+  "hints": [
+    "Loop over the password until `'\\0'` and count capitals, small letters and digits with `isupper`, `islower` and `isdigit`.",
+    "If every rule passes, print `Strong password`. Otherwise print `Weak password` first.",
+    "Then check the rules in the order given, printing a line for each one that fails."
+  ],
+  "tests": [
+    {
+      "input": "Chai2024\n",
+      "sample": true,
+      "explanation": "8 characters, with a capital, small letters and digits."
+    },
+    {
+      "input": "pune\n",
+      "sample": true,
+      "explanation": "Too short, no capital and no digit."
+    },
+    {
+      "input": "PASSWORD1\n"
+    },
+    {
+      "input": "password1\n"
+    },
+    {
+      "input": "Password\n"
+    },
+    {
+      "input": "Ab1\n"
+    },
+    {
+      "input": "12345678\n"
+    },
+    {
+      "input": "Kx9mQ2rTz\n"
+    }
+  ]
+}

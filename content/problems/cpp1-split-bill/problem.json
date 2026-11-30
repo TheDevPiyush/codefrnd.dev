@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Split the bill",
+  "difficulty": "easy",
+  "tags": ["maths", "input"],
+  "hints": [
+    "The tip is `bill * tip_percent / 100`. Keep it in a `double`.",
+    "The total is the bill plus the tip, and each person pays the total divided by the number of friends.",
+    "Write `cout << fixed << setprecision(2);` once before printing (it needs `#include <iomanip>`)."
+  ],
+  "tests": [
+    {
+      "input": "1200 10 4\n",
+      "sample": true,
+      "explanation": "Tip 120, total 1320, and 1320 / 4 = 330 each."
+    },
+    {
+      "input": "850.40 5 3\n",
+      "sample": true,
+      "explanation": "Tip 42.52, total 892.92, about 297.64 each."
+    },
+    {
+      "input": "499 0 1\n"
+    },
+    {
+      "input": "2750 15 6\n"
+    },
+    {
+      "input": "100 12 7\n"
+    },
+    {
+      "input": "3333.33 18 5\n"
+    }
+  ]
+}

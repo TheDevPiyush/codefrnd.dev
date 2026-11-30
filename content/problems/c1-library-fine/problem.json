@@ -1,0 +1,50 @@
+{
+  "kind": "exercise",
+  "title": "Library fine",
+  "difficulty": "easy",
+  "tags": ["project", "conditions"],
+  "hints": [
+    "Handle the special cases first: a negative number is invalid, and 0 days means no fine.",
+    "Charge each slab separately: up to 5 days at 2, the days from 6 to 10 at 5, and every day after 10 at 10.",
+    "Test the edges yourself before submitting: 1, 5, 6, 10, 11, 30 and 31 days."
+  ],
+  "tests": [
+    {
+      "input": "7\n",
+      "sample": true,
+      "explanation": "5 days at 2 rupees and 2 days at 5 rupees: 20."
+    },
+    {
+      "input": "33\n",
+      "sample": true,
+      "explanation": "10 + 25 + 23 × 10 = 265, and more than 30 days suspends membership."
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "-4\n"
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "6\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "11\n"
+    },
+    {
+      "input": "30\n"
+    },
+    {
+      "input": "31\n"
+    }
+  ]
+}

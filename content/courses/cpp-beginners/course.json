@@ -1,0 +1,9 @@
+{
+  "title": "C++ for Beginners",
+  "summary": "Learn C++ from zero: print with cout, read with cin, make decisions, loop, work with vectors and strings, and write your own functions. Modern C++, small steps, plain English, real programs.",
+  "description": "## Who this is for\n\nYou've written little or no code, or you've met C++ in college or for DSA practice and the basics never quite settled. This course starts at the very beginning and explains every new idea in simple English, including the lines that look strange at first, like `#include <iostream>` and `using namespace std;`.\n\n## How it works\n\nEach lesson sits next to an editor. You read a short idea, run the example, and change it to see what happens. Every lesson ends with a small exercise that checks your program automatically.\n\n## What you'll be able to do\n\n- Write, compile, run and fix complete C++ programs\n- Use the right type for each value: `int`, `double`, `bool`, `char` and `string`\n- Print with `cout`, and read numbers, words and whole lines with `cin` and `getline`\n- Make decisions with `if`, `else if` and `switch`\n- Repeat work with `while` and `for` loops\n- Store many values in a `vector`, sort them, and work with text using `string`\n- Split a program into your own functions, and use references to change values from a function\n- Build two small programs from start to end: a results sheet and a parking fee calculator\n\nNothing to install. Everything runs in your browser.",
+  "language": "cpp",
+  "level": "easy",
+  "access": "free",
+  "freeLessons": 0
+}

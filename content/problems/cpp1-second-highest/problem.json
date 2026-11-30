@@ -1,0 +1,38 @@
+{
+  "kind": "exercise",
+  "title": "Second highest score",
+  "difficulty": "easy",
+  "tags": ["vectors", "sorting"],
+  "hints": [
+    "Sort the scores, so the highest is at the end.",
+    "Walk back from the end until you find a score smaller than the highest. That's the second highest.",
+    "If every score equals the highest, there's no second highest."
+  ],
+  "tests": [
+    {
+      "input": "6\n72 95 88 95 60 88\n",
+      "sample": true,
+      "explanation": "95 is the highest; repeats of it don't count, so 88 is second."
+    },
+    {
+      "input": "3\n50 50 50\n",
+      "sample": true,
+      "explanation": "Everyone has the same score."
+    },
+    {
+      "input": "1\n77\n"
+    },
+    {
+      "input": "2\n40 90\n"
+    },
+    {
+      "input": "5\n10 9 8 7 6\n"
+    },
+    {
+      "input": "7\n-3 -1 -2 -1 -5 -1 -4\n"
+    },
+    {
+      "input": "8\n100 99 100 100 98 99 100 97\n"
+    }
+  ]
+}

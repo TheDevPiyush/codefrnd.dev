@@ -1,0 +1,44 @@
+{
+  "kind": "exercise",
+  "title": "Cheapest data pack",
+  "difficulty": "easy",
+  "tags": ["if-else"],
+  "hints": [
+    "Check the special cases first: 0 or less needs no pack, and more than 12 GB fits no pack.",
+    "Then check the packs from smallest to biggest with `else if`: the first one that's big enough is the cheapest.",
+    "`need <= 1` means the 1 GB pack is enough, `need <= 3` the 3 GB pack, and so on."
+  ],
+  "tests": [
+    {
+      "input": "2\n",
+      "sample": true,
+      "explanation": "1 GB isn't enough, so the 3 GB pack it is."
+    },
+    {
+      "input": "15\n",
+      "sample": true,
+      "explanation": "Even the biggest pack has only 12 GB."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "3\n"
+    },
+    {
+      "input": "4\n"
+    },
+    {
+      "input": "6\n"
+    },
+    {
+      "input": "7\n"
+    },
+    {
+      "input": "12\n"
+    },
+    {
+      "input": "0\n"
+    }
+  ]
+}

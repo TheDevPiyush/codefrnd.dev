@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Same team?",
+  "difficulty": "easy",
+  "tags": ["booleans", "strings"],
+  "hints": [
+    "The starter reads each player's name and team. You only need to compare the teams.",
+    "`team1 == team2` is a `bool`. Put brackets around it when you print it.",
+    "Send `boolalpha` to `cout` first, so it prints `true` or `false` instead of 1 or 0."
+  ],
+  "tests": [
+    {
+      "input": "Rohit MI\nBumrah MI\n",
+      "sample": true,
+      "explanation": "Both play for MI."
+    },
+    {
+      "input": "Virat RCB\nDhoni CSK\n",
+      "sample": true,
+      "explanation": "Different teams."
+    },
+    {
+      "input": "Gill GT\nRashid GT\n"
+    },
+    {
+      "input": "Pant DC\nPant LSG\n"
+    },
+    {
+      "input": "Rahul LSG\nRahul lsg\n"
+    }
+  ]
+}

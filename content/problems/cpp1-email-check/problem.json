@@ -1,0 +1,50 @@
+{
+  "kind": "exercise",
+  "title": "Split an email",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "`count(email.begin(), email.end(), '@')` must be exactly 1. Then `email.find('@')` says where it is.",
+    "The user name is `substr(0, at)` and the domain is `substr(at + 1)`. Neither may be empty.",
+    "The domain needs a `.` that isn't its first or last character: check `domain.find('.')` and the last character."
+  ],
+  "tests": [
+    {
+      "input": "asha.rao@gmail.com\n",
+      "sample": true,
+      "explanation": "One @, a user name, and a domain with a dot in it."
+    },
+    {
+      "input": "rahul@localhost\n",
+      "sample": true,
+      "explanation": "The domain has no dot, so it's invalid."
+    },
+    {
+      "input": "a@b.in\n"
+    },
+    {
+      "input": "@gmail.com\n"
+    },
+    {
+      "input": "priya@\n"
+    },
+    {
+      "input": "two@@signs.com\n"
+    },
+    {
+      "input": "x@y@z.com\n"
+    },
+    {
+      "input": "dev@.com\n"
+    },
+    {
+      "input": "dev@site.\n"
+    },
+    {
+      "input": "first.last@college.ac.in\n"
+    },
+    {
+      "input": "nodomain\n"
+    }
+  ]
+}

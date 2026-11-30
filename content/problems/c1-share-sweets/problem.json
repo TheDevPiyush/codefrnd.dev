@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Share the sweets",
+  "difficulty": "easy",
+  "tags": ["maths", "division"],
+  "hints": [
+    "Whole number division `/` gives each child's share. `%` gives what's left.",
+    "For the exact share, turn one side into a `double` first: `(double) sweets / children`.",
+    "Print the exact share with `%.2f`."
+  ],
+  "tests": [
+    {
+      "input": "17 5\n",
+      "sample": true,
+      "explanation": "17 / 5 is 3 each with 2 left; exactly, 3.40 each."
+    },
+    {
+      "input": "20 4\n",
+      "sample": true,
+      "explanation": "It divides exactly: 5 each, none left."
+    },
+    {
+      "input": "3 7\n"
+    },
+    {
+      "input": "0 3\n"
+    },
+    {
+      "input": "100 1\n"
+    },
+    {
+      "input": "1000 7\n"
+    }
+  ]
+}

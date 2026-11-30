@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Fix the canteen bill",
+  "difficulty": "easy",
+  "tags": ["compile-errors"],
+  "hints": [
+    "Press Run and read the first error. Which line is it on?",
+    "`printf` comes from `stdio.h`. Is the program including it?",
+    "Look for a missing `;` and for a name with a wrong capital letter."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The bill, once the three mistakes are fixed."
+    }
+  ]
+}

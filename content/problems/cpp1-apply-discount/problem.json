@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Apply a discount",
+  "difficulty": "easy",
+  "tags": ["references", "vectors"],
+  "hints": [
+    "The parameter must be `vector<int> &prices`, with `&`, so the function changes the caller's vector.",
+    "Loop with `for (int &p : prices)` and take away `p * percent / 100` from each.",
+    "Work out the savings in `main`: the total before minus the total after."
+  ],
+  "tests": [
+    {
+      "input": "4\n200 450 99 1000\n10\n",
+      "sample": true,
+      "explanation": "10% off each: 20, 45, 9 and 100 rupees saved."
+    },
+    {
+      "input": "2\n500 300\n0\n",
+      "sample": true,
+      "explanation": "No discount, nothing saved."
+    },
+    {
+      "input": "1\n1000\n100\n"
+    },
+    {
+      "input": "3\n10 20 30\n33\n"
+    },
+    {
+      "input": "5\n1299 2499 349 799 59\n25\n"
+    },
+    {
+      "input": "6\n1 2 3 4 5 6\n50\n"
+    }
+  ]
+}

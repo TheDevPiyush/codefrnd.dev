@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Match scorecard",
+  "difficulty": "easy",
+  "tags": ["printing"],
+  "hints": [
+    "One `cout` per line. Put `\\t` between a name and its runs.",
+    "For the total, let C++ add it: `cout << \"Total: \" << 52 + 77 + 38 + 9 << endl;`.",
+    "The run rate is the total divided by 20 overs. Divide by `20.0`, not `20`, to keep the decimal."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The scorecard, with tabs between names and runs."
+    }
+  ]
+}

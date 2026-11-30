@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Temperature stats",
+  "difficulty": "easy",
+  "tags": ["loops", "min-max"],
+  "hints": [
+    "Read the first reading before the loop, and use it to start the total, the highest and the lowest.",
+    "Loop over the other `n - 1` readings: add each to the total, and update the highest and lowest.",
+    "The average needs a cast: `(double) total / n`, printed with `%.2f`."
+  ],
+  "tests": [
+    {
+      "input": "5\n31 28 35 33 29\n",
+      "sample": true,
+      "explanation": "Total 156 over 5 days is 31.20; highest 35, lowest 28."
+    },
+    {
+      "input": "3\n-2 4 -7\n",
+      "sample": true,
+      "explanation": "Readings can be below zero."
+    },
+    {
+      "input": "1\n25\n"
+    },
+    {
+      "input": "4\n30 30 30 30\n"
+    },
+    {
+      "input": "6\n45 12 38 40 12 45\n"
+    },
+    {
+      "input": "7\n-10 -3 -15 -8 -1 -20 -4\n"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Backend with Express",
+  "summary": "Build real web APIs in JavaScript with Node.js and Express on your own computer: routes, JSON, middleware, a database, tokens, tests and deployment. Every lesson ends with something to build and the output you should see.",
+  "description": "## Who this is for\n\nYou know JavaScript basics (variables, `if`, loops, arrays, objects and functions, including arrow functions) and you want to build the part of an app that runs on a server. You don't need to know anything about Node.js or the web yet.\n\n## How it works\n\nThis course runs on **your own computer**, the way real projects do. The first module sets everything up: Node.js, VS Code, a project folder and Express. After that, every lesson explains one idea, shows the code, and ends with a **Your turn** list of steps and the exact output you should see. Mark the lesson complete when your output matches.\n\n## What you'll be able to do\n\n- Explain what happens between a browser and a server\n- Build an Express app with routes, route and query parameters, and JSON responses\n- Accept data with POST, validate it, and send clear errors with the right status codes\n- Use middleware and routers to keep a bigger app organised\n- Store data in SQLite with Node's built-in `node:sqlite`, and avoid SQL injection\n- Protect routes with a token, and test your API with `node:test` and supertest\n- Put your API on the internet with a free host\n\nYou'll need a laptop or desktop (Windows, macOS or Linux) and an internet connection to install things.",
+  "language": "javascript",
+  "level": "medium",
+  "access": "zs",
+  "freeLessons": 4,
+  "editor": false
+}

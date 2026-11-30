@@ -1,0 +1,44 @@
+{
+  "kind": "exercise",
+  "title": "Marks to grade",
+  "difficulty": "easy",
+  "tags": ["if-else"],
+  "hints": [
+    "Check from the top grade down: `if (marks >= 90)`, then `else if (marks >= 75)`, and so on.",
+    "Because the first true check wins, each check only needs the lower limit.",
+    "Everything below 40 is the last `else`."
+  ],
+  "tests": [
+    {
+      "input": "82\n",
+      "sample": true,
+      "explanation": "82 is 75 or more but below 90, so it's a B."
+    },
+    {
+      "input": "39\n",
+      "sample": true,
+      "explanation": "39 is below 40, so it's an F."
+    },
+    {
+      "input": "90\n"
+    },
+    {
+      "input": "89\n"
+    },
+    {
+      "input": "75\n"
+    },
+    {
+      "input": "60\n"
+    },
+    {
+      "input": "40\n"
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "100\n"
+    }
+  ]
+}

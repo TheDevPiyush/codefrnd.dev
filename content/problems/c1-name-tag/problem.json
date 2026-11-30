@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Name tag",
+  "difficulty": "easy",
+  "tags": ["strings"],
+  "hints": [
+    "The starter reads the line and removes the `'\\n'`. `strlen(name)` gives its length.",
+    "The border is `+`, then the length plus 2 dashes, then `+`. Print the dashes with a loop.",
+    "The middle line is `| `, the name, then ` |`."
+  ],
+  "tests": [
+    {
+      "input": "Asha Kumari\n",
+      "sample": true,
+      "explanation": "11 characters, so the border has 13 dashes."
+    },
+    {
+      "input": "Om\n",
+      "sample": true,
+      "explanation": "A short name gets a small box."
+    },
+    {
+      "input": "Rahul Verma\n"
+    },
+    {
+      "input": "A\n"
+    },
+    {
+      "input": "Venkata Lakshmi Narasimhan\n"
+    },
+    {
+      "input": "Priya S.\n"
+    }
+  ]
+}

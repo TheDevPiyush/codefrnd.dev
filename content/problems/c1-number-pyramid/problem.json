@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Number pyramid",
+  "difficulty": "easy",
+  "tags": ["nested-loops", "patterns"],
+  "hints": [
+    "Row `r` (from 1 to n) starts with `n - r` spaces.",
+    "Then it counts up from 1 to `r`, and back down from `r - 1` to 1: two small loops.",
+    "Write row 3 of a 4-row pyramid on paper: 1 space, then 1 2 3, then 2 1."
+  ],
+  "tests": [
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "Four rows, each counting up to its row number and back down."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "One row: just 1."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "9\n"
+    }
+  ]
+}

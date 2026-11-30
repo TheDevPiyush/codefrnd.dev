@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Price with GST",
+  "difficulty": "easy",
+  "tags": ["functions"],
+  "hints": [
+    "Make a function `double gst_rate(char category)` that returns 5, 18, 28 or 12.",
+    "Then `price_with_gst(price, category)` can return `price + price * gst_rate(category) / 100`.",
+    "In `main`, loop over the items, print each one, and keep a running total."
+  ],
+  "tests": [
+    {
+      "input": "3\n100 F\n2000 E\n50 X\n",
+      "sample": true,
+      "explanation": "Food at 5%, electronics at 18%, other at 12%."
+    },
+    {
+      "input": "1\n150000 L\n",
+      "sample": true,
+      "explanation": "A luxury item at 28%."
+    },
+    {
+      "input": "2\n1 F\n1 L\n"
+    },
+    {
+      "input": "4\n99 E\n99 F\n99 L\n99 B\n"
+    },
+    {
+      "input": "5\n250 F\n12999 E\n1 X\n750 L\n40 F\n"
+    }
+  ]
+}

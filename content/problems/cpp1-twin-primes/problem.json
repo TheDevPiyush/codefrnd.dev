@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Twin primes",
+  "difficulty": "easy",
+  "tags": ["functions", "primes"],
+  "hints": [
+    "Write `bool is_prime(int n)` first: false below 2, then try divisors while `d * d <= n`.",
+    "Loop `p` from 2 while `p + 2 <= n`. If both `p` and `p + 2` are prime, print them.",
+    "Remember whether you printed anything, so you can print `None` at the end if not."
+  ],
+  "tests": [
+    {
+      "input": "20\n",
+      "sample": true,
+      "explanation": "3 5, 5 7, 11 13 and 17 19 all fit up to 20."
+    },
+    {
+      "input": "4\n",
+      "sample": true,
+      "explanation": "The first pair, 3 5, needs n to be at least 5."
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "100\n"
+    },
+    {
+      "input": "1000\n"
+    }
+  ]
+}

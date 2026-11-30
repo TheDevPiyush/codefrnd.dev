@@ -1,0 +1,10 @@
+{
+  "title": "Backend with Flask",
+  "summary": "Build real web APIs in Python on your own computer: routes, JSON, a database, login tokens, tests and deployment. Every lesson ends with something to build and the output you should see.",
+  "description": "## Who this is for\n\nYou know Python basics (variables, `if`, loops, lists, dictionaries and functions) and you want to build the part of an app that runs on a server. You don't need to know anything about the web yet.\n\n## How it works\n\nThis course runs on **your own computer**, the way real projects do. The first module sets everything up: Python, VS Code, a project folder and Flask. After that, every lesson explains one idea, shows the code, and ends with a **Your turn** list of steps and the exact output you should see. Mark the lesson complete when your output matches.\n\n## What you'll be able to do\n\n- Explain what happens between a browser and a server\n- Build a Flask app with routes, path and query parameters, and JSON responses\n- Accept data with POST, validate it, and send clear errors with the right status codes\n- Store data in SQLite and avoid SQL injection\n- Organise a bigger app with blueprints, configuration and secrets\n- Protect routes with a simple token, and test your API with pytest\n- Put your API on the internet with a free host\n\nYou'll need a laptop or desktop (Windows, macOS or Linux) and an internet connection to install things.",
+  "language": "python",
+  "level": "medium",
+  "access": "zs",
+  "freeLessons": 4,
+  "editor": false
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Frame a title",
+  "difficulty": "easy",
+  "tags": ["functions"],
+  "hints": [
+    "Fill in `print_line` first: a loop that prints `c` `length` times, then a `\\n`.",
+    "The border is 4 longer than the title: `print_line(c, len + 4)`.",
+    "Print the title with two spaces in front: `printf(\"  %s\\n\", title);`."
+  ],
+  "tests": [
+    {
+      "input": "Exam Results\n=\n",
+      "sample": true,
+      "explanation": "12 characters, so the borders are 16 `=` signs."
+    },
+    {
+      "input": "Menu\n*\n",
+      "sample": true,
+      "explanation": "A short title with `*` borders."
+    },
+    {
+      "input": "A\n-\n"
+    },
+    {
+      "input": "Annual Sports Day 2026\n#\n"
+    },
+    {
+      "input": "Hello World\n~\n"
+    }
+  ]
+}

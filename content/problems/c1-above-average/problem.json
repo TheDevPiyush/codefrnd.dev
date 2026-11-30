@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Above the class average",
+  "difficulty": "easy",
+  "tags": ["arrays"],
+  "hints": [
+    "Read the marks into an array while adding them up.",
+    "Work out the average as a `double`: `(double) total / n`.",
+    "Then loop over the array a second time and count the marks greater than the average."
+  ],
+  "tests": [
+    {
+      "input": "5\n62 48 75 90 55\n",
+      "sample": true,
+      "explanation": "The average is 66.00, and 75 and 90 are above it."
+    },
+    {
+      "input": "4\n70 70 70 70\n",
+      "sample": true,
+      "explanation": "Everyone is exactly on the average, so nobody is above it."
+    },
+    {
+      "input": "1\n35\n"
+    },
+    {
+      "input": "3\n10 20 31\n"
+    },
+    {
+      "input": "6\n100 0 100 0 100 0\n"
+    },
+    {
+      "input": "8\n41 67 88 23 95 54 76 61\n"
+    }
+  ]
+}

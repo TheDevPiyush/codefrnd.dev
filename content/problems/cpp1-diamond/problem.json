@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Diamond",
+  "difficulty": "easy",
+  "tags": ["nested-loops", "patterns"],
+  "hints": [
+    "Print the top half first: rows 1 to n, each with `n - row` spaces and `2 * row - 1` stars.",
+    "Then the bottom half: the same rows from `n - 1` down to 1.",
+    "`string(count, '*')` makes a string of `count` stars."
+  ],
+  "tests": [
+    {
+      "input": "3\n",
+      "sample": true,
+      "explanation": "Three rows growing, then two shrinking."
+    },
+    {
+      "input": "1\n",
+      "sample": true,
+      "explanation": "Just one star."
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "5\n"
+    },
+    {
+      "input": "8\n"
+    }
+  ]
+}

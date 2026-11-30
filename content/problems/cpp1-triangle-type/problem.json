@@ -1,0 +1,44 @@
+{
+  "kind": "exercise",
+  "title": "What kind of triangle?",
+  "difficulty": "easy",
+  "tags": ["conditions"],
+  "hints": [
+    "Three lengths make a triangle only if each pair adds up to more than the third: check all three with `&&`.",
+    "Equilateral: all three equal. Isosceles: any two equal (use `||`). Otherwise scalene.",
+    "For right-angled, check `a*a + b*b == c*c` and the same for the other two orders."
+  ],
+  "tests": [
+    {
+      "input": "3 4 5\n",
+      "sample": true,
+      "explanation": "Every side is different, and 9 + 16 = 25, so it's right-angled."
+    },
+    {
+      "input": "2 2 9\n",
+      "sample": true,
+      "explanation": "2 + 2 isn't more than 9, so these can't make a triangle."
+    },
+    {
+      "input": "7 7 7\n"
+    },
+    {
+      "input": "5 5 8\n"
+    },
+    {
+      "input": "6 10 8\n"
+    },
+    {
+      "input": "4 6 9\n"
+    },
+    {
+      "input": "1 2 3\n"
+    },
+    {
+      "input": "0 4 4\n"
+    },
+    {
+      "input": "13 5 12\n"
+    }
+  ]
+}
