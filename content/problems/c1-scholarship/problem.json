@@ -1,0 +1,41 @@
+{
+  "kind": "exercise",
+  "title": "Scholarship check",
+  "difficulty": "easy",
+  "tags": ["conditions"],
+  "hints": [
+    "Write each rule as one condition joined with `&&`, then join the two rules with `||`.",
+    "Attendance of 75 or more is needed in both rules.",
+    "Put brackets around each rule so it's clear: `(rule one) || (rule two)`."
+  ],
+  "tests": [
+    {
+      "input": "88 180000 80\n",
+      "sample": true,
+      "explanation": "Marks 85+, income up to 2,50,000 and attendance 75+: eligible."
+    },
+    {
+      "input": "96 900000 70\n",
+      "sample": true,
+      "explanation": "Marks 95+, but attendance is below 75: not eligible."
+    },
+    {
+      "input": "96 900000 75\n"
+    },
+    {
+      "input": "85 250000 75\n"
+    },
+    {
+      "input": "84 100000 90\n"
+    },
+    {
+      "input": "90 250001 90\n"
+    },
+    {
+      "input": "100 0 74\n"
+    },
+    {
+      "input": "95 5000000 100\n"
+    }
+  ]
+}

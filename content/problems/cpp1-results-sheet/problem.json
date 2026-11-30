@@ -1,0 +1,32 @@
+{
+  "kind": "exercise",
+  "title": "Results sheet",
+  "difficulty": "easy",
+  "tags": ["project", "functions"],
+  "hints": [
+    "Plan first: read n, then loop n times reading a name and three marks. Keep the topper's name and total outside the loop.",
+    "A function `bool passed(int a, int b, int c)` that checks every mark is 35 or more keeps the loop short.",
+    "Only students who passed can be the topper. Start the best total at -1, so you can tell at the end if nobody passed."
+  ],
+  "tests": [
+    {
+      "input": "3\nAsha 78 85 82\nRahul 90 30 88\nPriya 70 91 80\n",
+      "sample": true,
+      "explanation": "Rahul has a high total but failed one subject, so Asha tops."
+    },
+    {
+      "input": "2\nKaran 20 30 34\nMeera 34 90 90\n",
+      "sample": true,
+      "explanation": "Both failed a subject, so there's no topper."
+    },
+    {
+      "input": "1\nArjun 35 35 35\n"
+    },
+    {
+      "input": "4\nAnil 60 60 60\nBina 70 50 60\nChetan 90 90 10\nDeepa 59 61 60\n"
+    },
+    {
+      "input": "5\nRavi 100 100 100\nSita 99 100 100\nTara 100 100 100\nUma 0 0 0\nVijay 36 36 36\n"
+    }
+  ]
+}

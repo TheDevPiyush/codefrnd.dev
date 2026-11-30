@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Shop receipt",
+  "difficulty": "easy",
+  "tags": ["printf"],
+  "hints": [
+    "Use one `printf` per line, each ending with `\\n`.",
+    "Put `\\t` between the columns, like `printf(\"Rice\\t2\\t120\\n\");`.",
+    "For the total, let C add it up: `printf(\"Total: %d\\n\", 120 + 95 + 160);`."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The receipt, line by line, with tabs between the columns."
+    }
+  ]
+}

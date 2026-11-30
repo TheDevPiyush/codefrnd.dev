@@ -1,0 +1,38 @@
+{
+  "kind": "exercise",
+  "title": "Find a roll number",
+  "difficulty": "easy",
+  "tags": ["arrays", "search"],
+  "hints": [
+    "Read the roll numbers into an array, then read the one to find.",
+    "Loop over the array. When you find it, remember the index and `break`.",
+    "Positions start at 1 for people, so print the index plus 1. Start the found index at -1 to mean \"not found\"."
+  ],
+  "tests": [
+    {
+      "input": "5\n12 7 33 21 4\n21\n",
+      "sample": true,
+      "explanation": "21 is the 4th roll number in the list."
+    },
+    {
+      "input": "3\n5 9 14\n8\n",
+      "sample": true,
+      "explanation": "8 isn't in the list."
+    },
+    {
+      "input": "1\n42\n42\n"
+    },
+    {
+      "input": "6\n3 8 3 8 3 8\n8\n"
+    },
+    {
+      "input": "4\n101 102 103 104\n101\n"
+    },
+    {
+      "input": "4\n101 102 103 104\n104\n"
+    },
+    {
+      "input": "5\n10 20 30 40 50\n0\n"
+    }
+  ]
+}

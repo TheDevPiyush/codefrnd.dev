@@ -1,0 +1,56 @@
+{
+  "kind": "exercise",
+  "title": "Parking fee",
+  "difficulty": "easy",
+  "tags": ["project", "conditions"],
+  "hints": [
+    "Handle the invalid inputs first: an unknown vehicle, or hours below 1 or above 24.",
+    "For each vehicle, the fee is the price of the first 2 hours plus the hourly price for each hour after that.",
+    "Then cap it: `min(fee, cap)`. Test the edges yourself: 1, 2, 3 hours, and enough hours to reach the cap."
+  ],
+  "tests": [
+    {
+      "input": "C 5\n",
+      "sample": true,
+      "explanation": "30 for the first 2 hours, then 3 more hours at 20: 90."
+    },
+    {
+      "input": "B 24\n",
+      "sample": true,
+      "explanation": "10 + 22 × 5 = 120, but a bike never pays more than 60 in a day."
+    },
+    {
+      "input": "B 1\n"
+    },
+    {
+      "input": "B 2\n"
+    },
+    {
+      "input": "B 3\n"
+    },
+    {
+      "input": "B 12\n"
+    },
+    {
+      "input": "B 11\n"
+    },
+    {
+      "input": "C 2\n"
+    },
+    {
+      "input": "C 10\n"
+    },
+    {
+      "input": "C 11\n"
+    },
+    {
+      "input": "C 0\n"
+    },
+    {
+      "input": "C 25\n"
+    },
+    {
+      "input": "T 3\n"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Fever check",
+  "difficulty": "easy",
+  "tags": ["if-else"],
+  "hints": [
+    "The starter reads the temperature into a `double` called `temp`.",
+    "A fever is 100.4 or more, so the check is `temp >= 100.4`.",
+    "Use `if` and `else` so exactly one word is printed."
+  ],
+  "tests": [
+    {
+      "input": "98.6\n",
+      "sample": true,
+      "explanation": "98.6 is below 100.4, so it's normal."
+    },
+    {
+      "input": "101.2\n",
+      "sample": true,
+      "explanation": "101.2 is 100.4 or more, so it's a fever."
+    },
+    {
+      "input": "100.4\n"
+    },
+    {
+      "input": "100.3\n"
+    },
+    {
+      "input": "104\n"
+    },
+    {
+      "input": "96.5\n"
+    }
+  ]
+}

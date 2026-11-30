@@ -1,0 +1,38 @@
+{
+  "kind": "exercise",
+  "title": "Reverse the digits",
+  "difficulty": "easy",
+  "tags": ["loops", "digits"],
+  "hints": [
+    "`n % 10` is the last digit, and `n = n / 10` removes it. Print each last digit as you go.",
+    "Use `printf(\"%d\", n % 10)` with no space or new line, then one `\\n` after the loop.",
+    "A `while (n > 0)` loop never runs for 0, so handle 0 on its own first."
+  ],
+  "tests": [
+    {
+      "input": "4071\n",
+      "sample": true,
+      "explanation": "The digits 4, 0, 7, 1 printed from the end."
+    },
+    {
+      "input": "1200\n",
+      "sample": true,
+      "explanation": "Zeros at the end come first: 0021."
+    },
+    {
+      "input": "7\n"
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "10\n"
+    },
+    {
+      "input": "123456789\n"
+    },
+    {
+      "input": "1001\n"
+    }
+  ]
+}

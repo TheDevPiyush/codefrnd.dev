@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Area and perimeter",
+  "difficulty": "easy",
+  "tags": ["input", "maths"],
+  "hints": [
+    "The starter already reads `length` and `width` for you.",
+    "Area is length times width. Perimeter is twice the length plus twice the width.",
+    "Print two lines: `Area: ...` and `Perimeter: ...`."
+  ],
+  "tests": [
+    {
+      "input": "8 5\n",
+      "sample": true,
+      "explanation": "8 × 5 = 40, and 8 + 5 + 8 + 5 = 26."
+    },
+    {
+      "input": "12 12\n",
+      "sample": true,
+      "explanation": "A square: 144 and 48."
+    },
+    {
+      "input": "1 1\n"
+    },
+    {
+      "input": "100 3\n"
+    },
+    {
+      "input": "0 7\n"
+    },
+    {
+      "input": "250 40\n"
+    }
+  ]
+}

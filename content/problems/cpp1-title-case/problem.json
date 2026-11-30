@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Title case",
+  "difficulty": "easy",
+  "tags": ["strings", "characters"],
+  "hints": [
+    "A character starts a word if it's the first character, or the one before it is a space.",
+    "Make word starts capital with `toupper`, and every other letter small with `tolower`.",
+    "Change the characters in place with an index loop, then print the string."
+  ],
+  "tests": [
+    {
+      "input": "the quick brown fox\n",
+      "sample": true,
+      "explanation": "Each word gets a capital first letter."
+    },
+    {
+      "input": "hELLO wORLD\n",
+      "sample": true,
+      "explanation": "The rest of each word becomes small letters."
+    },
+    {
+      "input": "a\n"
+    },
+    {
+      "input": "INDIA WON THE MATCH\n"
+    },
+    {
+      "input": "chapter 3 begins\n"
+    },
+    {
+      "input": "mumbai  pune\n"
+    }
+  ]
+}

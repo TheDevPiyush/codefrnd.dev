@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Multiples up to n",
+  "difficulty": "easy",
+  "tags": ["loops"],
+  "hints": [
+    "Start at `k` and step by `k`: `for (int m = k; m <= n; m += k)`.",
+    "Print each one with a space after it, then one `\\n` at the end.",
+    "If `k` is bigger than `n`, the loop never runs: check that case first and print `None`."
+  ],
+  "tests": [
+    {
+      "input": "7 30\n",
+      "sample": true,
+      "explanation": "7, 14, 21 and 28 are the multiples of 7 up to 30."
+    },
+    {
+      "input": "5 25\n",
+      "sample": true,
+      "explanation": "25 itself counts, since it's not more than 25."
+    },
+    {
+      "input": "1 10\n"
+    },
+    {
+      "input": "12 11\n"
+    },
+    {
+      "input": "9 9\n"
+    },
+    {
+      "input": "13 200\n"
+    }
+  ]
+}

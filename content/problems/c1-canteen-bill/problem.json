@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Canteen bill",
+  "difficulty": "easy",
+  "tags": ["project", "functions", "switch"],
+  "hints": [
+    "Plan first: read n, then loop n times reading a code and a quantity. Keep a subtotal outside the loop.",
+    "A function `int price(int code)` with a `switch` can return each price, and -1 for an unknown code. Another can print the name.",
+    "GST is `subtotal * 5 / 100.0`. Print the subtotal as a whole number and the GST and total with `%.2f`."
+  ],
+  "tests": [
+    {
+      "input": "2\n3 2\n1 3\n",
+      "sample": true,
+      "explanation": "2 samosas (36) and 3 teas (45): subtotal 81, GST 4.05."
+    },
+    {
+      "input": "3\n5 1\n9 2\n2 1\n",
+      "sample": true,
+      "explanation": "Code 9 isn't on the menu, so it's skipped."
+    },
+    {
+      "input": "1\n4 1\n"
+    },
+    {
+      "input": "5\n1 1\n2 1\n3 1\n4 1\n5 1\n"
+    },
+    {
+      "input": "2\n7 3\n0 1\n"
+    },
+    {
+      "input": "3\n5 10\n5 10\n3 25\n"
+    }
+  ]
+}

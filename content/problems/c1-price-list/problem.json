@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Price list",
+  "difficulty": "easy",
+  "tags": ["printf"],
+  "hints": [
+    "Each line is a name in 12 spaces on the left, then a price in 8 spaces on the right: `%-12s%8.2f`.",
+    "The heading line uses `%-12s%8s` with `\"Item\"` and `\"Price\"`.",
+    "Keep the three prices in `double` variables, and print their sum as the total."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "Names fill 12 spaces, prices fill 8 with two decimals."
+    }
+  ]
+}

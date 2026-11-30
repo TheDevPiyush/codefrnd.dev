@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Fix the canteen bill",
+  "difficulty": "easy",
+  "tags": ["compile-errors"],
+  "hints": [
+    "Press Run and read the first error. Which name hasn't been declared?",
+    "`cout` and `endl` live in `std`. Something is missing below the `#include`.",
+    "Then look for a missing `;` and a missing closing quote."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "The bill, once the three mistakes are fixed."
+    }
+  ]
+}

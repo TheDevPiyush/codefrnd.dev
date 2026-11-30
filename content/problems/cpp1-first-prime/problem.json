@@ -1,0 +1,41 @@
+{
+  "kind": "exercise",
+  "title": "First prime from n",
+  "difficulty": "easy",
+  "tags": ["loops", "break", "primes"],
+  "hints": [
+    "Start a candidate at `n` (or at 2, if n is smaller) and keep adding 1 until it's prime.",
+    "To check a candidate, try every divisor `d` while `d * d <= candidate`, and `break` as soon as one divides it.",
+    "A `while (true)` loop with a `break` once you find a prime keeps the outer search simple."
+  ],
+  "tests": [
+    {
+      "input": "20\n",
+      "sample": true,
+      "explanation": "20, 21 and 22 aren't prime; 23 is."
+    },
+    {
+      "input": "13\n",
+      "sample": true,
+      "explanation": "13 is already prime."
+    },
+    {
+      "input": "1\n"
+    },
+    {
+      "input": "2\n"
+    },
+    {
+      "input": "0\n"
+    },
+    {
+      "input": "90\n"
+    },
+    {
+      "input": "1000\n"
+    },
+    {
+      "input": "7920\n"
+    }
+  ]
+}

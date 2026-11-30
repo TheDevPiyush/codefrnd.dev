@@ -1,0 +1,47 @@
+{
+  "kind": "exercise",
+  "title": "Days in a month",
+  "difficulty": "easy",
+  "tags": ["switch"],
+  "hints": [
+    "Group the months that share an answer: `case 1: case 3: case 5: ...` for 31 days.",
+    "February needs a leap year check: divisible by 400, or by 4 but not by 100.",
+    "`default` catches month numbers outside 1 to 12."
+  ],
+  "tests": [
+    {
+      "input": "2 2024\n",
+      "sample": true,
+      "explanation": "2024 is a leap year, so February has 29 days."
+    },
+    {
+      "input": "9 2025\n",
+      "sample": true,
+      "explanation": "September always has 30 days."
+    },
+    {
+      "input": "1 2025\n"
+    },
+    {
+      "input": "2 1900\n"
+    },
+    {
+      "input": "2 2000\n"
+    },
+    {
+      "input": "2 2026\n"
+    },
+    {
+      "input": "12 1999\n"
+    },
+    {
+      "input": "11 2024\n"
+    },
+    {
+      "input": "13 2024\n"
+    },
+    {
+      "input": "0 2024\n"
+    }
+  ]
+}

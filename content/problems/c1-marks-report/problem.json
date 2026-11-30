@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Marks report",
+  "difficulty": "easy",
+  "tags": ["functions", "arrays"],
+  "hints": [
+    "Complete `total` first: add up the array in a loop and return the sum.",
+    "`topper` returns an index: keep the best index so far, and only move it for a bigger mark.",
+    "In `main`, the average is `(double) total(marks, n) / n`, and positions start at 1."
+  ],
+  "tests": [
+    {
+      "input": "5\n67 82 45 91 78\n",
+      "sample": true,
+      "explanation": "Total 363, average 72.60, and student 4 has the top mark, 91."
+    },
+    {
+      "input": "4\n88 92 92 70\n",
+      "sample": true,
+      "explanation": "Two students have 92: the first of them is the topper."
+    },
+    {
+      "input": "1\n50\n"
+    },
+    {
+      "input": "3\n0 0 0\n"
+    },
+    {
+      "input": "6\n35 99 64 99 12 80\n"
+    },
+    {
+      "input": "10\n55 61 72 48 90 33 76 89 64 90\n"
+    }
+  ]
+}

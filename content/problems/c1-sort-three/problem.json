@@ -1,0 +1,38 @@
+{
+  "kind": "exercise",
+  "title": "Sort three numbers",
+  "difficulty": "easy",
+  "tags": ["pointers", "functions"],
+  "hints": [
+    "Complete `swap` with a `temp` variable, using `*a` and `*b`.",
+    "Three checks are enough: if `a > b` swap them, if `b > c` swap them, then if `a > b` swap them again.",
+    "Call it with addresses: `swap(&a, &b);`."
+  ],
+  "tests": [
+    {
+      "input": "9 2 5\n",
+      "sample": true,
+      "explanation": "In order, 9 2 5 is 2 5 9."
+    },
+    {
+      "input": "4 4 1\n",
+      "sample": true,
+      "explanation": "Equal numbers stay next to each other."
+    },
+    {
+      "input": "1 2 3\n"
+    },
+    {
+      "input": "3 2 1\n"
+    },
+    {
+      "input": "-5 0 -10\n"
+    },
+    {
+      "input": "7 7 7\n"
+    },
+    {
+      "input": "100 -100 0\n"
+    }
+  ]
+}

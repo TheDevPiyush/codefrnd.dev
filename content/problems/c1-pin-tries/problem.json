@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Three PIN tries",
+  "difficulty": "easy",
+  "tags": ["loops", "break"],
+  "hints": [
+    "Loop at most 3 times. In each round, read a try and compare it with the PIN.",
+    "If it matches, print `PIN accepted` and `break`. If not, work out the tries left: `3 - try_number`.",
+    "After the loop, you need to know whether it ended with a match. Keep that in a variable like `accepted`."
+  ],
+  "tests": [
+    {
+      "input": "4821\n1111\n4821\n",
+      "sample": true,
+      "explanation": "The first try is wrong, the second one is right."
+    },
+    {
+      "input": "4821\n1111\n2222\n3333\n",
+      "sample": true,
+      "explanation": "Three wrong tries block the card."
+    },
+    {
+      "input": "4821\n4821\n"
+    },
+    {
+      "input": "1234\n1243\n2143\n1234\n"
+    },
+    {
+      "input": "9999\n0\n9998\n9999\n"
+    },
+    {
+      "input": "5000\n5001\n4999\n5555\n"
+    }
+  ]
+}

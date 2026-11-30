@@ -1,0 +1,18 @@
+{
+  "kind": "exercise",
+  "title": "Fuel left",
+  "difficulty": "easy",
+  "tags": ["variables"],
+  "hints": [
+    "Start with `int fuel = 5000;` and print it.",
+    "After each trip, take the trip's fuel away: `fuel -= 1200;`, then print again.",
+    "Use the same variable all the way through. Don't work out the answers yourself."
+  ],
+  "tests": [
+    {
+      "input": "",
+      "sample": true,
+      "explanation": "5000 ml at the start, then 1200, 850 and 1430 ml used."
+    }
+  ]
+}

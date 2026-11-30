@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Simple interest",
+  "difficulty": "easy",
+  "tags": ["functions"],
+  "hints": [
+    "Simple interest is principal × rate × years ÷ 100.",
+    "Make `interest` return that value with `return`, and call it from `main`.",
+    "The total is the principal plus the interest. Print both with `%.2f`."
+  ],
+  "tests": [
+    {
+      "input": "10000 7.5 2\n",
+      "sample": true,
+      "explanation": "10000 × 7.5 × 2 ÷ 100 = 1500, so the total is 11500."
+    },
+    {
+      "input": "2500 4 3\n",
+      "sample": true,
+      "explanation": "2500 × 4 × 3 ÷ 100 = 300."
+    },
+    {
+      "input": "1 1 1\n"
+    },
+    {
+      "input": "50000 0 5\n"
+    },
+    {
+      "input": "123456.78 6.2 10\n"
+    },
+    {
+      "input": "999 12.5 0\n"
+    }
+  ]
+}

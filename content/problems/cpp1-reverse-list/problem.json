@@ -1,0 +1,35 @@
+{
+  "kind": "exercise",
+  "title": "Reverse the list",
+  "difficulty": "easy",
+  "tags": ["vectors"],
+  "hints": [
+    "Read the numbers into a vector with `push_back`.",
+    "Loop from the last index, `size() - 1`, down to 0.",
+    "Print each number with a space after it, then one `endl` at the end."
+  ],
+  "tests": [
+    {
+      "input": "5\n3 8 1 9 4\n",
+      "sample": true,
+      "explanation": "The same five numbers, last one first."
+    },
+    {
+      "input": "1\n42\n",
+      "sample": true,
+      "explanation": "One number backwards is itself."
+    },
+    {
+      "input": "2\n-1 1\n"
+    },
+    {
+      "input": "6\n10 20 30 40 50 60\n"
+    },
+    {
+      "input": "4\n7 7 7 7\n"
+    },
+    {
+      "input": "8\n0 -5 12 99 -100 3 8 1\n"
+    }
+  ]
+}
