@@ -1,6 +1,6 @@
 /**
  * Checks course and problem sources before they are pushed, with nothing but local toolchains
- * (python3, sqlite3, javac/java, and sql.js for SQL Try its): every Try it block prints exactly what its lesson says, every
+ * (python3, javac/java, gcc/g++, sqlite3, and sql.js for SQL Try its): every Try it block prints exactly what its lesson says, every
  * reference solution runs on every test and the languages agree, and the writing follows the rules
  * in docs/content-guide.md.
  *   bun run content:check [content/courses/python-beginners | content/problems/... ]
@@ -88,6 +88,36 @@ function runProgram(
       const compiled = run(["javac", "-d", ".", "Main.java"], dir, "");
       return compiled.ok ? run(["java", "-cp", ".", "Main"], dir, stdin) : compiled;
     }
+    if (language === "javascript") {
+      writeFileSync(join(dir, "index.js"), code);
+      return run(["bun", "index.js"], dir, stdin);
+    }
+    if (language === "c" || language === "cpp") {
+      // The lab's flags (lab/src/languages.ts), plus warnings: lesson code should compile cleanly.
+      const [compiler, file, std, libs] =
+        language === "c"
+          ? ["gcc", "main.c", "-std=c17", ["-lm"]]
+          : ["g++", "main.cpp", "-std=c++20", []];
+      writeFileSync(join(dir, file), code);
+      const compiled = run(
+        [
+          compiler,
+          "-O2",
+          std,
+          "-fsigned-char",
+          "-Wall",
+          "-Werror",
+          "-Wno-sign-compare",
+          "-o",
+          "program",
+          file,
+          ...libs,
+        ],
+        dir,
+        "",
+      );
+      return compiled.ok ? run(["./program"], dir, stdin) : compiled;
+    }
     if (!sql) return runSqlScript(code);
     writeFileSync(join(dir, "main.sql"), code);
     const script = `${sql.setup}\n${stdin}\n.read main.sql\n`;
@@ -102,9 +132,9 @@ function checkWriting(file: string, body: string) {
   for (const phrase of BANNED_PHRASES) {
     if (lower.includes(phrase)) errors.push(`${where(file)}: avoid "${phrase}" (content guide)`);
   }
-  if (/\p{Extended_Pictographic}/u.test(body)) errors.push(`${where(file)}: no emojis`);
-  // Lines inside code blocks don't count as headings.
+  // Code blocks don't count: they hold real program output, which can contain symbols like ✔.
   const prose = body.replace(/```[\s\S]*?```/g, "");
+  if (/\p{Extended_Pictographic}/u.test(prose)) errors.push(`${where(file)}: no emojis`);
   if (/^# /m.test(prose)) errors.push(`${where(file)}: no # headings, start topics at ##`);
   const exclamations = (prose.match(/!(?=\s|$)/g) ?? []).length;
   if (exclamations > 2) warnings.push(`${where(file)}: ${exclamations} exclamation marks`);
@@ -122,9 +152,10 @@ function checkLesson(
   const topics = lesson.input.body.split(/^## /m).slice(1);
   const tryIts = findTryIts(lesson.input.body, language);
   if (topics.length < 2) warnings.push(`${file}: only ${topics.length} ## topic(s)`);
+  const reading = !lesson.input.exercise && !lesson.input.code;
   for (const topic of topics) {
     const isLast = topic === topics.at(-1);
-    if (!isLast && !topic.includes("> **Try it:**")) {
+    if (!isLast && !reading && !topic.includes("> **Try it:**")) {
       warnings.push(`${file}: topic "${topic.split("\n")[0]}" has no Try it block`);
     }
   }
@@ -142,8 +173,17 @@ function checkLesson(
     }
   }
 
-  const { exercise, code } = lesson.input;
-  if (!exercise && !code) errors.push(`${file}: needs an exercise (or code, for a first lesson)`);
+  const { exercise } = lesson.input;
+  // A lesson with neither is a reading lesson, followed on the learner's own computer, so it
+  // ends with its own steps and the output they should see.
+  if (reading) {
+    const turn = lesson.input.body.split(/^## Your turn$/m)[1] ?? "";
+    if (!/^- \[ \] /m.test(turn) || !turn.includes("```")) {
+      warnings.push(
+        `${file}: reading lesson without a "## Your turn" checklist and expected output`,
+      );
+    }
+  }
   if (exercise) {
     const problem = problems.get(exercise);
     if (!problem) errors.push(`${file}: exercise ${exercise} has no folder in content/problems`);

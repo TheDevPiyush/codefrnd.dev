@@ -48,6 +48,11 @@ const BRAND_COLORS: Record<ProjectLanguage | WebTemplateId, string> = {
   "react-ts": "text-brand-react",
 };
 
+/** The text colour class of a language's brand, for tinting things around its logo. */
+export function brandColorClass(language: ProjectLanguage, template?: WebTemplateId) {
+  return BRAND_COLORS[template ?? language];
+}
+
 // Line-drawn marks look faint next to the solid ones; a stroke evens out their weight.
 const STROKE = new Map<SimpleIcon, number>([
   [siReact, 0.6],

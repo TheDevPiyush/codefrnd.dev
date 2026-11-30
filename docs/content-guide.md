@@ -129,6 +129,8 @@ courses can leave more to the learner):
 | -------- | ----------- | ------------------------------------------------------------------------- |
 | python   | `main.py`   | `n = int(input())`                                                        |
 | java     | `Main.java` | `Scanner sc = new Scanner(System.in);` then `int n = sc.nextInt();`       |
+| c        | `main.c`    | `int n;` then `scanf("%d", &n);`                                         |
+| cpp      | `main.cpp`  | `int n;` then `cin >> n;`                                                 |
 | sql      | `main.sql`  | (none: the tables are made by `setupSql` and each test)                   |
 
 Java starts a new JVM for every test, so keep Java problems to about 6 hidden tests.
@@ -146,21 +148,25 @@ Java starts a new JVM for every test, so keep Java problems to about 6 hidden te
 
 Built in this order, one course at a time:
 
-| Course                  | Slug                  | language | level  | access | freeLessons |
-| ----------------------- | --------------------- | -------- | ------ | ------ | ----------- |
-| Python for Beginners    | `python-beginners`    | `python` | easy   | free   | 0           |
-| SQL for Beginners       | `sql-beginners`       | `sql`    | easy   | free   | 0           |
-| Java for Beginners      | `java-beginners`      | `java`   | easy   | free   | 0           |
-| Python, the Next Step   | `python-intermediate` | `python` | medium | zs     | 4           |
-| SQL, the Next Step      | `sql-intermediate`    | `sql`    | medium | zs     | 4           |
-| Java, the Next Step     | `java-intermediate`   | `java`   | medium | zs     | 4           |
+| Course                | Slug                  | language     | level  | access | freeLessons |
+| --------------------- | --------------------- | ------------ | ------ | ------ | ----------- |
+| Python for Beginners  | `python-beginners`    | `python`     | easy   | free   | 0           |
+| SQL for Beginners     | `sql-beginners`       | `sql`        | easy   | free   | 0           |
+| Java for Beginners    | `java-beginners`      | `java`       | easy   | free   | 0           |
+| C for Beginners       | `c-beginners`         | `c`          | easy   | free   | 0           |
+| C++ for Beginners     | `cpp-beginners`       | `cpp`        | easy   | free   | 0           |
+| Backend with Flask    | `flask-backend`       | `python`     | medium | zs     | 4           |
+| Backend with Express  | `express-backend`     | `javascript` | medium | zs     | 4           |
+| Python, the Next Step | `python-intermediate` | `python`     | medium | zs     | 4           |
+| SQL, the Next Step    | `sql-intermediate`    | `sql`        | medium | zs     | 4           |
+| Java, the Next Step   | `java-intermediate`   | `java`       | medium | zs     | 4           |
 
 `access` is `free`, `zs` (Zero to Syntax) or `ss` (Syntax to Server). Beginner courses are free:
-they're how people find us. JavaScript and C come later.
+they're how people find us. JavaScript and Go come later (Go needs adding to the lab first).
 
 Titles are placeholders; change them if better ones come up. Exercise slugs start with the course
 slug's short form so they never clash between courses: `py1-`, `py2-`, `sql1-`, `sql2-`, `java1-`,
-`java2-` (for example `py1-even-or-odd`).
+`java2-`, `c1-`, `cpp1-` (for example `py1-even-or-odd`).
 
 Beginner courses: about 20 to 30 lessons in 5 to 7 sections. Intermediate: about 20 to 30 lessons
 in 5 to 7 sections. Start each course by writing its outline (sections, lesson titles, one line on
@@ -181,6 +187,25 @@ Rough scope, to adjust in the outline:
   `CASE`, window functions, `NULL` traps, designing tables.
 - The first 4 lessons of an intermediate course are the free preview, so make them strong and
   self-contained: they decide whether someone pays.
+
+## Reading courses (backend and other own-computer topics)
+
+Some topics can't run on the platform: servers, databases, deployment. Those courses are written as
+**reading lessons** the learner follows on their own computer. A lesson with neither `exercise` nor
+`code` is a reading lesson; nothing in it is run by `content:check`. Set `"editor": false` in
+`course.json` (or turn off **Code editor beside lessons** in Admin), and those lessons show as a
+page to read instead of beside a scratchpad.
+
+- The first module sets up the learner's computer (installing the language, VS Code, a project
+  folder) and ends with something running. For a paid course it's the free preview.
+- Every lesson ends with `## Your turn`: steps as a `- [ ]` checklist, then **Expected output** in a
+  code block, then `## Stuck?` with 2 to 4 common errors and what to do. `content:check` warns when
+  the checklist or the output block is missing.
+- Put the file name in bold above each code block (`**app.py**`), and terminal commands in `bash`
+  blocks. Mention Windows where commands differ.
+- Send JSON with `curl -d @file.json`, not inline quotes, which break in Windows terminals.
+- Every listing and every expected output comes from actually running it. Write the code in a
+  scratch folder, run it with curl, and paste the real output.
 
 ## Practice problems
 

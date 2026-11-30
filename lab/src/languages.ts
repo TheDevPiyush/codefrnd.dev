@@ -24,12 +24,15 @@ export const TOOLCHAINS: Record<LanguageId, Toolchain> = {
   javascript: { run: (job) => ["bun", "run", job.entryPath] },
   typescript: { run: (job) => ["bun", "run", job.entryPath] },
   // char is unsigned on ARM; -fsigned-char keeps x86 behaviour, so `(c = getchar()) != EOF` ends.
+  // -Wall shows learners the warnings the courses teach (`=` in an `if`, a missing `&` in scanf);
+  // C++ leaves out sign-compare, which every `i < v.size()` loop would trigger.
   c: {
     compile: (job) => [
       "gcc",
       "-O2",
       "-std=c17",
       "-fsigned-char",
+      "-Wall",
       "-o",
       "program",
       ...sources(job, ["c"]),
@@ -43,6 +46,8 @@ export const TOOLCHAINS: Record<LanguageId, Toolchain> = {
       "-O2",
       "-std=c++20",
       "-fsigned-char",
+      "-Wall",
+      "-Wno-sign-compare",
       "-o",
       "program",
       ...sources(job, ["cpp", "cc", "cxx"]),

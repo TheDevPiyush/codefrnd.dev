@@ -5,6 +5,7 @@ import {
   ContentStatusChangeSchema,
   CourseImportSchema,
   CourseInputSchema,
+  CourseOrderSchema,
   CoursePatchSchema,
   IdSchema,
   LessonInputSchema,
@@ -36,11 +37,13 @@ import {
   getCourse,
   getLesson,
   importCourse,
+  listCourseOrder,
   listCourseRevisions,
   listCourses,
   listLessonRevisions,
   patchCourse,
   patchLesson,
+  reorderCourses,
   reorderLessons,
   restoreCourseRevision,
   restoreLessonRevision,
@@ -165,6 +168,16 @@ contentRouter.put("/courses/by-slug/:slug", requireScope("content:draft"), async
 
 contentRouter.post("/courses/import", requireScope("content:draft"), async (req, res) => {
   res.status(201).json(await importCourse(actorOf(req), CourseImportSchema.parse(req.body)));
+});
+
+// The catalog order: before /courses/:id, so "order" isn't taken for an id.
+contentRouter.get("/courses/order", requireScope("content:read"), async (_req, res) => {
+  res.json(await listCourseOrder());
+});
+
+contentRouter.put("/courses/order", requireScope("content:draft"), async (req, res) => {
+  const { courses } = CourseOrderSchema.parse(req.body);
+  res.json(await reorderCourses(actorOf(req), courses));
 });
 
 contentRouter.get("/courses/:id", requireScope("content:read"), async (req, res) => {

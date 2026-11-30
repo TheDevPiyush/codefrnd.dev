@@ -87,7 +87,7 @@ export async function listCourses(userId: string): Promise<CourseSummary[]> {
     prisma.course.findMany({
       where: published,
       include: courseInclude,
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
     }),
     tierOf(userId),
   ]);
@@ -157,7 +157,12 @@ export async function getLesson(
     body: lesson.body,
     estimatedMinutes: lesson.estimatedMinutes,
     completed: lesson.progress.length > 0,
-    course: { slug: course.slug, title: course.title, language: course.language as LanguageId },
+    course: {
+      slug: course.slug,
+      title: course.title,
+      language: course.language as LanguageId,
+      editor: course.editor,
+    },
     number: index + 1,
     lessonCount: course.lessons.length,
     previous: neighbour(index - 1),

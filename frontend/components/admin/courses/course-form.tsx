@@ -23,6 +23,7 @@ import {
 import { LEVELS } from "@/components/courses/course-list";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { TIER_NAMES } from "@/lib/billing";
@@ -40,6 +41,7 @@ const toForm = (course: ContentCourse | null): FormState => ({
   level: course?.input.level ?? "easy",
   access: course?.input.access ?? "free",
   freeLessons: course?.input.freeLessons ?? 0,
+  editor: course?.input.editor ?? true,
 });
 
 /** Creates a course (`course` null) or edits its own details; lessons are edited one by one. */
@@ -158,6 +160,21 @@ export function CourseForm({
                 <FieldDescription>The first lessons anyone can open.</FieldDescription>
               </Field>
             </div>
+            <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border p-4 sm:col-span-2">
+              <span className="space-y-1">
+                <span className="block text-sm font-medium">Code editor beside lessons</span>
+                <span className="block text-sm text-muted-foreground">
+                  Lessons without an exercise get a scratchpad to run code in. Turn it off for
+                  courses followed on the learner&apos;s own computer, like backend courses: their
+                  lessons are then shown as a page to read.
+                </span>
+              </span>
+              <Switch
+                checked={form.editor ?? true}
+                onCheckedChange={(editor) => set({ editor })}
+                disabled={readOnly}
+              />
+            </label>
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="course-summary">Summary</FieldLabel>
               <Textarea

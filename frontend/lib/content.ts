@@ -1,5 +1,6 @@
 import type {
   ContentCourse,
+  ContentCourseSummary,
   ContentLesson,
   ContentProblem,
   ContentRevisionSummary,
@@ -29,6 +30,12 @@ export const contentCourseQuery = (id: string) =>
     queryKey: ["content", "course", id],
     queryFn: () => apiFetch<ContentCourse>(`/content/courses/${id}`),
   });
+
+/** Every course not in the trash, in catalog order. */
+export const courseOrderQuery = queryOptions({
+  queryKey: ["content", "courses", "order"],
+  queryFn: () => apiFetch<ContentCourseSummary[]>("/content/courses/order"),
+});
 
 export const courseAnalyticsQuery = (id: string) =>
   queryOptions({

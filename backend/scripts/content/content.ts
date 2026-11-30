@@ -16,13 +16,23 @@ import {
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-export const CONTENT_LANGUAGES = ["python", "java", "sql"] as const satisfies LanguageId[];
+export const CONTENT_LANGUAGES = [
+  "python",
+  "java",
+  "c",
+  "cpp",
+  "javascript",
+  "sql",
+] as const satisfies LanguageId[];
 export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
 
 /** Next to the starter, e.g. python/main.py and python/solution.py. Java's keeps `class Main`. */
 const SOLUTION_FILES: Record<ContentLanguage, string> = {
   python: "solution.py",
   java: "Solution.java",
+  c: "solution.c",
+  cpp: "solution.cpp",
+  javascript: "solution.js",
   sql: "solution.sql",
 };
 

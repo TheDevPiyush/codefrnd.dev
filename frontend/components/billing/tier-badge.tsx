@@ -1,7 +1,7 @@
 "use client";
 
 import type { Tier } from "@codefrnd/shared";
-import { CodeIcon, LockSimpleIcon, RocketLaunchIcon } from "@phosphor-icons/react";
+import { CodeIcon, LockOpenIcon, LockSimpleIcon, RocketLaunchIcon } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { TIER_NAMES } from "@/lib/billing";
 import { cn } from "@/lib/utils";
@@ -42,6 +42,16 @@ export function TierBadge({
     <Badge className={cn(TIER_CHIP[tier], className)}>
       <Icon weight="fill" />
       {TIER_NAMES[tier]}
+    </Badge>
+  );
+}
+
+/** Marks content anyone can open, so a first-time visitor sees they can just start. */
+export function FreeBadge({ className }: { className?: string }) {
+  return (
+    <Badge className={cn("bg-success/10 text-success", className)}>
+      <LockOpenIcon weight="fill" />
+      Free
     </Badge>
   );
 }
