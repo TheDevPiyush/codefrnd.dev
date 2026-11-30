@@ -43,13 +43,100 @@ import { lessonHref } from "@/lib/courses";
 import { activityQuery } from "@/lib/queries";
 import { useRouter } from "@/components/route-progress";
 
-/** A lesson beside the editor: its exercise to solve, or a playground to try things in. */
+/**
+ * A lesson beside the editor: its exercise to solve, or a playground to try things in. Courses
+ * followed on the learner's own computer turn the editor off, and their lessons are just read.
+ */
 export function LessonWorkspace({ lesson }: { lesson: LessonView }) {
   useSessionSidebar();
-  return lesson.exercise ? (
-    <ExerciseLesson lesson={lesson} exercise={lesson.exercise} />
-  ) : (
+  if (lesson.exercise) return <ExerciseLesson lesson={lesson} exercise={lesson.exercise} />;
+  return lesson.course.editor ? (
     <PlaygroundLesson lesson={lesson} />
+  ) : (
+    <ReadingLesson lesson={lesson} />
+  );
+}
+
+/** "Mark complete" for a lesson without an exercise; once marked, carries on to the next one. */
+function useLessonCompletion(lesson: LessonView) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const [completed, setCompleted] = useState(lesson.completed);
+  const complete = useMutation({
+    mutationFn: () =>
+      apiFetch<void>(`/courses/${lesson.course.slug}/lessons/${lesson.slug}/complete`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      setCompleted(true);
+      void queryClient.invalidateQueries({ queryKey: ["learn"] });
+      void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
+      if (lesson.next) {
+        toast.success("Lesson complete. On to the next one.");
+        router.push(lessonHref(lesson.course.slug, lesson.next.slug));
+      } else {
+        toast.success("Lesson complete");
+      }
+    },
+    onError: (err) =>
+      toast.error(err instanceof ApiError ? err.message : "Couldn't save your progress"),
+  });
+  return { completed, complete };
+}
+
+function MarkCompleteButton({
+  complete,
+}: {
+  complete: ReturnType<typeof useLessonCompletion>["complete"];
+}) {
+  return (
+    <Button onClick={() => complete.mutate()} disabled={complete.isPending}>
+      {complete.isPending ? <Spinner /> : <CheckIcon weight="bold" />}
+      <span className="hidden sm:inline">Mark complete</span>
+      <span className="sm:hidden">Done</span>
+    </Button>
+  );
+}
+
+function CompletedNotice({ lesson }: { lesson: LessonView }) {
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-success/10 p-4">
+      <p className="flex-1 font-medium text-success">Lesson complete</p>
+      <NextLessonButton lesson={lesson} />
+    </div>
+  );
+}
+
+/** A lesson that's only read: no editor, the text in one comfortable column. */
+function ReadingLesson({ lesson }: { lesson: LessonView }) {
+  const { completed, complete } = useLessonCompletion(lesson);
+  return (
+    <div className="-m-4 flex h-[calc(100svh-3.5rem)] flex-col sm:-m-6 md:h-svh">
+      <LessonHeader
+        lesson={lesson}
+        completed={completed}
+        actions={completed ? null : <MarkCompleteButton complete={complete} />}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-3xl pb-8">
+          <LessonBody
+            lesson={lesson}
+            footer={
+              completed ? (
+                <CompletedNotice lesson={lesson} />
+              ) : (
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl border p-4">
+                  <p className="flex-1 text-sm text-muted-foreground">
+                    Got the expected output? Mark the lesson complete to carry on.
+                  </p>
+                  <MarkCompleteButton complete={complete} />
+                </div>
+              )
+            }
+          />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -147,37 +234,14 @@ function ExerciseLesson({
 
 /** A lesson without an exercise: the editor is a scratchpad in the course's language. */
 function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
-  const queryClient = useQueryClient();
-  const router = useRouter();
   const { language } = lesson.course;
   const entryPath = LANGUAGES[language].entryFile;
   const starter = lesson.code ?? LANGUAGES[language].template;
   const [pane, setPane] = useState<WorkspacePane>("side");
   const [code, setCode] = useState(starter);
-  const [completed, setCompleted] = useState(lesson.completed);
+  const { completed, complete } = useLessonCompletion(lesson);
   const terminal = useRef<TerminalHandle>(null);
   const lab = useLabRun(terminal);
-
-  const complete = useMutation({
-    mutationFn: () =>
-      apiFetch<void>(`/courses/${lesson.course.slug}/lessons/${lesson.slug}/complete`, {
-        method: "POST",
-      }),
-    onSuccess: () => {
-      setCompleted(true);
-      void queryClient.invalidateQueries({ queryKey: ["learn"] });
-      void queryClient.invalidateQueries({ queryKey: activityQuery.queryKey });
-      // Nothing left to do on a lesson without an exercise, so carry straight on.
-      if (lesson.next) {
-        toast.success("Lesson complete. On to the next one.");
-        router.push(lessonHref(lesson.course.slug, lesson.next.slug));
-      } else {
-        toast.success("Lesson complete");
-      }
-    },
-    onError: (err) =>
-      toast.error(err instanceof ApiError ? err.message : "Couldn't save your progress"),
-  });
 
   function run() {
     if (lab.isRunning) return;
@@ -200,13 +264,7 @@ function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
           </Button>
         </ActionTip>
       )}
-      {!completed && (
-        <Button onClick={() => complete.mutate()} disabled={complete.isPending}>
-          {complete.isPending ? <Spinner /> : <CheckIcon weight="bold" />}
-          <span className="hidden sm:inline">Mark complete</span>
-          <span className="sm:hidden">Done</span>
-        </Button>
-      )}
+      {!completed && <MarkCompleteButton complete={complete} />}
     </div>
   );
 
@@ -247,14 +305,7 @@ function PlaygroundLesson({ lesson }: { lesson: LessonView }) {
         <div className="h-full overflow-y-auto">
           <LessonBody
             lesson={lesson}
-            footer={
-              completed ? (
-                <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-success/10 p-4">
-                  <p className="flex-1 font-medium text-success">Lesson complete</p>
-                  <NextLessonButton lesson={lesson} />
-                </div>
-              ) : null
-            }
+            footer={completed ? <CompletedNotice lesson={lesson} /> : null}
           />
         </div>
       }

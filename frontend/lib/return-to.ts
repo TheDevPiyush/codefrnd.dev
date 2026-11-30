@@ -26,6 +26,14 @@ export function safeReturnTo(value: string | null | undefined): string {
   }
 }
 
+/**
+ * Where signing in from `returnTo` lands. Someone signing in on the home page is usually new and
+ * wouldn't know where to start, so they go to the dashboard; from any other page, back to it.
+ */
+export function afterSignIn(returnTo: string): string {
+  return new URL(returnTo, BASE).pathname === "/" ? "/app" : returnTo;
+}
+
 /** The page the user is on right now (browser only). */
 export function currentUrl(): string {
   const { pathname, search, hash } = window.location;

@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import { AuthDialog } from "@/components/auth/auth-dialog";
 import { apiFetch } from "@/lib/api";
-import { currentUrl, safeReturnTo } from "@/lib/return-to";
+import { afterSignIn, currentUrl, safeReturnTo } from "@/lib/return-to";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "@/components/route-progress";
 
@@ -130,8 +130,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options.onSuccess?.();
         return;
       }
-      setReturnTo(options.returnTo ? safeReturnTo(options.returnTo) : currentUrl());
-      pendingSuccess.current = options.onSuccess ?? null;
+      const here = currentUrl();
+      const target = afterSignIn(options.returnTo ? safeReturnTo(options.returnTo) : here);
+      setReturnTo(target);
+      // An email code signs in without leaving the page, so go where an OAuth redirect would land.
+      // It's a full page load: the app may be isolated where the page sign-in started on isn't.
+      pendingSuccess.current =
+        options.onSuccess ?? (target !== here ? () => window.location.assign(target) : null);
       setDialogOpen(true);
     },
     [status],

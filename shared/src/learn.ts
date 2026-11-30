@@ -47,7 +47,8 @@ export interface LessonView {
   body: string;
   estimatedMinutes: number;
   completed: boolean;
-  course: { slug: string; title: string; language: LanguageId };
+  /** `editor` false: the course is read and followed on the learner's own computer. */
+  course: { slug: string; title: string; language: LanguageId; editor: boolean };
   /** 1-based, among the course's lessons. */
   number: number;
   lessonCount: number;

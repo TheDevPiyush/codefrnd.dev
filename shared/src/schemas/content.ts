@@ -196,6 +196,12 @@ export const CourseInputSchema = z.object({
     .describe(
       "How many of its first lessons everyone can open, as a preview. Leave out to keep the current number (0 when new).",
     ),
+  editor: z
+    .boolean()
+    .optional()
+    .describe(
+      "Show a code editor beside lessons that have no exercise. Turn it off for courses followed on the learner's own computer, like backend courses. Leave out to keep the current setting (on when new).",
+    ),
 });
 export type CourseInput = z.output<typeof CourseInputSchema>;
 export const CoursePatchSchema = CourseInputSchema.partial().extend({
@@ -237,6 +243,13 @@ export type LessonInput = z.output<typeof LessonInputSchema>;
 /** Every lesson of a course that isn't in the trash, in their new order. */
 export const LessonOrderSchema = z.object({
   lessons: z.array(z.string().min(1).max(64)).min(1).max(1000),
+});
+/**
+ * Some courses in their new catalog order. They swap places among the positions they already hold,
+ * so courses left out (drafts, other levels) keep theirs.
+ */
+export const CourseOrderSchema = z.object({
+  courses: z.array(z.string().min(1).max(64)).min(1).max(1000),
 });
 export const LessonPatchSchema = LessonInputSchema.partial().extend({
   slug: SlugSchema.optional(),

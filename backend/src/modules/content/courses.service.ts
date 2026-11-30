@@ -64,6 +64,7 @@ function courseInputOf(row: CourseRow): CourseInput {
     level: lower(row.level),
     access: lower(row.access),
     freeLessons: row.freeLessons,
+    editor: row.editor,
   };
 }
 
@@ -134,6 +135,7 @@ async function saveCourse(
     ...input,
     access: input.access ?? (existing ? lower(existing.access) : "free"),
     freeLessons: input.freeLessons ?? existing?.freeLessons ?? 0,
+    editor: input.editor ?? existing?.editor ?? true,
   };
   if (existing) {
     assertCanEdit(actor, existing);
@@ -158,7 +160,12 @@ async function writeCourse(
         include: courseInclude,
       })
     : await tx.course.create({
-        data: { ...courseData(input), slug, ...creatorColumns(actor) },
+        data: {
+          ...courseData(input),
+          slug,
+          position: await nextCoursePosition(tx),
+          ...creatorColumns(actor),
+        },
         include: courseInclude,
       });
   await recordCourseChange(tx, actor, row, action, metadata);
@@ -186,6 +193,55 @@ export async function listCourses({
   });
   const items = rows.slice(0, PAGE_SIZE).map((row) => toCourseSummary(row, row._count.lessons));
   return { items, nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null };
+}
+
+/** A new course goes to the end of the catalog. */
+async function nextCoursePosition(tx: Prisma.TransactionClient) {
+  const { _max } = await tx.course.aggregate({ _max: { position: true } });
+  return (_max.position ?? 0) + 10;
+}
+
+/** Every course not in the trash, in catalog order (learners see each level's courses apart). */
+export async function listCourseOrder(): Promise<ContentCourseSummary[]> {
+  const rows = await prisma.course.findMany({
+    where: { deletedAt: null },
+    include: { ...authorInclude, _count: { select: { lessons: { where: { deletedAt: null } } } } },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+  });
+  return rows.map((row) => toCourseSummary(row, row._count.lessons));
+}
+
+export async function reorderCourses(actor: Actor, order: string[]) {
+  const rows = await prisma.course.findMany({
+    where: { id: { in: order }, deletedAt: null },
+    include: courseInclude,
+  });
+  if (new Set(order).size !== order.length || rows.length !== order.length) {
+    throw new AppError(
+      ErrorCode.BadRequest,
+      "List each course once, and only courses that aren't in the trash",
+    );
+  }
+  // The listed courses swap places among the positions they already hold.
+  const slots = rows.map((row) => row.position).sort((a, b) => a - b);
+  const moved = order.flatMap((id, i) => {
+    const course = rows.find((row) => row.id === id);
+    const position = slots[i] ?? 0;
+    return course && course.position !== position ? [{ course, position }] : [];
+  });
+  for (const { course } of moved) assertCanEdit(actor, course);
+
+  await prisma.$transaction(async (tx) => {
+    for (const { course, position } of moved) {
+      const row = await tx.course.update({
+        where: { id: course.id },
+        data: { position },
+        include: courseInclude,
+      });
+      await recordCourseChange(tx, actor, row, "reorder", { position });
+    }
+  });
+  return listCourseOrder();
 }
 
 export async function getCourse(where: { id: string } | { slug: string }) {
@@ -417,6 +473,7 @@ export async function importCourse(
     ...course,
     access: course.access ?? "free",
     freeLessons: course.freeLessons ?? 0,
+    editor: course.editor ?? true,
   };
   const row = await prisma
     .$transaction(

@@ -22,7 +22,7 @@ import { apiFetch } from "@/lib/api";
 
 // The lists of authored content (problems, courses): shelves by status, search, filters, pages.
 
-type Shelf = "review" | "published" | "archived" | "trash";
+export type Shelf = "review" | "published" | "archived" | "trash";
 
 const SHELVES: { value: Shelf; label: string; status?: ContentStatus }[] = [
   { value: "review", label: "Review queue", status: "draft" },
@@ -43,9 +43,20 @@ export const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
-/** `collection` is the API path, e.g. /content/problems; `filters` are extra query params. */
-export function useContentList<T>(collection: string, filters: Record<string, string> = {}) {
-  const [shelf, setShelf] = useState<Shelf>("review");
+/**
+ * `collection` is the API path, e.g. /content/problems; `filters` are extra query params;
+ * `firstShelf` is the tab it opens on, shown first.
+ */
+export function useContentList<T>(
+  collection: string,
+  filters: Record<string, string> = {},
+  firstShelf: Shelf = "review",
+) {
+  const [shelf, setShelf] = useState<Shelf>(firstShelf);
+  // The shelf a list opens on is also its first tab.
+  const shelves = [...SHELVES].sort(
+    (a, b) => +(b.value === firstShelf) - +(a.value === firstShelf),
+  );
   const [source, setSource] = useState(ALL);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -74,12 +85,15 @@ export function useContentList<T>(collection: string, filters: Record<string, st
   });
 
   return {
+    shelves,
     shelf,
     setShelf,
     source,
     setSource,
     search,
     setSearch,
+    /** The search, once typing pauses. */
+    query,
     list,
     rows: list.data?.pages.flatMap((page) => page.items) ?? [],
   };
@@ -108,7 +122,7 @@ export function ContentListControls({
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b">
-        <PanelTabs value={state.shelf} onChange={state.setShelf} tabs={SHELVES} />
+        <PanelTabs value={state.shelf} onChange={state.setShelf} tabs={state.shelves} />
         {can(role, "content:draft") && (
           <div className="mb-2 flex flex-wrap gap-2">
             {actions}

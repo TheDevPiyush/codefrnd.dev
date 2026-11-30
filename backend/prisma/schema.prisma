@@ -479,6 +479,11 @@ model Course {
   access        Tier          @default(FREE)
   /// How many of its first lessons everyone can open.
   freeLessons   Int           @default(0)
+  /// Shows a code editor beside lessons without an exercise. Off for courses followed on the
+  /// learner's own computer (backend, deployment), whose lessons are read, not run here.
+  editor        Boolean       @default(true)
+  /// Order in the catalog, lowest first, among the courses of the same level. Set by staff.
+  position      Int           @default(0)
   status        ContentStatus @default(DRAFT)
   source        ContentSource
   createdById   String?       @db.Uuid

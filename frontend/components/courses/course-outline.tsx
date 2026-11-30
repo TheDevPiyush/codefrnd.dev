@@ -12,7 +12,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { TierBadge } from "@/components/billing/tier-badge";
+import { FreeBadge, TierBadge } from "@/components/billing/tier-badge";
 import { formatMinutes, LEVELS } from "@/components/courses/course-list";
 import { LanguageIcon } from "@/components/language-icon";
 import { Markdown } from "@/components/markdown";
@@ -89,7 +89,11 @@ function OutlineBody({ course }: { course: Outline }) {
               <p className="font-medium">{LANGUAGES[course.language].label}</p>
               <p className="text-muted-foreground">{LEVELS[course.level]}</p>
             </div>
-            <TierBadge tier={course.access} locked={course.locked} className="ml-auto" />
+            {course.access === "free" ? (
+              <FreeBadge className="ml-auto" />
+            ) : (
+              <TierBadge tier={course.access} locked={course.locked} className="ml-auto" />
+            )}
           </div>
           <div className="space-y-2">
             <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
